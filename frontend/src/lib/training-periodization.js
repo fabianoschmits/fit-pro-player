@@ -37,7 +37,7 @@ export function buildProgressionSuggestions(blocks,workouts,catalog=EXIDX) {
     const rows=metricRowsForEntry(entries[0],'reps')
     return [{rows,date:workoutCalendarDate(w,block.cycle?.timeZone),id:w.id}]
    }).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,2)
-   if(sessions.length===2&&sessions.every(session=>session.rows.length&&session.rows.every(row=>Number.isFinite(row.w)&&row.w>0&&row.r>=p.repsMax))&&sessions[0].rows.every(row=>row.w===sessions[0].rows[0].w)&&sessions[1].rows.every(row=>row.w===sessions[0].rows[0].w))result.push({exerciseId:cfg.id,routineId:routine.id,blockId:block.id,requiresConfirmation:true})
+   if(sessions.length===2&&sessions.every(session=>session.rows.length&&session.rows.every(row=>Number.isFinite(row.w)&&row.w>0&&row.r>=p.repsMax))&&sessions[0].rows.every(row=>row.w===sessions[0].rows[0].w)&&sessions[1].rows.every(row=>row.w===sessions[0].rows[0].w)){const currentLoad=sessions[0].rows[0].w,increment=p.increment,unit=p.unit||'kg';result.push({exerciseId:cfg.id,routineId:routine.id,blockId:block.id,requiresConfirmation:true,repsMin:p.repsMin,repsMax:p.repsMax,...(p.mode==='load'&&Number.isFinite(increment)&&increment>0?{currentLoad,increment,unit,suggestedLoad:Math.round((unit==='percent'?currentLoad*(1+increment/100):currentLoad+increment)*1000)/1000}:{})})}
   }
  }
  return result
