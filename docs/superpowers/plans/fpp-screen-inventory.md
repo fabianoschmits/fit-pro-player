@@ -205,3 +205,5 @@ Contratos exatos, confirmações, falhas e preservação histórica constam nas 
 - B-01..04: identidade compacta e shell mobile único; navegação corrigida para ciclos/Insights/filhos de aluno e novos destinos de evolução. Chat/Console sem dock concorrente, com Retomar direto. Sheets/Dialog possuem guard por motivo, gesto restrito ao handle/cabeçalho e viewport de teclado; hook de draft em memória isolado por scope. 39 testes de navegação e 12 de header/overlays/draft aprovados. Revisão visual ainda pendente.
 
 - C-01..04: Home/Plano/rotina/Biblioteca e DayAssign/DayOverride revistos estruturalmente; 31 testes direcionados aprovados. Exercícios customizados preservam CRUD existente, hardening em I-01. Validação visual permanece pendente.
+
+- D-01..03: player/Flex/Live Timer/conclusão revistos; timer e writes preservam owners. Erro real na conclusão e retry de confirmação corrigidos, com 12 testes aprovados; execução representativa existente passou. Revisão visual e PWA pendentes em K.

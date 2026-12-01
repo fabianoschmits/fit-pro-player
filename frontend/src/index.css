@@ -193,7 +193,7 @@ a{color:var(--acc);text-decoration:none}
   padding:calc(var(--sat) + 8px) var(--pad) calc(104px + var(--sab));
   max-width:560px;margin:0 auto;
 }
-body.resting #app{padding-bottom:calc(172px + var(--primary-menu-height) + var(--sab))}
+body.resting #app{padding-bottom:calc(var(--rest-reserve,0px) + var(--primary-menu-height) + 32px + var(--sab))}
 
 .page-scenery,.home-route-scenery{position:relative;isolation:isolate}
 
@@ -1569,8 +1569,10 @@ details[open]>:not(summary){animation:details-reveal .18s cubic-bezier(.2,.8,.2,
 .cfgrow .stp-l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* --- rest timer --- */
+body:not(:has(#tabbar)){--timer-dock-offset:0px}
+@media(min-width:960px){body:has(.management-layout){--timer-dock-offset:0px}}
 #timer{
-  position:fixed;left:12px;right:12px;bottom:calc(var(--primary-menu-height) + 24px + var(--sab));z-index:60;
+  position:fixed;left:12px;right:12px;bottom:calc(var(--timer-dock-offset,var(--primary-menu-height)) + 16px + var(--sab));z-index:60;
   /* An opaque surface keeps the clock distinct from the set rows underneath. */
   background:var(--surface);
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
@@ -1590,8 +1592,8 @@ details[open]>:not(summary){animation:details-reveal .18s cubic-bezier(.2,.8,.2,
 #timer.rest{flex-direction:column;align-items:stretch;gap:8px}
 #timer.rest .head{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:8px;min-width:0}
 #timer.rest .rest-label{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;max-width:100%;overflow:hidden}
-#timer.rest .rest-label span{max-width:100%;text-transform:none;letter-spacing:0}
-#timer.rest .t{white-space:nowrap;text-align:left;min-width:0;max-width:100%;font-size:32px;line-height:1.1}
+#timer.rest .rest-label span{max-width:100%;text-transform:none;letter-spacing:0;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#timer.rest .t{white-space:nowrap;text-align:left;min-width:0;max-width:100%;font-size:28px;line-height:1.1}
 #timer.rest .bar{grid-column:1 / -1;min-width:0}
 #timer.rest .acts{display:flex;align-items:center;gap:6px}
 #timer.rest .acts .btn{padding-top:9px;padding-bottom:9px}

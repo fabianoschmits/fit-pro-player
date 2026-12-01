@@ -575,7 +575,6 @@ function ActiveWorkout() {
     <div className="workout-session-bar">
       <div className="hdr workout-session-header">
         <div className="workout-session-title"><strong>{A.name}</strong><span>{t('{0} sets', done + '/' + total)}</span></div>
-        <div className="wp-session-clock"><Elapsed active={A} /></div>
         <button className="iconbtn" aria-label={t('Discard')} onClick={() => confirmSheet({ title: t('Discard workout?'), message: t('The sets you logged in this session will be lost.'), confirmText: t('Discard'), danger: true, onConfirm: () => { abandonWorkout(); nav('/home') } })}><Icon name="xmark" /></button>
       </div>
     </div>

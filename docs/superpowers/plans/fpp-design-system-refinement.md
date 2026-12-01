@@ -172,7 +172,7 @@ Cada tarefa registra objetivo/alteração, arquivos, reuso, comportamento/restri
 
 ### D-01 — preservar o player e reduzir competição visual
 
-- [ ] Pendente.
+- [x] Implementada; conclusão validada para journal e persistência local, revisão visual em K.
 - **Objetivo/alteração:** um relógio e um fluxo exercício→sprite→série→carga/reps/tempo→registrar→próximo; avançado em expansão existente.
 - **Arquivos:** `frontend/src/views/Workout.jsx`, `frontend/src/components/WorkoutExercisePlayer.jsx`, `frontend/src/components/WorkSetOverlay.jsx`, `frontend/src/components/WorkoutDurationSheet.jsx`, `frontend/src/components/WorkoutMinutesSelector.jsx`, `frontend/src/components/ProfessionalWorkoutDuration.jsx`, `frontend/src/workout-player.css`, `frontend/src/components/WorkoutMinutesSelector.css`.
 - **Reuso:** StartChooser/ActiveWorkout, AnimatedDetails, startFlow, motor de duração/Flex e registro existentes.
@@ -182,7 +182,7 @@ Cada tarefa registra objetivo/alteração, arquivos, reuso, comportamento/restri
 
 ### D-02 — integrar o Live Timer à geometria do shell
 
-- [ ] Pendente.
+- [x] Implementada; conclusão validada para journal e persistência local, revisão visual em K.
 - **Objetivo/alteração:** compactar o temporizador já existente e reservar espaço real.
 - **Arquivos:** `frontend/src/components/RestTimer.jsx`, `frontend/src/index.css`, `frontend/src/components/Modals.jsx`, `frontend/src/store/useUI.js` somente para apresentação, `frontend/src/components/WorkSetOverlay.jsx`.
 - **Reuso:** timer de useUI, nextTimerSet, addRest/stopRest e FppProgress; tempo de trabalho continua no overlay atual.
@@ -192,7 +192,7 @@ Cada tarefa registra objetivo/alteração, arquivos, reuso, comportamento/restri
 
 ### D-03 — concluir com resumo e acessos a detalhes
 
-- [ ] Pendente.
+- [x] Implementada; conclusão validada para journal e persistência local, revisão visual em K.
 - **Objetivo/alteração:** reduzir conclusão a resultado principal e próximos acessos, evitando um modal com todos os relatórios.
 - **Arquivos:** `frontend/src/sheets.jsx` (`WorkoutComplete`, `TopWeight`, `WorkoutFinishNote`, `FinishSummary`, `WorkoutDetail`), `frontend/src/components/WorkoutShareModal.jsx`, `frontend/src/components/training/TrainingComparisonSummary.jsx`, `frontend/src/index.css`, `frontend/src/workout-share-compact.css`.
 - **Reuso:** resumo atual, PR/recordes, TrainingComparisonSummary, TrainingCheckinSummary e os11 layouts de share.

@@ -12,7 +12,7 @@ vi.mock('./lib/sound.js', () => ({ beep: vi.fn(), vibrate: vi.fn() }))
 let root, container
 const mountSheet = () => {
   const sheet = useUI.getState().sheets.at(-1)
-  act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
+  act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id), { id: sheet.id })))
   return sheet.id
 }
 
@@ -34,7 +34,7 @@ afterEach(() => {
 })
 
 describe('confirmed action feedback', () => {
-  it('keeps a pointer confirmation visible through its successful feedback before closing', async () => {
+  it('closes a pointer confirmation immediately after its real operation succeeds', async () => {
     vi.useFakeTimers()
     let removals = 0
     confirmSheet({ danger: true, onConfirm: () => { removals++ } })
@@ -45,10 +45,6 @@ describe('confirmed action feedback', () => {
 
     expect(removals).toBe(1)
     expect(button.getAttribute('data-state')).toBe('success')
-    expect(useUI.getState().sheets.some(sheet => sheet.id === id)).toBe(true)
-    await act(async () => vi.advanceTimersByTimeAsync(519))
-    expect(useUI.getState().sheets.some(sheet => sheet.id === id)).toBe(true)
-    await act(async () => vi.advanceTimersByTimeAsync(1))
     expect(useUI.getState().sheets.some(sheet => sheet.id === id)).toBe(false)
   })
 
@@ -129,7 +125,7 @@ describe('local workout persistence feedback', () => {
     expect(useStore.getState().S.workouts[0].note).toBe('Aumentei a carga com controle.')
   })
 
-  it('keeps a saved pointer exercise configuration open for the success confirmation', async () => {
+  it('closes a saved pointer exercise configuration without delaying its continuation', async () => {
     vi.useFakeTimers()
     useStore.getState().update(s => { s.routines = [{ id: 'r', ex: [] }] })
     exConfigSheet({ id: '0025', n: 'Agachamento' }, { sets: 3, reps: 8, weight: 0 }, cfg => useStore.getState().update(s => { s.routines[0].ex.push(cfg) }))
@@ -140,7 +136,7 @@ describe('local workout persistence feedback', () => {
 
     expect(useStore.getState().S.routines[0].ex).toHaveLength(1)
     expect(button.getAttribute('data-state')).toBe('success')
-    expect(useUI.getState().sheets.some(sheet => sheet.id === id)).toBe(true)
+    expect(useUI.getState().sheets.some(sheet => sheet.id === id)).toBe(false)
     await act(async () => vi.advanceTimersByTimeAsync(520))
     expect(useUI.getState().sheets.some(sheet => sheet.id === id)).toBe(false)
   })
@@ -163,24 +159,34 @@ describe('local workout persistence feedback', () => {
     expect(useUI.getState().sheets.some(sheet => sheet.id === id)).toBe(false)
   })
 
-  it('keeps the completed workout summary silent while its disk write retries', async () => {
+  it('retains a failed completion and retries durability without duplicating history', async () => {
     useStore.getState().update(s => { s.active = { id: 'a', name: 'Treino', start: 1000, entries: [{ id: '0025', target: {}, sets: [{ w: 0, r: 8, done: true }] }] } })
-    const write = vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new Error('quota') })
+    const flush = vi.spyOn(useStore.getState(), 'flushPersistence').mockResolvedValueOnce(false).mockResolvedValue(true)
     finishWorkout()
-    mountSheet()
-    expect(container.querySelector('#workout-finish-note')).not.toBeNull()
+    const id=mountSheet()
     await act(async () => container.querySelector('button.primary').click())
-    mountSheet()
+    expect(useUI.getState().sheets.some(sheet=>sheet.id===id)).toBe(true)
     expect(useStore.getState().S.active).toBeNull()
     expect(useStore.getState().S.workouts).toHaveLength(1)
-    expect(container.querySelector('[role="status"][data-state="error"]')).toBeNull()
-    expect([...container.querySelectorAll('button')].some(button => /Tentar novamente/.test(button.textContent))).toBe(false)
-    expect(container.querySelector('[data-state="success"]')).not.toBeNull()
-    write.mockRestore()
-    await act(async () => useStore.getState().flushPersistence())
+    expect(container.querySelector('[role="status"][data-state="error"]')).not.toBeNull()
+    expect(container.querySelector('[data-state="success"]')).toBeNull()
+    await act(async()=>container.querySelector('button.primary').click())
     expect(useStore.getState().S.workouts).toHaveLength(1)
-    expect(useStore.getState().persistence.state).toBe('saved')
-    expect(container.querySelector('[data-state="success"]')).not.toBeNull()
-    expect(container.querySelector('[role="status"][data-state="error"]')).toBeNull()
+    expect(useUI.getState().sheets.some(sheet=>sheet.id===id)).toBe(false)
+    expect(flush).toHaveBeenCalledTimes(2)
   })
+  it('keeps the active session when journal persistence fails and reuses its operation on retry', async () => {
+    useStore.getState().update(s => { s.active={id:'journal-fixture',name:'Treino',start:1000,entries:[{id:'0025',target:{},sets:[{done:true,w:0,r:8}]}]} })
+    const journal=vi.spyOn(useStore.getState(),'completeSessionRecovery').mockImplementationOnce(()=>{throw new Error('quota')}).mockResolvedValue({state:'queued'})
+    finishWorkout();mountSheet()
+    await act(async()=>container.querySelector('button.primary').click())
+    expect(useStore.getState().S.active?.id).toBe('journal-fixture')
+    expect(useStore.getState().S.workouts).toHaveLength(0)
+    expect(container.querySelector('[role="status"][data-state="error"]')).not.toBeNull()
+    await act(async()=>container.querySelector('button.primary').click())
+    expect(useStore.getState().S.workouts).toHaveLength(1)
+    expect(journal.mock.calls[0][1]).toBe(journal.mock.calls[1][1])
+    expect(journal.mock.calls[0][0].workout.id).toBe(journal.mock.calls[1][0].workout.id)
+  })
+
 })

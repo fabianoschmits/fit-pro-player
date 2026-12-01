@@ -25,7 +25,6 @@ import Icon from './components/Icon.jsx'
 import MetricInfoButton from './components/MetricInfoButton.jsx'
 import { ActionGroup, Button, Slider, Switch, Segmented, SelectRow, Row } from './components/ui.jsx'
 import { glyphOf, GLYPH_GROUPS, DEFAULT_GLYPH } from './lib/glyphs.js'
-import BodyMap from './components/BodyMap.jsx'
 import RoutineMuscleThumb from './components/RoutineMuscleThumb.jsx'
 import WorkoutMuscleThumb from './components/WorkoutMuscleThumb.jsx'
 import { exerciseMuscleSnapshot, loadOfWorkouts } from './lib/muscles.js'
@@ -153,13 +152,13 @@ function ConfirmDialog({ title, message, confirmText, cancelText, danger = undef
     let asynchronous = false
     const finish = result => {
       if (!isLive()) return false
-      if (result === false) return false
       if (S() !== before && useStore.getState().persistence?.state === 'error') {
         // The mutation already reached memory. Retry durability without
         // deleting a second item or replaying an external request.
         retryPersistence.current = true
         requireLocalSave()
       }
+      if (result === false) return false
       completed = true
       return result
     }
@@ -1576,8 +1575,11 @@ function WorkoutComplete({ close }) {
 }
 export const workoutCompleteSheet = () => ui().openSheet(close => <WorkoutComplete close={close} />, { kind: 'center' })
 
-function WorkoutFinishNote({ close }) {
+function WorkoutFinishNote({ close, sheetId }) {
   const [note, setNote] = useState('')
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const attempt = useRef(null)
   return <div className="workout-finish-note">
     <div className="finish-summary-heading">
       <Icon name="pencil" />
@@ -1585,6 +1587,7 @@ function WorkoutFinishNote({ close }) {
     </div>
     <label className="workout-finish-note-field" htmlFor="workout-finish-note">{t('Nota curta (opcional)')}</label>
     <textarea
+      disabled={saving || !!attempt.current}
       id="workout-finish-note"
       className="input"
       maxLength={500}
@@ -1594,11 +1597,20 @@ function WorkoutFinishNote({ close }) {
       onChange={event => setNote(event.target.value)}
     />
     <div className="workout-finish-note-count">{note.length}/500</div>
-    <Button variant="primary" icon="flag" onClick={() => { close(); doFinishWorkout(note) }}>{t('Finish workout')}</Button>
+    {error && <FppActionFeedback state="error">{error}</FppActionFeedback>}
+    <Button variant="primary" icon="flag" onAction={async () => {
+      setSaving(true); setError('')
+      const lock = value => useUI.setState(state => ({ sheets: state.sheets.map(sheet => sheet.id === sheetId ? {...sheet,locked:value} : sheet) }))
+      lock(true)
+      try { return await doFinishWorkout(note, attempt) } finally { setSaving(false); lock(!!attempt.current?.queued) }
+    }} onError={() => setError(t('Não foi possível salvar neste dispositivo. Tente novamente.'))} onSuccess={result => {
+      close()
+      ui().openSheet(nextClose => <FinishSummary {...result} close={nextClose} />, { kind: 'center', locked: true })
+    }}>{error ? t('Tentar novamente') : t('Finish workout')}</Button>
   </div>
 }
 
-const workoutFinishNoteSheet = () => ui().openSheet(close => <WorkoutFinishNote close={close} />, { kind: 'center' })
+const workoutFinishNoteSheet = () => ui().openSheet((close, context) => <WorkoutFinishNote close={close} sheetId={context.id} />, { kind: 'center' })
 
 const TrainingCheckinSummary = lazy(() => import('./components/training/checkin/TrainingCheckinSummary.jsx'))
 
@@ -1614,18 +1626,16 @@ function FinishSummary({ w, prs, e1prs = [], close }) {
       <div className="finish-metric"><div className="l">{t('Exercises')}</div><div className="v">{w.entries.length}</div></div>
       <div className="finish-metric"><div className="l">{t('Volume')}</div><div className="v">{fmtTrainingVolume(w.vol, st.displayUnit || 'kg').replace(/^Volume: /, '')}</div></div>
       <div className="finish-metric"><div className="l">{t('Sets')}</div><div className="v">{setsDone(w)}</div></div>
-      <div className="finish-metric"><div className="l">{t('PRs')}</div><div className="v">{prs.length || '—'}</div></div>
+      
     </div>
     {w.note && <div className="workout-note finish-note"><strong>{t('Sua nota')}</strong><p>{w.note}</p></div>}
     {(prs.length > 0 || e1prs.length > 0) && <div style={{ textAlign: 'left', marginBottom: 12 }}>
       {prs.map(id => <div key={id} className="small accent capitalize row" style={{ gap: 5 }}><Icon name="trophy" style={{ fontSize: 13 }} />{t('New PR:')} {EXIDX[id] ? exerciseName(EXIDX[id]) : id}</div>)}
       {e1prs.map(p => <div key={p.id} className="small accent capitalize row" style={{ gap: 5 }}><Icon name="chartLine" style={{ fontSize: 13 }} />{t('Best estimated 1RM:')} {(EXIDX[p.id] || {}).n || p.id} · {fmtNum(toDisplayMass(p.est, st.displayUnit || 'kg'))} {st.displayUnit || 'kg'}</div>)}
     </div>}
-    <h4 className="sec" style={{ textAlign: 'left' }}>{t('What you just trained')}</h4>
-    <BodyMap className="finish-bodymap" load={loadOfWorkouts([w])} body={st.body} />
     <Suspense fallback={null}><TrainingCheckinSummary workoutId={w.id} mode="finish" closeCurrent={close} onReturn={() => ui().openSheet(nextClose => <FinishSummary w={w} prs={prs} e1prs={e1prs} close={nextClose} />, { kind: 'center', locked: true })} /></Suspense>
     <div style={{ height: 14 }} />
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+    <div className="fpp-action-group">
       <Button variant="tinted" icon="person" onClick={() => { close(); nav(trainingComparisonHref(w.id)) }}>{t('Ver mapa do treino')}</Button>
       <Button variant="ghost" icon="calendar" onClick={() => { close(); nav(weeklyHref(w.end ?? w.d, st.profile?.timeZone || st.reminder?.tz)) }}>{t('View my week')}</Button>
       <Button variant="secondary" icon="instagram" onClick={() => workoutShareSheet(w)}>{t('Compartilhar treino')}</Button>
@@ -1642,16 +1652,22 @@ export function finishWorkout() {
   if (done < total) { confirmSheet({ title: t('Finish early?'), message: t(total - done === 1 ? '{0} set still unchecked. Finish the workout now?' : '{0} sets still unchecked. Finish the workout now?', total - done), confirmText: t('Finish workout'), onConfirm: workoutFinishNoteSheet }); return }
   workoutFinishNoteSheet()
 }
-async function doFinishWorkout(note) {
+async function doFinishWorkout(note, attempt) {
+  if (attempt.current?.mutated) {
+    if (!useStore.getState().isScopeCurrent(attempt.current.scope)) return false
+    if (!await useStore.getState().flushPersistence()) throw new Error('local-write-failed')
+    return useStore.getState().isScopeCurrent(attempt.current.scope) ? attempt.current.result : false
+  }
   if (!canWriteActiveSession(storageKeyForScope(useStore.getState().getActiveLocalScope()))) { useUI.getState().toast(t('Another tab is controlling this workout. Close it and return here to continue.')); return false }
   const session = S().active
   const scope = useStore.getState().getScopeToken?.()
   await useUI.getState().settleTimer()
-  if (scope && !useStore.getState().isScopeCurrent?.(scope)) return
-  if (S().active?.id !== session?.id || S().active?.start !== session?.start) return
+  if (scope && !useStore.getState().isScopeCurrent?.(scope)) return false
+  if (S().active?.id !== session?.id || S().active?.start !== session?.start) return false
+  if (!canWriteActiveSession(storageKeyForScope(useStore.getState().getActiveLocalScope()))) return false
   const st = S()
   const A = st.active
-  if (!A) return
+  if (!A) return false
   const totalSets = A.entries.reduce((count, entry) => count + entry.sets.length, 0)
   const endedEarly = setsDoneActive(A) < totalSets
   const prs = []
@@ -1664,7 +1680,7 @@ async function doFinishWorkout(note) {
     const rec = is1RMRecord(st, e.id, e)
     if (rec && !prs.includes(e.id)) e1prs.push({ id: e.id, ...rec })
   })
-  const w = buildCompletedWorkout(A, {
+  const w = attempt.current?.result.w || buildCompletedWorkout(A, {
     end: Date.now(),
     prs,
     endedEarly,
@@ -1672,23 +1688,32 @@ async function doFinishWorkout(note) {
     snapshotFor: e => e.muscleSnapshot || exerciseMuscleSnapshot(EXIDX[e.id]),
   })
   Object.assign(w, {vol: workoutVolume(w) })
-  void useStore.getState().completeSessionRecovery({
+  if (!attempt.current) attempt.current = { scope, result: { w, prs, e1prs }, operationId: crypto.randomUUID(), queued: false, mutated: false }
+  if (!attempt.current.queued) {
+    // completeSessionRecovery persists the journal synchronously before its network Promise.
+    const sync = useStore.getState().completeSessionRecovery({
     workout: w,
     endedEarly,
     durationMs: w.durationMs,
     entries: A.entries,
     ...(w.note ? { note: w.note } : {}),
-  })
+    }, attempt.current.operationId)
+    attempt.current.queued = true
+    void Promise.resolve(sync).catch(() => { /* Recovery owner retains and retries the durable journal. */ })
+  }
   update(s => {
     w.entries.forEach(e => {
       const mx = Math.max(0, ...e.sets.filter(x => x.done && !isWarmupRow(x)).map(x => x.w || 0), e.topW || 0)
       if (mx > 0) { const cur = s.exWeights[e.id]; if (!cur || mx > cur.w) s.exWeights[e.id] = { w: mx, d: w.d } }
     })
-    s.workouts.push(w)
+    if (!s.workouts.some(item => item.id === w.id)) s.workouts.push(w)
     if (A.professionalExecutionId) enqueueProfessionalEvent(s, { accountId: useStore.getState().getActiveLocalScope().userId, executionId: A.professionalExecutionId, type: 'complete', payload: { source: 'professional-program', workoutId: w.id, workoutName: w.name, start: w.start, end: w.end, durationMs: w.durationMs, massUnit: 'kg', prescription: A.prescribedEntries, entries: A.entries, ...(w.comparison ? { comparison: w.comparison } : {}), ...(A.flex ? { flex: A.flex } : {}), ...(A.periodization ? { periodization: A.periodization } : {}) } })
     s.active = null
   })
+  attempt.current.mutated = true
+  if (!await useStore.getState().flushPersistence()) throw new Error('local-write-failed')
+  if (!useStore.getState().isScopeCurrent(scope)) return false
   flushEvents()
   beep(snd(), 880, 0.15); beep(snd(), 1100, 0.15, 0.18); beep(snd(), 1320, 0.3, 0.36)
-  ui().openSheet(close => <FinishSummary w={w} prs={prs} e1prs={e1prs} close={close} />, { kind: 'center', locked: true })
+  return attempt.current.result
 }

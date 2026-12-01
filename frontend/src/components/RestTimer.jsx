@@ -1,6 +1,6 @@
 import { setLabel } from '../lib/history.js'
 import { nextTimerSet } from '../lib/live-timer-native.js'
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useUI } from '../store/useUI.js'
 import { useStore } from '../store/useStore.js'
 import { exOr, exerciseName } from '../lib/exercises.js'
@@ -19,18 +19,38 @@ export default function RestTimer() {
   const active = useStore(s => s.S.active)
   const displayUnit = useStore(s => s.S.displayUnit)
   const { addRest, stopRest } = useUI()
-  const on = timer
+  const on = !!timer
+  const sheetsOpen = useUI(state => state.sheets.length > 0)
+  const ref = useRef(null)
+  const [keyboard, setKeyboard] = useState(false)
+  const visible = on && !sheetsOpen && !keyboard
+  useEffect(() => {
+    const viewport = window.visualViewport
+    if (!viewport) return undefined
+    const fit = () => setKeyboard(window.innerHeight - viewport.height > 120 && !!document.activeElement?.matches('input,textarea,[contenteditable="true"]'))
+    fit(); viewport.addEventListener('resize', fit)
+    return () => viewport.removeEventListener('resize', fit)
+  }, [])
+  useLayoutEffect(() => {
+    if (!visible || !ref.current) { document.documentElement.style.setProperty('--rest-reserve', '0px'); return undefined }
+    const measure = () => document.documentElement.style.setProperty('--rest-reserve', `${Math.ceil(ref.current?.getBoundingClientRect().height || 0) + 16}px`)
+    measure()
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
+    observer?.observe(ref.current)
+    window.addEventListener('resize', measure)
+    return () => { observer?.disconnect(); window.removeEventListener('resize', measure); document.documentElement.style.setProperty('--rest-reserve', '0px') }
+  }, [visible])
   // Timed holds use the inline overlay below the exercise animation; only classic rest
   // between rep sets keeps the floating bar above the tab menu.
   useEffect(() => {
-    document.body.classList.toggle('resting', !!on)
+    document.body.classList.toggle('resting', visible)
     return () => document.body.classList.remove('resting')
-  }, [on])
-  if (!on) return null
+  }, [visible])
+  if (!visible) return null
   const upcoming = nextTimerSet(active)
 
   return (
-    <div id="timer" className="rest">
+    <div ref={ref} id="timer" className="rest">
       <div className="head">
         <div className="rest-label">{t('Rest')}{upcoming && <span>{exerciseName(exOr(upcoming.entry.id))} · {t('Next set: {0}/{1}', upcoming.setIndex + 1, upcoming.entry.sets.length)} · {setLabel(upcoming.entry.id, upcoming.entry.sets[upcoming.setIndex], upcoming.entry.target, displayUnit)}</span>}</div>
         <div className="t">{clock(timer.left)}</div>
