@@ -853,7 +853,7 @@ function ExercisePicker({ onPick, close, routineId = undefined, quickAdd = undef
           </div>}
         </div>
       })}
-      {f.length === 0 && bp === '★' && <div className="empty">{t('Nothing chosen yet — add exercises and they’ll show up here.')}</div>}
+      {f.length === 0 && <div className="empty">{t(bp === '★' ? 'Nothing chosen yet — add exercises and they’ll show up here.' : 'No match')}<Button variant="ghost" onClick={() => {setQ('');setBp('');setEq('');setShown(50)}}>{t('Clear filters')}</Button></div>}
     </div>
     {f.length > shown && <><div style={{ height: 8 }} /><Button onClick={() => setShown(s => s + 50)}>{t('Show more')}</Button></>}
   </>
@@ -1190,12 +1190,12 @@ function DayOverride({ iso, close }) {
     </>}
     {!!st.routines.length &&
     <div className="list">
-      {st.routines.map(r => <div key={r.id} className="item" onClick={() => set(r.id)}>
+      {st.routines.map(r => <button type="button" key={r.id} className="item" onClick={() => set(r.id)}>
         <span className="lrow-i"><RoutineMuscleThumb routine={r} body={st.body} /></span>
         <div className="grow"><div className="tt">{routineName(r)}</div><div className="ss">{exCount(r.ex.length)}</div></div>
-        {effId === r.id && <Icon name="check" className="accent" />}</div>)}
-      <div className="item" onClick={() => set('rest')}><span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name="moon" /></span><div className="grow"><div className="tt">{t('Rest / skip this day')}</div></div>{effId === null && (!daily || st.dayPlan[iso] === 'rest') && <Icon name="check" className="accent" />}</div>
-      {hasOvr && <div className="item" onClick={() => set('')}><span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name="reset" /></span><div className="grow"><div className="tt">{daily ? t('Clear this day') : t('Back to weekly plan')}</div></div></div>}
+        {effId === r.id && <Icon name="check" className="accent" />}</button>)}
+      <button type="button" className="item" onClick={() => set('rest')}><span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name="moon" /></span><div className="grow"><div className="tt">{t('Rest / skip this day')}</div></div>{effId === null && (!daily || st.dayPlan[iso] === 'rest') && <Icon name="check" className="accent" />}</button>
+      {hasOvr && <button type="button" className="item" onClick={() => set('')}><span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name="reset" /></span><div className="grow"><div className="tt">{daily ? t('Clear this day') : t('Back to weekly plan')}</div></div></button>}
     </div>}
   </>
 }
@@ -1210,11 +1210,11 @@ function DayAssign({ day, close }) {
       <div className="empty"><div className="ico"><Icon name="clipboard" /></div>{t('No routines yet.')}<br />{t('Create one or load the starter plan.')}</div>
       <Button variant="primary" icon="plus" onClick={() => { close(); nav('/plan') }}>{t('Build my own plan')}</Button>
     </> : <div className="list">
-      <div className="item" onClick={() => set('')}><span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name="moon" /></span><div className="grow"><div className="tt">{t('Rest day')}</div></div>{!st.week[day] && <Icon name="check" className="accent" />}</div>
-      {st.routines.map(r => <div key={r.id} className="item" onClick={() => set(r.id)}>
+      <button type="button" className="item" onClick={() => set('')}><span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name="moon" /></span><div className="grow"><div className="tt">{t('Rest day')}</div></div>{!st.week[day] && <Icon name="check" className="accent" />}</button>
+      {st.routines.map(r => <button type="button" key={r.id} className="item" onClick={() => set(r.id)}>
         <span className="lrow-i"><RoutineMuscleThumb routine={r} body={st.body} /></span>
         <div className="grow"><div className="tt">{routineName(r)}</div><div className="ss">{exCount(r.ex.length)}</div></div>
-        {st.week[day] === r.id && <Icon name="check" className="accent" />}</div>)}
+        {st.week[day] === r.id && <Icon name="check" className="accent" />}</button>)}
     </div>}
   </>
 }

@@ -101,7 +101,7 @@ it.each([{ historical: [] }, { historical: [{ ...pro, available: false }] }])('s
  expect(useStore.getState().S.planMode).toBe('weekly')
  await act(async () => container.querySelector('.created-workouts .item').click())
  expect(mocks.navigate).toHaveBeenCalledWith('/plan/r/personal')
- await act(async () => container.querySelector('.created-workouts button').click())
+ await act(async () => container.querySelector('.app-header-action button.primary').click())
  expect(useStore.getState().S.routines).toHaveLength(2)
 })
 it('never shows deleted snapshot routines when current personal routines are empty', async () => {

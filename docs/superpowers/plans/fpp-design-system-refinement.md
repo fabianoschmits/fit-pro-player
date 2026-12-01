@@ -130,7 +130,7 @@ Cada tarefa registra objetivo/alteração, arquivos, reuso, comportamento/restri
 
 ### C-01 — ordenar a Home pelo próximo treino
 
-- [ ] Pendente.
+- [x] Implementada; validação visual transversal em K, operações protegidas verificadas novamente em I.
 - **Objetivo/alteração:** identidade compacta, data, treino de hoje, Começar/Retomar, calendário semanal, evolução secundária e dois recentes.
 - **Arquivos:** `frontend/src/views/Home.jsx`, `frontend/src/App.jsx`, `frontend/src/home-weekly.css`, `frontend/src/index.css`, `frontend/src/lib/profile-motivation.js`.
 - **Reuso:** renderNow, calendário e resumo semanal já integrado, useWeeklyClock/useWeeklyHistory, BwSheet/GoalSheet/BmiModal.
@@ -140,7 +140,7 @@ Cada tarefa registra objetivo/alteração, arquivos, reuso, comportamento/restri
 
 ### C-02 — simplificar Plano e sua biblioteca
 
-- [ ] Pendente.
+- [x] Implementada; validação visual transversal em K, operações protegidas verificadas novamente em I.
 - **Objetivo/alteração:** semana primeiro, rotinas e biblioteca de planos abaixo; separar pessoal/profissional/ciclo com estado explícito.
 - **Arquivos:** `frontend/src/views/Plan.jsx`, `frontend/src/components/training/TrainingPlanWorkspace.jsx`, `frontend/src/components/training/PlanLibrary.jsx`, `frontend/src/components/training/TrainingPlanPreview.jsx`, `frontend/src/components/PlanWizard.jsx`, `frontend/src/components/PlanProgress.jsx`, `frontend/src/sheets.jsx`, `frontend/src/index.css`.
 - **Reuso:** DayAssign/DayOverride/Calendar, PlanTools/PlanImport, sete passos PlanWizard, ProfessionalPlanApplyButton.
@@ -150,7 +150,7 @@ Cada tarefa registra objetivo/alteração, arquivos, reuso, comportamento/restri
 
 ### C-03 — tornar o editor de rotina um editor de exercícios
 
-- [ ] Pendente.
+- [x] Implementada; validação visual transversal em K, operações protegidas verificadas novamente em I.
 - **Objetivo/alteração:** nome e lista primeiro; configurações essenciais por item; organização/avançado em menu/modo próprio.
 - **Arquivos:** `frontend/src/views/RoutineEdit.jsx`, `frontend/src/components/training/ExerciseCard.jsx`, `frontend/src/components/RoutineMuscleThumb.jsx`, `frontend/src/sheets.jsx`, `frontend/src/index.css`.
 - **Reuso:** RoutineEditor com `state/onUpdate/onSave/onBack/onOpen`, ExConfig/ProgressionFields, ExercisePicker, RoutineTemplatePicker, Button/ActionMenu.
@@ -160,7 +160,7 @@ Cada tarefa registra objetivo/alteração, arquivos, reuso, comportamento/restri
 
 ### C-04 — padronizar Biblioteca, detalhes e customizados
 
-- [ ] Pendente.
+- [x] Implementada; validação visual transversal em K, operações protegidas verificadas novamente em I.
 - **Objetivo/alteração:** busca, filtros compactos, resultado em lista e detalhe com mídia antes da explicação.
 - **Arquivos:** `frontend/src/views/Library.jsx`, `frontend/src/sheets.jsx`, `frontend/src/components/Media.jsx`, `frontend/src/components/ExerciseSpriteThumb.jsx`, `frontend/src/components/ExerciseMuscleThumb.jsx`, `frontend/src/index.css`.
 - **Reuso:** allExercises(S), filtros/paginação atuais, ExerciseDetail/OneRM, CustomExForm e sprite existente.

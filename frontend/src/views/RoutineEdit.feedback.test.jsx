@@ -67,17 +67,18 @@ it('preserves custom editor return paths', () => {
   expect(mocks.navigate).toHaveBeenCalledExactlyOnceWith('/professional/library')
 })
 
-it('shows deletion for a user-created routine directly below the ready action', () => {
+it('keeps ready dominant and offers deletion in the routine menu', () => {
   const actions = container.querySelector('.routine-completion-actions')
   expect(actions).not.toBeNull()
   expect(actions.textContent).toContain('Pronto')
-  expect(actions.textContent).toContain('Excluir treino')
+  expect(actions.textContent).not.toContain('Excluir treino')
+  expect(container.querySelector('.routine-builder-head button[aria-haspopup="menu"]')).not.toBeNull()
 })
 
 it('shows deletion for a generated starter routine too', () => {
   useStore.setState({ S: { ...structuredClone(DEF), routines: [{ id: 'routine', name: 'Treino A', starterKey: 'starter-a', ex: [] }] }, persistence: { state: 'saved', error: null } })
   act(() => root.render(<RoutineEdit />))
-  expect(container.querySelector('.routine-completion-actions').textContent).toContain('Excluir treino')
+  expect(container.querySelector('.routine-builder-head button[aria-haspopup="menu"]')).not.toBeNull()
 })
 
 it('offers an understated picker for suggested or existing routines while creating an empty routine', () => {

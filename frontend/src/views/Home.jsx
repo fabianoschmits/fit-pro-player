@@ -1,3 +1,7 @@
+import BmiModal from '../components/BmiModal.jsx'
+import { currentProfileWeight } from '../lib/profile.js'
+import { calculateBmi } from '../lib/bmi.js'
+import { profileMotivationMessage } from '../lib/profile-motivation.js'
 import PeriodizationContext from '../components/training/PeriodizationContext.jsx'
 import { resolvePeriodizedPlan } from '../lib/training-periodization-core.js'
 import { useEffect, useMemo, useState } from 'react'
@@ -227,8 +231,9 @@ export default function Home() {
       </button>
     </div>
 
-    {planProgress && <PlanProgress progress={planProgress} />}
     <div data-home-section="next-action">{renderNow()}</div>
+    {S.motivationTone !== 'off' && <details className="home-motivation"><summary>{profileMotivationMessage(today.getDate())}</summary><p>{t('One workout at a time.')}</p></details>}
+    {planProgress && <PlanProgress progress={planProgress} />}
 
     <section className="home-week-block" data-home-section="week-progress">
       <div className="home-section-head">
@@ -253,7 +258,8 @@ export default function Home() {
       <div className="home-section-head">
         <div><h2>{t('Body weight')}</h2>{bw && <span>{fmtDate(bw.d, true)}</span>}</div>
         <div className="row home-weight-actions">
-          <Button size="sm" variant="ghost" icon="target" style={S.targetW ? { color: 'var(--yellow)' } : undefined} onClick={goalSheet}>{S.targetW ? fmtNum(displayMass(S.targetW)) : t('Goal')}</Button>
+          <Button size="sm" variant="ghost" onClick={async () => (await import('../store/useUI.js')).useUI.getState().openSheet(close => <BmiModal bmi={calculateBmi(currentProfileWeight(S), S.profile?.heightCm)} heightCm={S.profile?.heightCm} weightKg={currentProfileWeight(S)} unit={displayUnit} close={close} />, { className: 'bmi-sheet' })}>{t('BMI')}</Button>
+          <Button size="sm" variant="ghost" icon="target" onClick={goalSheet}>{S.targetW ? fmtNum(displayMass(S.targetW)) : t('Goal')}</Button>
           <Button size="sm" variant="tinted" icon="plus" onClick={() => bwSheet()}>{t('Log')}</Button>
           {bw && <button type="button" className="home-weight-expand" aria-expanded={weightExpanded} aria-label={t(weightExpanded ? 'Collapse' : 'Expand')} onClick={() => setWeightExpanded(expanded => !expanded)}>
             <Icon name={weightExpanded ? 'chevronUp' : 'chevronDown'} />

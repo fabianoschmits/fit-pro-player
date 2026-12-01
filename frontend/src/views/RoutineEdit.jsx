@@ -15,7 +15,7 @@ import ProfessionalWorkoutDuration from '../components/ProfessionalWorkoutDurati
 import { exercisePicker, exConfigSheet, confirmSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import RoutineMuscleThumb from '../components/RoutineMuscleThumb.jsx'
-import { Button, SelectRow } from '../components/ui.jsx'
+import { Button, SelectRow, ActionMenu } from '../components/ui.jsx'
 import { POLICIES_FOR, POLICY_NAME, POLICY_DESC } from '../lib/progression.js'
 import BodyMap from '../components/BodyMap.jsx'
 import PlanProgress from '../components/PlanProgress.jsx'
@@ -123,7 +123,7 @@ export function RoutineEditor({ state = undefined, onUpdate = undefined, routine
   }, [selectedMuscle])
   if (!r) return null
 
-  const edit = fn => { update(s => { fn(s.routines.find(x => x.id === id).ex) }); insight('configure') }
+  const edit = fn => { update(s => { const target=s.routines.find(x => x.id === id); if (target && !target.assigned && !readOnly) fn(target.ex) }); insight('configure') }
   const move = (i, dir) => edit(ex => { const j = i + dir; if (j < 0 || j >= ex.length) return;[ex[i], ex[j]] = [ex[j], ex[i]]; cleanupSg(ex) })
   const toggleLink = i => edit(ex => {
     if (i < 1) return
@@ -189,11 +189,10 @@ export function RoutineEditor({ state = undefined, onUpdate = undefined, routine
   const planProgress = planSetupProgress(S)
   const displayName = routineName(r)
   readOnly = readOnly || Boolean(r.assigned)
-  const canDelete = !readOnly
 
   return <div className={`narrow routine-builder fpp-ui-view fpp-screen-routine${mode === 'professional' ? ' management-routine-editor' : ''}`}>
     {planProgress && <PlanProgress progress={planProgress} />}
-    <div className="hdr routine-builder-head">
+    <div className="hdr routine-builder-head"><h1 className="sr-only">{t('Routine')}</h1>
       <button className="iconbtn" onClick={() => onBack ? onBack() : nav(returnPath)} aria-label={t('Plan')}><Icon name="chevronLeft" /></button>
       <div className="routine-name-wrap">
         <input className="input routine-name" value={r.name ?? (r.starterKey ? t(r.starterKey) : '')} readOnly={readOnly}
@@ -201,14 +200,17 @@ export function RoutineEditor({ state = undefined, onUpdate = undefined, routine
           onChange={e => { update(s => { const routine = s.routines.find(x => x.id === id); routine.name = e.target.value; delete routine.starterKey; routine.starterCustomName = true }); if(e.target.value.trim()) insight('name') }}
           aria-label={t('Routine')} />
       </div>
-      <span className="routine-builder-head-thumb" aria-hidden="true"><RoutineMuscleThumb routine={r} body={S.body} /></span>
+      {!readOnly && <ActionMenu label={t('More')} items={[
+        {id:'duplicate',label:t('Duplicate routine'),icon:'reset',onSelect:duplicateRoutine},
+        {id:'delete',label:t('Delete routine'),icon:'trash',danger:true,onSelect:deleteRoutine},
+      ]} />}
     </div>
 
     {mode === 'professional' && <ProfessionalWorkoutDuration routine={r} studentProfile={studentProfile} context={{ ...S, ...r }} onApply={!readOnly && studentProfile ? exercises => update(next => { const draft = next.routines.find(item => item.id === id); if (draft) draft.ex = exercises.map(entry => ({ ...entry })) }) : undefined} />}
 
     <div className="row between routine-section-head">
       <h4 className="sec">{t('Exercises')}</h4>
-      {!readOnly && r.ex.length > 1 && <Button size="sm" variant="tinted" onClick={() => setOrganizing(v => !v)}>{organizing ? t('Done') : t('Edit')}</Button>}
+      {!readOnly && r.ex.length > 1 && <Button size="sm" variant="tinted" onClick={() => setOrganizing(v => !v)}>{organizing ? t('Done') : t('Reorder')}</Button>}
     </div>
 
     {r.ex.length ? <div className="list routine-exercise-list">{r.ex.map((entry, i) => {
@@ -217,7 +219,15 @@ export function RoutineEditor({ state = undefined, onUpdate = undefined, routine
       return <div key={i}>
         {unitFirst.has(i) && <div className="ss-label"><Icon name="link" />{t('Superset')}</div>}
         <div className={'item' + (inSS.has(i) ? ' in-ss' : '')}>
-          <ExerciseCard entry={entry} onChange={mode === 'professional' && !readOnly ? patch => edit(x => { x[i] = { ...x[i], ...patch } }) : undefined} unit={S.displayUnit || 'kg'} onEdit={readOnly ? undefined : () => {
+          <ExerciseCard entry={entry} actions={readOnly ? undefined : [
+            {id:'edit',label:t('Edit'),icon:'pencil',onSelect:()=>exConfigSheet(ex,entry,cfg=>edit(list=>{list[i]={...list[i],...cfg}}),()=>edit(list=>{list.splice(i,1);cleanupSg(list)}),r)},
+            {id:'duplicate',label:t('Duplicate'),icon:'plus',onSelect:()=>edit(list=>{const copy=structuredClone(list[i]);delete copy.sg;list.splice(i+1,0,copy);cleanupSg(list)})},
+            {id:'replace',label:t('Replace'),icon:'shuffle',onSelect:()=>exercisePicker(next=>exConfigSheet(next,null,cfg=>edit(list=>{list[i]={id:next.id,...cfg};cleanupSg(list)}),null,r),{catalogOnly:mode==='professional'})},
+            {id:'superset',label:t('Superset with exercise above'),icon:'link',disabled:i===0,onSelect:()=>toggleLink(i)},
+            {id:'up',label:t('Move up'),icon:'chevronUp',disabled:i===0,onSelect:()=>move(i,-1)},
+            {id:'down',label:t('Move down'),icon:'chevronDown',disabled:i===r.ex.length-1,onSelect:()=>move(i,1)},
+            {id:'remove',label:t('Remove'),icon:'trash',danger:true,onSelect:()=>confirmSheet({title:t('Remove exercise?'),message:exerciseName(ex),confirmText:t('Remove'),danger:true,onConfirm:()=>{edit(list=>{list.splice(i,1);cleanupSg(list)});return true}})},
+          ]} onChange={mode === 'professional' && !readOnly ? patch => edit(x => { x[i] = { ...x[i], ...patch } }) : undefined} unit={S.displayUnit || 'kg'} onEdit={readOnly ? undefined : () => {
             exConfigSheet(ex, entry, cfg => edit(x => { x[i] = { ...x[i], ...cfg } }), () => edit(x => { x.splice(i, 1); cleanupSg(x) }), r)
           }} />
           {organizing && <span className="routine-item-tools">
@@ -232,7 +242,6 @@ export function RoutineEditor({ state = undefined, onUpdate = undefined, routine
     {organizing && <div className="small dim row routine-organize-help"><Icon name="link" />{t('Tap the link button on an exercise to superset it with the one above — you’ll do them back-to-back.')}</div>}
     <div className="routine-builder-actions fpp-spaced-actions" hidden={readOnly}>
       <Button variant="tinted" onClick={addExercise} icon="plus">{t('Add exercise')}</Button>
-      <Button variant="plain" onClick={duplicateRoutine} icon="reset">{t('Duplicate routine')}</Button>
     </div>
     {!readOnly && !r.ex.length && <Button appearance="custom" className="routine-template-link" onClick={openTemplatePicker} icon="sparkles">{t('Start with a suggested or existing workout')}</Button>}
 
@@ -261,7 +270,6 @@ export function RoutineEditor({ state = undefined, onUpdate = undefined, routine
     <div className="routine-completion-actions fpp-spaced-actions" hidden={readOnly}>
       <Button feedback="persistence" variant="primary" icon="check" onAction={saveRoutine} onSuccess={() => onBack ? onBack() : nav(returnPath)} loadingLabel={t('Salvando…')} successLabel={t('Salvo')}
         onError={() => setSaveError(t('Não foi possível salvar neste dispositivo. Tente novamente.'))}>{t('Done')}</Button>
-      {canDelete && <Button variant="danger" icon="trash" onClick={deleteRoutine}>{t('Delete routine')}</Button>}
     </div>
 
     {r.ex.length > 0 && (() => {

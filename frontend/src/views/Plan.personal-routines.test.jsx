@@ -32,7 +32,7 @@ it.each(['weekly', 'daily'])('allows creating a personal workout below professio
   const received = container.querySelector('.received-workouts')
   const personal = container.querySelector('.created-workouts')
   expect(received.contains(personal)).toBe(true)
-  const add = personal.querySelector('button')
+  const add = container.querySelector('.app-header-action button.primary')
   expect(add).not.toBeNull()
   await act(async () => add.click())
   const state = useStore.getState().S

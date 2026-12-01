@@ -937,6 +937,14 @@ details[open]>:not(summary){animation:details-reveal .18s cubic-bezier(.2,.8,.2,
 .routine-organize-help .icn{font-size:13px;flex:none}
 .routine-exercise-list{gap:0;overflow:hidden;border:var(--hair) solid var(--surface-border);border-radius:8px;background:var(--surface)}
 .routine-exercise-list>div{background:transparent}
+.routine-item-heading{display:flex;align-items:flex-start;gap:8px}
+.routine-item-heading .routine-item-main{flex:1;min-width:0}
+.routine-exercise-list .training-exercise-card{margin:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.home-motivation{margin:8px 0 16px;color:var(--label-2);font-size:14px}
+.home-motivation summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+.home-week-actions{flex-wrap:wrap}
+.home-week-actions .iconbtn{min-width:44px;min-height:44px}
+.home-weight-actions{flex-wrap:wrap}
 .routine-exercise-list>div+div{border-top:var(--hair) solid var(--sep-op)}
 .routine-exercise-list .item{min-height:58px;border-radius:0;background:transparent;transform:none}
 .routine-exercise-list .ss-label{margin:0;padding:7px 11px 0}
