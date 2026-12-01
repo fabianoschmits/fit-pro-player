@@ -39,4 +39,8 @@ Mudanças significativas do relógio durante o processo são tratadas conservado
 
 ## Git e prévia
 
-Branch: `feat/fpp-live-timer`, baseada em `e719c9bccc4780d6910ad49cf76ac698a157020a`. Commit e prévia serão registrados após o push. Main, produção, banco, certificados e contas de distribuição não foram alterados.
+Branch: `feat/fpp-live-timer`, baseada em `e719c9bccc4780d6910ad49cf76ac698a157020a`. Implementação: `73f0db72201a4b246ca0480289402392e3fb6d89`.
+
+Prévia do código: https://fit-pro-player-4jrjrj4l4-fabianoschmits-9996s-projects.vercel.app — **READY**, deployment `dpl_EfMtCAn5bjvxB1CqoVNU5MvQnke5`, confirmado pela API Vercel para a branch e o commit acima. O alias da branch acompanha também o commit posterior deste relatório: https://fit-pro-player-git-feat-fp-08b5d3-fabianoschmits-9996s-projects.vercel.app.
+
+ Main, produção, banco, certificados e contas de distribuição não foram alterados.
