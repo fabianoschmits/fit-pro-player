@@ -23,7 +23,7 @@ export function readScopedState(scope, storage, defaultState) {
     if (raw.length > MAX_BACKUP_BYTES) throw new Error('invalid cache size')
     const parsed = JSON.parse(raw)
     if (scope.kind === 'account' && (parsed?.ownerId !== scope.userId || parsed?.schemaVersion !== ACCOUNT_CACHE_SCHEMA_VERSION)) {
-      storage.removeItem(key)
+      if (canWriteActiveSession(key) && storage.getItem(key) === raw) storage.removeItem(key)
       return { status: 'invalid', state: emptyStateForScope(scope, defaultState) }
     }
     const source = scope.kind === 'account' ? parsed.state : parsed

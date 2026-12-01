@@ -342,6 +342,7 @@ function Shell() {
   const { S, ready } = useStore()
   const [accountRead, setAccountRead] = useState({ accountId: '', state: 'idle' })
   const [accountReadAttempt, setAccountReadAttempt] = useState(0)
+  const sessionReadOnly = useUI(s => s.sessionReadOnly)
   const profilePreview = useUI(s => s.profilePreview)
   const isGuest = useStore(s => s.isGuest())
   const appEntered = useStore(s => s.isAppEntered ? s.isAppEntered() : s.isGuest())
@@ -378,13 +379,13 @@ function Shell() {
     return () => { disposed = true }
   }, [auth.status, auth.user?.id, boot])
   useEffect(() => {
-    if (auth.status !== 'authenticated' || !auth.user?.id || !ready || !appEntered) return undefined
+    if (sessionReadOnly || auth.status !== 'authenticated' || !auth.user?.id || !ready || !appEntered) return undefined
     const client = getBrowserSupabaseClient()
     if (!client || typeof client.rpc !== 'function') return undefined
     const accountId = auth.user.id
     const token = useStore.getState().getScopeToken?.()
     let connected = true
-    const current = id => connected && id === accountId && useStore.getState().isScopeCurrent?.(token)
+    const current = id => connected && !useUI.getState().sessionReadOnly && id === accountId && useStore.getState().isScopeCurrent?.(token)
     setAccountRead({ accountId, state: 'loading' })
     let historyComplete = false
     const repository = createTrainingRepository({ client, accountId, onHistoryRead: evidence => {
@@ -477,9 +478,9 @@ function Shell() {
       window.removeEventListener('focus', retry)
       useStore.getState().releaseAccountSync()
     }
-  }, [auth.status, auth.user?.id, auth.user?.accountType, ready, appEntered, accountReadAttempt])
+  }, [auth.status, auth.user?.id, auth.user?.accountType, ready, appEntered, accountReadAttempt, sessionReadOnly])
   useEffect(() => {
-    if (auth.status !== 'authenticated' || !auth.user?.id || !ready || !appEntered) return undefined
+    if (sessionReadOnly || auth.status !== 'authenticated' || !auth.user?.id || !ready || !appEntered) return undefined
     const client = getBrowserSupabaseClient()
     if (!client || typeof client.rpc !== 'function') return undefined
     const accountId = auth.user.id
@@ -497,20 +498,20 @@ function Shell() {
       document.removeEventListener('visibilitychange', visible)
       useStore.getState().releaseSessionRecovery(accountId)
     }
-  }, [auth.status, auth.user?.id, ready, appEntered])
+  }, [auth.status, auth.user?.id, ready, appEntered, sessionReadOnly])
   useEffect(() => {
-    if (auth.status !== 'authenticated' || !auth.user?.id || !ready || !appEntered) return undefined
+    if (sessionReadOnly || auth.status !== 'authenticated' || !auth.user?.id || !ready || !appEntered) return undefined
     const client = getBrowserSupabaseClient()
     if (!client) return undefined
     const sync = () => {
       const state = useStore.getState()
-      if (state.getActiveLocalScope?.().userId !== auth.user.id) return
+      if (useUI.getState().sessionReadOnly || state.getActiveLocalScope?.().userId !== auth.user.id) return
       void flushProfessionalEvents({ client, store: useStore, userId: auth.user.id })
     }
     const timer = window.setTimeout(sync, 900)
     window.addEventListener('online', sync)
     return () => { window.clearTimeout(timer); window.removeEventListener('online', sync) }
-  }, [auth.status, auth.user?.id, ready, appEntered, S])
+  }, [auth.status, auth.user?.id, ready, appEntered, S, sessionReadOnly])
   useEffect(() => {
     if (!ready || !authed) return undefined
     const userId = authenticated ? auth.user?.id : null

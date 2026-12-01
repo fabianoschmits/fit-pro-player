@@ -1,31 +1,73 @@
-# FPP — auditoria final direcionada
+# FPP — auditoria consolidada das implementações 01–06
 
-Base: `feat/fpp-live-timer`, `97bc5ab7d87ee972892b9e644f0a109ba91682d8`.
-Branch: `audit/fpp-final-readiness`. Implementações anteriores preservadas; sem publicação, migrations ou alterações na main.
+Branch: `audit/fpp-final-readiness`. Bases: Live Timer `97bc5ab7d87ee972892b9e644f0a109ba91682d8`; revisão anterior `277334a36d6730a7d4c86001f7071a76129f19b6`. Sem publicação, merge na main, migration nova ou escrita em dados de produção. Alterações locais do checkout original preservadas.
 
-## Correções
-- stopRest/stopWork validam identidade e revisão antes de qualquer limpeza ou cancelamento. Cancelamento válido de timer finalizado também passa pelo commit idempotente.
-- Uma aba mantém o Web Lock de propriedade durante sua conexão. Todas as gravações do cache compartilhado, inclusive normalização de leitura e preferências, respeitam essa propriedade. Operações de recuperação/conclusão/início também são bloqueadas nas seguidoras. Antes de gravar sessão, o proprietário compara o estado persistido para rejeitar estado obsoleto.
-- Abas seguidoras exibem aviso e ficam somente leitura; recebem o estado canônico e assumem após fechamento da proprietária. Callbacks e efeitos de conclusão ficam na proprietária. Não basta bloquear somente comandos de timer.
-- Heartbeat existe somente com sessão e timer válido em execução; estado vazio não provoca renderizações por segundo.
-- Controles nativos externos continuam somente leitura.
+## Escopo efetivamente revisado
 
-## Evidências
-- 6 testes unitários direcionados aprovados: ações antigas de descanso/exercício, heartbeat ocioso, escrita seguidora, escrita obsoleta e transferência de propriedade. Os 10 casos existentes fora do filtro não foram executados; nenhum skip acrescentado.
-- 2 fluxos Chromium mobile com build PWA/Service Worker real aprovados: reload totalmente offline; duas abas com ajuste, transferência de controle, séries e duração preservadas.
-- ESLint dos arquivos alterados, TypeScript e check:i18n aprovados (11 idiomas).
-- build:vercel aprovado. A revisão final remove apenas uma limpeza duplicada já protegida; build automático da prévia valida o commit final.
+| Etapa | Contratos e evidências revisados | Resultado / limite |
+|---|---|---|
+| 01 BodyMap | training-comparison, training-dto, finish-workout e projeção persistida; snapshots original/ajustado, músculo histórico, aquecimento, entradas repetidas e metadados | Referência ajustada confirmada preservada; snapshot original não reconstruído a partir do plano atual. Exercícios repetidos continuam ocorrências independentes no snapshot; detecção de contexto agrega IDs e confere quantidade de ocorrências. Fluxo integrado validou a identidade dos snapshots. |
+| 02 Resumo Semanal | weekly-progress-core/calendar/performance, use-weekly-history/clock, disponibilidade e integração da Home | Datas locais e intervalos exclusivos; deduplicação por ID/revisão; dados parciais suprimem ausência, comparação e recorde definitivo. Duração mantém durationMs, não inclui todo o tempo de parede. Agregação de contexto e ciclo verificada no navegador. |
+| 03 Check-in | training-checkin/data/state/repository, componentes de resposta/compartilhamento, fila, tombstones e migração incremental | Resposta opcional posterior à gravação; referência ajustada impede falso desvio do Flex/Deload. Compartilhamento e notas separados. Conflitos isolam treinos, mantêm revisão local e exigem decisão explícita; escolha local não restaura consentimento. Contratos remotos conferidos sem consultar respostas reais. |
+| 04 Professional Insights | motor, repositório, hook, invalidação de vínculo e RPCs | Dez tipos: sete por evidência disponível e três condicionais à cobertura comprovada. Escopo exclusivamente profissional, nunca todo histórico pessoal. Backend confere papel, vínculo ativo, consentimento e motivos atuais; fingerprints não recuperam motivos retirados. Leitura limitada/paginada, sem cache persistente profissional. Fluxo real autenticado continua pendente. |
+| 05 Periodização | core, history/effectiveRoutine, revisão, hook/repositório, snapshots e RPCs finais | Datas inclusivas/exclusivas e pausas usam contrato equivalente; início efetivo exige confirmação. Blocos iniciados/calendário congelados; mudanças futuras versionadas e proposta profissional requer aceite. Ciclos consecutivos não equivalem a cumprimento de treinos. Locks por ID/operação/aluno e revisão no backend. Deload é prescrição própria antes do Flex. |
+| 06 Live Timer | identidade/revisão, persistência, duração, ações, heartbeat, recuperação e propriedade entre abas | Correções anteriores mantidas. A proteção agora cobre o documento completo e sincronizadores. Resultados anteriores de reload PWA offline reutilizados; integrações nativas não certificadas em dispositivo. |
 
-## Android
-JBR 21.0.6: conexões TCP IPv4/IPv6 de loopback passam. Pipe.open passa; Selector.open reproduz o IOException antes de compilar o app, com causa `UnixDomainSockets.connect0: Invalid argument: connect`. O Gradle falha no mesmo seletor durante transporte do daemon. Alterar apenas o provider do seletor no processo não resolveu. Evidência aponta para NIO/AF_UNIX do JBR no ambiente Windows/executor, não para bloqueio genérico TCP ou código do app. Para distinguir host de executor é necessário repetir o pequeno probe fora do executor ou em JDK existente compatível. Firewall e segurança não alterados; nenhuma ferramenta instalada. Android não compilado nem testado em dispositivo.
+A revisão foi dos contratos e integrações acima, não uma declaração de cobertura exaustiva de todas as telas/contas/dispositivos.
 
-## iOS
-Inspeção estrutural confirmou target WidgetKit, dependência do app, embedding da extensão, atributos compartilhados, bridge Capacitor e configuração Live Activities. Plists válidos; app mantém mínimo iOS 14 e extensão usa 16.2. Código contém tela bloqueada e apresentações Dynamic Island. Sem App Intents de mutação. Windows sem Xcode: compilação, signing e execução em dispositivo continuam pendentes; inspeção não comprova runtime.
+## Problemas comprovados e correções
 
-## Validação autenticada 04/05
-Token do .env original confirmou acesso ao projeto Fpp `bgqavxoxwgheloeubbpf`, exclusivamente produção. Nenhum projeto FPP de teste autorizado ou credenciais sintéticas encontrados; Auth local nas portas 54321/54323 indisponível. Nenhuma conta real utilizada e nenhum dado de produção modificado. Fluxo autenticado permanece pendente. Recurso necessário: ambiente Supabase Auth de teste autorizado com schema 01–05 e contas sintéticas vinculadas de aluno/profissional, ou autorização para provisioná-las nesse ambiente. Testes SQL anteriores não equivalem a autenticação de navegador.
+| Gravidade | Problema | Correção e evidência |
+|---|---|---|
+| P1 | Nova proprietária adotava somente active/deviceTimer e podia apagar outros domínios na próxima gravação. | Hidratação integral pelo leitor/migrador/normalizador oficial, sob lock e antes de liberar escrita. Histórico, rotinas, ciclos, check-ins, medições, filas e metadados vêm juntos do cache canônico. Comparação defensiva agora abrange toda a projeção persistida; flush explícito também respeita a verificação. Testes reproduziram a falha antes da correção. |
+| P1 | Sincronizadores autenticados podiam iniciar na seguidora antes da autorização de escrita e ficar com bases/fila incompatíveis. | Estado inicial somente leitura; sincronização por domínio, check-ins, recuperação e outbox aguardam propriedade. Após transferência são recriados e releem o diário. Recuperador transitório antigo é descartado, sem apagar operações persistidas. Browser com transporte simulado confirmou inicialização e transferência sem leituras de preferências pela seguidora. |
+| P2 | Outbox profissional podia reenviar indefinidamente evento cujo ACK local foi recusado. | update retorna resultado de persistência; fila para em falha de ACK/erro local e revalida propriedade antes/depois da RPC. Mantém evento pendente. Teste reproduziu dois envios antes da correção e confirmou um depois. |
+| P2 | Leitura de envelope inválido podia remover cache sem propriedade de escrita. | Remoção condicionada à propriedade e ao mesmo conteúdo originalmente lido. Preparação inválida não libera escrita. |
 
-## Limitações e decisão
-Garantia entre abas depende de Web Locks; navegador sem essa capacidade mantém fallback local sem garantia exclusiva entre abas. Aba proprietária suspensa conserva o lock; usuário deve fechá-la para transferir controle. Escritas de preferências de seguidoras são recusadas, evitando sobrescrita da sessão. Integrações nativas e fluxo autenticado pendentes impedem afirmar prontidão completa para publicação. Sem auditoria geral das implementações 01–05 e sem repetição das suítes completas.
+Sem P0 ou P1 reproduzido ainda aberto no escopo revisado. Não houve alteração de fórmulas, snapshots históricos, prescrições, permissões, design ou funcionalidades novas.
 
-Prévia e commit: consultar o commit desta branch e o deployment Git correspondente; referência verificável entregue na resposta final.
+## Segurança Supabase — somente metadados
+
+Token do .env original confirmou acesso ao projeto **Fpp / bgqavxoxwgheloeubbpf**; credenciais não registradas. Histórico remoto confirma as cinco migrations:
+
+- 202611250001_training_checkins_professional_insights
+- 202611250002_professional_coverage_checkin_conflicts
+- 202611250003_checkin_ended_share_rejection
+- 202612010001_training_periodization
+- 202612010002_periodization_effective_calendar
+
+RLS habilitada nas sete tabelas novas (check-ins, compartilhamentos, operações, estados profissionais, ciclos, versões e operações de ciclo). Proprietário lê check-in/shares; operações/ciclos não possuem acesso direto de cliente, usando RPC. Nenhum grant direto anon/PUBLIC encontrado nessas tabelas. Funções SECURITY DEFINER usam search_path explícito; helpers internos não estão expostos a authenticated. As oito funções principais conferidas em produção têm corpo equivalente à última migration revisada. O wrapper de insights delega autorização à função interna, não ao frontend.
+
+Políticas de account_preferences, account_snapshots, athlete_schedules e sessões continuam de proprietário. Vínculos/assignments são por participantes; execução profissional exige relação ativa. A política adicional active_account_required é RESTRICTIVE: não amplia acesso de outras contas. RPC profissional projeta somente escalar de fuso e motivos autorizados, sem preferências completas/notas privadas. Revogação filtra motivos e fingerprints na próxima consulta; encerramento de vínculo impede nova leitura. Cache profissional é somente memória e invalidado por conta, foco, refresh, offline e eventos de vínculo; não se afirma apagamento instantâneo de informação já recebida por uma tela aberta antes de nova invalidação/leitura.
+
+Não foram acessadas linhas privadas, criadas contas ou executadas mutations em produção. As provas SQL de autorização anteriores foram reutilizadas; nenhuma migration foi aplicada nesta auditoria. Fluxo real Auth profissional/aluno não executado: falta ambiente Auth de teste autorizado e duas contas sintéticas vinculadas. A simulação de transporte abaixo não substitui essa prova.
+
+## Integridade, concorrência e desempenho
+
+O cache local é um documento único. Seguidoras não escrevem nem preferências isoladas; recebem hidratação integral em storage events. A nova proprietária prepara o estado antes de callbacks/gravações; não mescla motivos/notas nem elimina filas válidas. Registro de recuperação de sessão é relido do armazenamento dedicado ao recriar o recuperador. Revisões/operações dos domínios permanecem responsáveis pelos conflitos entre dispositivos.
+
+Web Locks coordena versões atualizadas do app. Navegador sem Web Locks mantém fallback local sem exclusividade entre abas; uma PWA antiga que não respeite o lock não participa dessa garantia. A comparação integral reduz sobrescritas obsoletas, mas não é transação entre código arbitrário e localStorage. São limitações P2 conhecidas, não perdas de dados reproduzidas após a correção. Não se promete solução distribuída entre versões antigas/dispositivos.
+
+Verificados carregamento lazy das páginas, ausência de consultas por série/segundo, coalescência do refresh por domínio, invalidação por conta e canais de revisão sem payload privado. Abas seguidoras deixam de duplicar sincronização de conta. Heartbeat sem sessão/timer continua desativado; relógio semanal agenda fronteira do dia, sem polling frequente. Service Worker não guarda respostas Supabase privadas; caches de mídia/runtime são limitados.
+
+Achados não bloqueantes: **P2** precache de 376 entradas / ~56,87 MB (custo real de instalação offline); **P3** entrada principal ~1.145 kB / 316 kB gzip e import dinâmico de sheets sem separação efetiva por também ser estático. Não foram reorganizados assets/bundles nesta correção. Hook de ciclos pode consultar tanto no Shell quanto em telas que o utilizam; não foi quantificado impacto de egress em contas reais nem introduzido cache profissional persistente.
+
+## Validação efetivamente executada nesta continuação
+
+- **11 testes unitários direcionados aprovados:** 5 do contrato de escrita/transferência (2 novos) e 6 da outbox profissional (1 novo). Casos novos falharam antes das correções. Nenhuma suíte integral ou repetição dos 42 testes do Live Timer.
+- **3 cenários Chromium mobile aprovados**, executados seletivamente: (1) treino convencional concluído na aba A, alterações de rotinas/ciclo/check-in/medições/filas/bases e nova gravação na B sem perda; (2) ciclo confirmado com Deload + Flex real reduzindo prescrição, timer +15/pular, conclusão, resposta privada, BodyMap e resumo semanal, sem duplicação e com snapshots idênticos; (3) boot autenticado e transferência com transporte Supabase sintético, isolando sincronização na proprietária. Cenário integrado verifica ausência de erro JS, temas claro/escuro e ausência de overflow mobile. Sem novas capturas/vídeos.
+- Browser desta rodada usa servidor Vite, sem SW, e movimento reduzido para estabilizar transições. Ajustes de seletores/espera dos formulários foram necessários; não representam correções de regras do produto. Reload totalmente offline com SW real foi aprovado na revisão anterior e não foi repetido. Animações de toque, outros navegadores e dispositivos não foram certificados nesta rodada.
+- ESLint nos arquivos alterados, TypeScript e i18n aprovados: 11 idiomas / 2.079 chaves, 1.194 referências traduzidas.
+- **Um build:vercel local final aprovado**. Sem builds mobile/web adicionais. Build automático do commit final deve ser conferido na prévia Git.
+
+## Pendências nativas reutilizadas
+
+Android: diagnóstico anterior reproduziu falha Selector.open/NIO AF_UNIX no JBR 21.0.6 antes do javac; TCP IPv4/IPv6 funcionou. Não repetido, sem mudança de firewall/segurança ou instalação. Falta compilação em ambiente JDK funcional e teste em dispositivo.
+
+iOS: target WidgetKit, embedding/dependência, atributos compartilhados, bridge, ActivityKit e apresentações Dynamic Island foram inspecionados estruturalmente na revisão anterior. Sem macOS/Xcode, signing, compilação e execução não comprovados. Controles externos continuam somente leitura. Publicação Vercel não habilita Live Activities em PWA.
+
+## Recomendação e entrega
+
+Recomenda-se revisão final da prévia para publicação **web**, com aceitação explícita das limitações de Auth real, versões antigas/sem Web Locks e desempenho documentadas. Não há aprovação de distribuição nativa nem afirmação de auditoria autenticada ponta a ponta. A ausência do ambiente sintético continua sendo a lacuna de validação profissional, não foi contornada com produção.
+
+Nada publicado em produção. Commit e prévia desta continuação serão identificados pela branch Git e informados na entrega final; esta página integra o mesmo commit das correções.

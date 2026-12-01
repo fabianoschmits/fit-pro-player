@@ -191,7 +191,7 @@ export const useUI = create((set, get) => ({
   sheets: [],          // { id, render:(close)=>JSX, kind:'sheet'|'center', locked }
   toastMsg: '',
   toastTone: 'neutral',
-  sessionReadOnly: false,
+  sessionReadOnly: true,
   timer: null,         // rest countdown between sets — { left, total, endsAt }
   work: null,          // work countdown DURING a timed set (issue #16) — { left, total, endsAt, label }
   manualSet: null,     // transient execution — { sessionId, entryIdx, setIdx, exerciseId }
@@ -296,7 +296,7 @@ export const useUI = create((set, get) => ({
     let nativeLink = null, nativeNotificationTap = null, disposed = false
     observedSession = `${useStore.getState().S.active?.id}:${useStore.getState().S.active?.start}`
     const recover = () => void controller.recover().then(timer => { if (disposed || timerContext().scopeKey !== scope) return; presentTimer(timer); if (timer?.phase === 'running' && validTimerContext(timer, timerContext())) { scheduleLocalTimer(timer.kind === 'timed_set' ? 'timed_set' : 'rest', timer.endsAt, false); void syncTimerSurface(timer, useStore.getState().S) } else { void cancelNativeTimer('rest'); void cancelNativeTimer('timed_set'); void endTimerSurface() } })
-    const writer = connectActiveSessionWriter({ scope, locks: navigator.locks, native: MOBILE, changed: owner => { if (!disposed) { set({ sessionReadOnly: !owner }); if (owner) { const disk = readDisk(); if (disk) useStore.setState({ S: { ...useStore.getState().S, active: disk.active, deviceTimer: disk.deviceTimer } }); recover() } else presentTimer(readTimer()) } } })
+    const writer = connectActiveSessionWriter({ scope, locks: navigator.locks, native: MOBILE, prepare: () => useStore.getState().reconcileLocalCache(), changed: owner => { if (!disposed) { set({ sessionReadOnly: !owner }); if (owner) { recover() } else presentTimer(readTimer()) } } })
     const focused = () => writer.acquire()
     window.addEventListener('focus', focused)
     syncHeartbeat()
@@ -305,7 +305,7 @@ export const useUI = create((set, get) => ({
       if (event.key !== scope) return
       const disk = readDisk()
       if (!disk) return
-      useStore.setState({ S: { ...useStore.getState().S, active: disk.active, deviceTimer: disk.deviceTimer } })
+      if (!canWriteActiveSession(scope)) useStore.getState().reconcileLocalCache()
       tickTimer()
     }
     document.addEventListener('visibilitychange', changed)

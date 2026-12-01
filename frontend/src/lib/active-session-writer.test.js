@@ -29,3 +29,19 @@ it('audit: ownership is granted by the held lock and released on disposal', asyn
   enter(); await Promise.resolve(); expect(canWriteActiveSession(key)).toBe(true)
   writer.dispose(); await Promise.resolve(); expect(canWriteActiveSession(key)).toBe(false)
 })
+
+it('audit: owner rejects a whole-cache write after any persisted domain changed', () => {
+ const writer=connectActiveSessionWriter({scope:key,native:true,changed:vi.fn()})
+ const previous={...original(),workouts:[],routines:[],trainingCycles:[],trainingCheckIns:{},bodyweight:[],_pendingSync:{}}
+ for(const patch of [{workouts:[{id:'completed-a',d:'2026-12-01'}]},{routines:[{id:'routine-a',name:'A',ex:[]}]},{trainingCheckIns:{a:{version:1,status:'dismissed',dismissedAt:'2026-12-01T12:00:00Z'}}},{bodyweight:[{id:'body-a',d:'2026-12-01',w:80}]},{_pendingSync:{plan:true}},{theme:'light'}]) {
+  const disk={...previous,...patch}
+  expect(guardActiveSessionWrite(previous,{...previous,sound:false},key,{getItem:()=>JSON.stringify(disk)})).toBeNull()
+ }
+ writer.dispose()
+})
+it('audit: reconciliation completes before the new owner can write', () => {
+ const order=[]
+ const writer=connectActiveSessionWriter({scope:key,native:true,prepare:()=>{expect(canWriteActiveSession(key)).toBe(false);order.push('hydrate');return true},changed:owner=>{if(owner)order.push('writable')}})
+ expect(order).toEqual(['hydrate','writable'])
+ writer.dispose()
+})

@@ -152,7 +152,7 @@ export const useStore = create((set, get) => {
   }
 
   const persist = (S, dirty = true) => {
-    const guarded = guardActiveSessionWrite(get().S, S, storageKeyForScope(activeScope), localStorage)
+    const guarded = guardActiveSessionWrite(get().S, S, storageKeyForScope(activeScope), localStorage, normalizeState)
     if (!guarded) { persistenceResult(false); return false }
     S = ensureBodyIds(guarded)
     const scope = activeScope
@@ -208,6 +208,18 @@ export const useStore = create((set, get) => {
     setAccountHistory(status) { set({ accountHistory: status }) },
     sessionRecovery: { state: 'idle', pending: 0, error: null },
     getActiveLocalScope: () => activeScope,
+    reconcileLocalCache() {
+      // Called while holding the scope lock, before enabling writes or network flushes.
+      const local = readScopedState(activeScope, localStorage, DEF)
+      if (!['valid', 'missing'].includes(local.status)) { persistenceResult(false, 'invalid-local-cache'); return false }
+      if (local.status === 'missing') return true
+      const restored = normalizeState(local.state)
+      disposeSessionRecovery()
+      assignedProgramGeneration++
+      registerCustom(restored.customEx)
+      set({ S: restored })
+      return true
+    },
     setAccountSyncStatus(status) { set({ accountSync: status }) },
     configureAccountSync(retry, acceptConfirmedPlan = null, beginPlan = null) { accountSyncRetry = retry; accountSyncConfirmedPlan = acceptConfirmedPlan; accountSyncBeginPlan = beginPlan },
     beginAccountPlanApplication(token) {
@@ -334,7 +346,9 @@ export const useStore = create((set, get) => {
     async flushPersistence() {
       clearTimeout(saveTm); saveTm = null
       const token = scopeToken()
-      let ok = writeScopedState(activeScope, get().S, localStorage)
+      const guarded = guardActiveSessionWrite(get().S, get().S, storageKeyForScope(activeScope), localStorage, normalizeState)
+      if (!guarded) return false
+      let ok = writeScopedState(activeScope, guarded, localStorage)
       if (MOBILE) ok = await saveNative(activeScope, get().S, scopeGeneration) && ok
       if (isCurrent(token)) persistenceResult(ok)
       return ok
@@ -369,7 +383,7 @@ export const useStore = create((set, get) => {
     update(mut) {
       const S = clone(get().S)
       mut(S)
-      persist(S)
+      return persist(S)
     },
     replaceState(S, dirty = true) {
       const next = normalizeState(S)
