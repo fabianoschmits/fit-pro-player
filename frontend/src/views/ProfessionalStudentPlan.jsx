@@ -50,6 +50,8 @@ function StudentPlan({ studentId, routineId = undefined }) {
  const chooseTemplate = async item => { try { const versions = await repo.versions(item.id); if (!alive.current) return; const version = versions[0]; if (!version?.weekly_plan) throw new Error('model-without-version'); create(weeklyPlanToWorkspace(version.weekly_plan, version.workout_titles)); setTitle(item.title); setTemplates(null); setError('') } catch (cause) { if (alive.current) setError(appErrorMessage(cause, 'Não foi possível abrir este modelo.')); throw cause } }
  if (routineId && state) return <fieldset disabled={busy} style={{ display: 'contents' }}><RoutineEditor mode="professional" studentProfile={student?.profile || {}} state={{ ...prefs, ...state, onboardingDone: true }} onUpdate={update} routineId={routineId} basePath={base} onSave={save} /></fieldset>
  return <ManagementLayout title="Plano de treino" subtitle={student?.displayName || 'Aluno'} backTo={`/professional/students/${studentId}`}>
+   {student && <Button onClick={() => nav(`/professional/students/${studentId}/periodization`)}>{t('Training cycles')}</Button>}
+   {student && <Button onClick={() => nav('/professional/periodization')}>{t('Cycle templates')}</Button>}
    {student && <p className="small dim">Tempo habitual do aluno: {getPreferredWorkoutMinutes(student.profile)} min</p>}
    {error && <p role="alert" className="fpp-inline-notice" data-tone="error">{error}</p>}
    {loading ? <p role="status">Carregando plano…</p> : !student ? (!error && <p>Aluno indisponível.</p>) : !state ? (

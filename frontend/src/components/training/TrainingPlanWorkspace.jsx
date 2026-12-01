@@ -1,3 +1,5 @@
+import { effectiveRoutine } from '../../lib/history.js'
+import { getWeekStart, addCalendarDays } from '../../lib/weekly-progress-calendar.js'
 import { DAYN, DAYS, exCount } from '../../lib/format.js'
 import { routineName } from '../../lib/starter.js'
 import { t } from '../../lib/i18n.js'
@@ -8,7 +10,7 @@ import { useState } from 'react'
 const WEEK = [1, 2, 3, 4, 5, 6, 0]
 export function PlanWeek({ state = undefined, onDay = undefined, updates = {} }) {
   return <section aria-label={t('Week schedule')}><h4 className="sec">{t('Week schedule')}</h4><div className="plan-week-card"><div className="plan-week-grid">
-    {WEEK.map(day => { const routine = state.routines.find(r => r.id === state.week[day]); return <div key={day} className="plan-day-column">
+    {WEEK.map(day => { const routine = state.trainingCycles?.length ? effectiveRoutine(state, addCalendarDays(getWeekStart(new Date()), (day + 6) % 7)) : state.routines.find(r => r.id === state.week[day]); return <div key={day} className="plan-day-column">
       <span className="plan-day-marker">{routine?.assigned && <span className="plan-day-professional"><Icon name="shield" /><span>Prof.</span></span>}</span>
       <button className={'plan-day' + (routine ? ' on' : '') + (routine?.assigned ? ' professional' : '')} disabled={!onDay} aria-label={`${t(DAYN[day])}: ${routine ? routineName(routine) : t('Rest')}`} onClick={() => onDay?.(day)}>
         <span className="plan-day-label">{t(DAYS[day])}</span><span className="plan-day-icon">{routine ? <RoutineMuscleThumb routine={routine} body={state.body} /> : <Icon name="moon" />}</span><span className="plan-day-name">{routine ? routineName(routine) : t('Rest')}</span>

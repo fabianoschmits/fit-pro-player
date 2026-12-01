@@ -1,3 +1,4 @@
+import { trainingPeriodizationLocale } from '../lib/training-periodization-locales.js'
 import { professionalInsightsLocale } from '../lib/professional-insights-locales.js'
 import { trainingCheckinLocale } from '../lib/training-checkin-locales.js'
 import { weeklyProgressLocale } from '../weekly-progress-locales.js'
@@ -7,6 +8,7 @@ import { onboardingLocale } from '../lib/onboarding-locales.js'
 
 // Brazilian Portuguese UI strings. Keys are the English source strings.
 export default {
+ ...trainingPeriodizationLocale('pt'),
  ...professionalInsightsLocale('pt'),
   ...weeklyProgressLocale('pt'),
   ...projectErrorLocale('pt'),

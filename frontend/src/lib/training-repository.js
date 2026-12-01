@@ -220,7 +220,7 @@ export function createTrainingRepository({ client, accountId, onHistoryRead = _e
 
     saveDetachedPlan({ title, state }) {
       return rpc('store_personal_plan_snapshot', { p_title: title, p_plan: {
-        mode: state.planMode, schedule: { week: state.week, dayPlan: state.dayPlan },
+        mode: state.planMode, schedule: { week: state.week, dayPlan: state.dayPlan, ...(state.dayPlanScopes ? { dayPlanScopes: state.dayPlanScopes } : {}) },
         routines: state.routines.map(({ id, name, ...prescription }) => ({ id, title: name, prescription })),
       } }, value => value)
     },

@@ -3,7 +3,7 @@ import { mergeChanges } from './three-way-merge.js'
 
 export const planWire = state => ({
   mode: state.planMode,
-  schedule: { week: state.week, dayPlan: state.dayPlan, ...(state.assignedProgram ? { assignedProgram: state.assignedProgram } : {}), ...(state.activeLibraryId ? { libraryId: state.activeLibraryId, libraryTitle: state.activeLibraryTitle } : {}) },
+  schedule: { week: state.week, dayPlan: state.dayPlan, ...(state.dayPlanScopes ? { dayPlanScopes: state.dayPlanScopes } : {}), ...(state.assignedProgram ? { assignedProgram: state.assignedProgram } : {}), ...(state.activeLibraryId ? { libraryId: state.activeLibraryId, libraryTitle: state.activeLibraryTitle } : {}) },
   routines: state.routines.map(({ id, name, ...prescription }) => ({ id, title: name ?? 'Routine', prescription })),
 })
 

@@ -1,3 +1,4 @@
+import { normalizePeriodizationSnapshot } from './training-periodization-core.js'
 import { normalizeTrainingComparison } from './training-comparison.js'
 
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -17,9 +18,9 @@ function invalid(kind) {
 }
 
 function normalizeComparisonRecord(value) {
-  const { comparison: source, ...record } = value
+  const { comparison: source, periodization: period, ...record } = value
   const comparison = normalizeTrainingComparison(source)
-  return { ...record, ...(comparison ? { comparison } : {}) }
+  return { ...record, ...(normalizePeriodizationSnapshot(period) ? { periodization: normalizePeriodizationSnapshot(period) } : {}), ...(comparison ? { comparison } : {}) }
 }
 
 // The starting prescription owns the original reference. A journal operation
@@ -192,7 +193,7 @@ export function parseCompletedWorkoutRecords(value, accountId) {
     const comparison = mergeSessionComparison(session.prescriptionSnapshot.comparison, workout?.comparison) || workout?.comparison
     return {
       session,
-      workout: workout ? { ...workout, ...(comparison ? { comparison } : {}), ...(session.note && !workout.note ? { note: session.note } : {}) } : null,
+      workout: workout ? { ...workout, ...(session.prescriptionSnapshot.periodization ? { periodization: session.prescriptionSnapshot.periodization } : {}), ...(comparison ? { comparison } : {}), ...(session.note && !workout.note ? { note: session.note } : {}) } : null,
     }
   })
 }

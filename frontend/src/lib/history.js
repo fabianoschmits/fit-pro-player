@@ -1,3 +1,4 @@
+import { resolvePeriodizedPlan } from './training-periodization-core.js'
 // Pure helpers over the state object S (ported 1:1 from the vanilla app).
 import {  isoOf, weekKey, fmtNum } from './format.js'
 import { toDisplayMass } from './mass.js'
@@ -239,6 +240,9 @@ export function bestWeightFor(S, exId) {
   return best
 }
 export function isWorkoutDay(st, isoDate) {
+  const period = resolvePeriodizedPlan(st, isoDate)
+  if (period) return !!period.routine
+
   const overrides = st.dayPlan || {}
   const overrideId = overrides[isoDate]
   if (overrideId !== undefined) return overrideId !== 'rest' && !!(st.routines || []).some(r => r.id === overrideId)
@@ -272,6 +276,9 @@ export function suggestedWeightFor(st, exId) {
   return Math.max(2.5, Math.round((bw * pct) / 2.5) * 2.5)
 }
 export function effectiveRoutineId(S, iso) {
+  const period = resolvePeriodizedPlan(S, iso)
+  if (period) return period.routine?.id || null
+
   const ov = S.dayPlan?.[iso]
   if (ov === 'rest') return null
   if (ov && S.routines?.some(r => r.id === ov)) return ov
@@ -280,6 +287,9 @@ export function effectiveRoutineId(S, iso) {
   return S.week?.[wd] || null
 }
 export function effectiveRoutine(S, iso) {
+  const period = resolvePeriodizedPlan(S, iso)
+  if (period) return period.routine
+
   const id = effectiveRoutineId(S, iso)
   return id ? S.routines.find(r => r.id === id) || null : null
 }

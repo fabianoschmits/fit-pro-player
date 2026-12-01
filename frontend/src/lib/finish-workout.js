@@ -1,3 +1,4 @@
+import { normalizePeriodizationSnapshot } from './training-periodization-core.js'
 import { normalizeTrainingComparison } from './training-comparison.js'
 
 // The persisted boundary for a finished session. Keep this pure so compatibility tests can
@@ -31,6 +32,7 @@ export function buildCompletedWorkout(active, { end = Date.now(), prs = [], snap
 
   return {
     id: active.id,
+    ...(normalizePeriodizationSnapshot(active.periodization) ? { periodization: normalizePeriodizationSnapshot(active.periodization) } : {}),
     d: active.d,
     start,
     end,

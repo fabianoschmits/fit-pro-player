@@ -1,3 +1,5 @@
+import PeriodizationContext from '../components/training/PeriodizationContext.jsx'
+import { resolvePeriodizedPlan } from '../lib/training-periodization-core.js'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
@@ -104,7 +106,7 @@ export default function Home() {
     ? t('This week')
     : `${monday.getDate()} ${monday.toLocaleDateString(dateLocale(), { month: 'short' })} - ${sunday.getDate()} ${sunday.toLocaleDateString(dateLocale(), { month: 'short' })}`
   const workoutsThisWeek = summary.metrics.workouts
-  const plannedPerWeek = S.planMode === 'daily' ? 0 : Object.keys(S.week).filter(key => S.week[key]).length
+  const plannedPerWeek = resolvePeriodizedPlan(S, isoToday) ? Array.from({ length: 7 }, (_, day) => { const date = new Date(monday); date.setDate(monday.getDate() + day); return effectiveRoutineId(S, isoOf(date)) }).filter(Boolean).length : S.planMode === 'daily' ? 0 : Object.keys(S.week).filter(key => S.week[key]).length
   const bwPoints = S.bodyweight.slice(-90).map(entry => ({ t: new Date(entry.d).getTime(), y: displayMass(entry.w), d: entry.d, iso: entry.d }))
   const weightStart = bwPoints[0]
   const weightTrend = weightStart && bw ? bw.w - S.bodyweight.slice(-90)[0].w : null
@@ -129,7 +131,7 @@ export default function Home() {
       <div className="home-now-top">
         <span className="home-now-kicker">{t('{0} — in progress', active.name)}</span>
       </div>
-      <h2>{active.name}</h2>
+      <h2>{active.name}</h2><PeriodizationContext metadata={active.periodization} />
       <div className="home-now-context">
         {activeEntry ? <><b>{t('Exercise {0} / {1}', activeIndex + 1, active.entries.length)}</b><span>{exerciseName(exOr(activeEntry.id))}</span></> : <span>{t('Freestyle workout — add your first exercise.')}</span>}
       </div>
@@ -157,7 +159,7 @@ export default function Home() {
       <div className="home-now-top">
         <span className="home-now-kicker">{t("Today's plan")}</span>
       </div>
-      <h2>{routineName(routine)}</h2>
+      <h2>{routineName(routine)}</h2><PeriodizationContext metadata={resolvePeriodizedPlan(S, isoToday)?.metadata} />
       <div className="home-now-context home-now-context--wrap">
         <b>{exCount(routine.ex.length)}</b>
         {routineMuscles.map(muscle => <span key={muscle}>{sentenceCase(t(muscle))}</span>)}
@@ -170,7 +172,7 @@ export default function Home() {
 
     if (routine) return <section className="home-now home-now--rest">
       <div className="home-now-top"><span className="home-now-kicker">{t("Today's plan")}</span></div>
-      <h2>{routineName(routine)}</h2>
+      <h2>{routineName(routine)}</h2><PeriodizationContext metadata={resolvePeriodizedPlan(S, isoToday)?.metadata} />
       <p>{t('No exercises yet — add your first one.')}</p>
       <div className="home-now-actions fpp-spaced-actions">
         <Button variant="primary" icon="plus" onClick={() => nav('/plan/r/' + routine.id)}>{t('Add exercise')}</Button>

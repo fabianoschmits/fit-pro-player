@@ -1,10 +1,10 @@
-export const planFingerprint = state => JSON.stringify({ mode: state.planMode, week: state.week, dayPlan: state.dayPlan, routines: state.routines })
+export const planFingerprint = state => JSON.stringify({ mode: state.planMode, week: state.week, dayPlan: state.dayPlan, dayPlanScopes: state.dayPlanScopes || {}, routines: state.routines })
 
 export const bodyFingerprint = state => JSON.stringify({ weights: state.bodyweight, measurements: state.bodyMeasurements })
 
 export const preferenceValues = state => {
   const { routines, week, dayPlan, planMode, bodyweight, bodyMeasurements, workouts, active, exWeights,
-    bodyServerRevision, planServerRevision, activeLibraryId, activeLibraryTitle, assignedProgram, pendingProfessionalEvents, professionalProgramDrafts, onboardingDraft, trainingCheckinRecords, pendingCheckinOperations, checkinMigrationConflicts, checkinConflicts, checkinSyncError, _syncBases, _syncConflicts, _ts, _pendingSync, _pendingWorkoutDeletes, ...values } = state
+    trainingCycles, dayPlanScopes, bodyServerRevision, planServerRevision, activeLibraryId, activeLibraryTitle, assignedProgram, pendingProfessionalEvents, professionalProgramDrafts, onboardingDraft, trainingCheckinRecords, pendingCheckinOperations, checkinMigrationConflicts, checkinConflicts, checkinSyncError, _syncBases, _syncConflicts, _ts, _pendingSync, _pendingWorkoutDeletes, ...values } = state
   return values
 }
 

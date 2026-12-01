@@ -1,3 +1,4 @@
+import { trainingPeriodizationLocale } from '../lib/training-periodization-locales.js'
 import { professionalInsightsLocale } from '../lib/professional-insights-locales.js'
 import { trainingCheckinLocale } from '../lib/training-checkin-locales.js'
 import { weeklyProgressLocale } from '../weekly-progress-locales.js'
@@ -7,6 +8,7 @@ import { onboardingLocale } from '../lib/onboarding-locales.js'
 
 // German UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+ ...trainingPeriodizationLocale('de'),
  ...professionalInsightsLocale('de'),
   ...weeklyProgressLocale('de'),
   ...projectErrorLocale('de'),

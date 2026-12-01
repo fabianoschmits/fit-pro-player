@@ -16,7 +16,7 @@ export const PROFESSIONAL_INSIGHT_TYPES = {
  frequent_flex_adjustments:['attention','Frequent duration adjustments','Review preferred duration'],
  positive_training_consistency:['positive','Consistent training records','View evolution'],
 }
-/** @type {{complete:boolean,scope?:string,status?:string,timeZone?:string,start?:string,end?:string}} */
+/** @type {{complete:boolean,scope?:string,status?:string,timeZone?:string,start?:string,end?:string,periodization?:{timeZone:string,days:Array<{date:string,planned:number}>}}} */
 const DEFAULT_COVERAGE={complete:false}
 export function buildProfessionalInsights({student,workouts=[],sharedCheckins=[],coverage=DEFAULT_COVERAGE,now=new Date(),timeZone}) {
  try { new Intl.DateTimeFormat('en',{timeZone:timeZone||'America/Sao_Paulo'}) } catch { timeZone='America/Sao_Paulo' }
@@ -49,13 +49,17 @@ export function buildProfessionalInsights({student,workouts=[],sharedCheckins=[]
  if(flex.length>=3)emit('frequent_flex_adjustments',flex.map(x=>x.w))
  // Absence/frequency claims require proof of the entire interval, not just visible assignments.
  const linked=calendarDate(student.relationshipCreatedAt,timeZone)
+ const planned = (from,to) => { const period=coverage.periodization; if(period?.timeZone!==timeZone)return null; const rows=period.days||[]; let count=0; for(let day=from;day<to;day=addCalendarDays(day,1)){const row=rows.find(r=>r.date===day);if(!row)return null;count+=row.planned}return count }
+ const currentPlanned=planned(addCalendarDays(week,-7),week),previousPlanned=planned(addCalendarDays(week,-14),addCalendarDays(week,-7))
+ const plannedReduction=currentPlanned!==null&&previousPlanned!==null&&currentPlanned<previousPlanned
+ const plannedRest=planned(addCalendarDays(today,-7),today)===0
  const covers=from=>coverage.complete===true&&coverage.scope==='authorized-professional-executions'&&coverage.status==='authorized-professional-complete'&&coverage.timeZone===timeZone&&coverage.start<=from&&coverage.end>=today
  if(linked) {
   const weeks=[1,2,3].map(n=>all.filter(w=>{const d=workoutCalendarDate(w,timeZone);return d>=addCalendarDays(week,-7*n)&&d<addCalendarDays(week,-7*(n-1))}))
-  if(covers(addCalendarDays(week,-14))&&linked<=addCalendarDays(week,-14)&&weeks[1].length>=3 && weeks[1].length-weeks[0].length>=2 && weeks[0].length<=weeks[1].length/2)emit('reduced_training_frequency',weeks[0],{current:weeks[0].length,previous:weeks[1].length,period:addCalendarDays(week,-7)})
+  if(!plannedReduction&&covers(addCalendarDays(week,-14))&&linked<=addCalendarDays(week,-14)&&weeks[1].length>=3 && weeks[1].length-weeks[0].length>=2 && weeks[0].length<=weeks[1].length/2)emit('reduced_training_frequency',weeks[0],{current:weeks[0].length,previous:weeks[1].length,period:addCalendarDays(week,-7)})
   if(covers(addCalendarDays(week,-21))&&linked<=addCalendarDays(week,-21)&&weeks.every(rows=>rows.length>=2))emit('positive_training_consistency',weeks.flat(),{period:addCalendarDays(week,-7)})
   const past=all.filter(w=>workoutCalendarDate(w,timeZone)<today)
-  if(covers(addCalendarDays(today,-7))&&linked<=addCalendarDays(today,-7)&&student.activePlan && !past.some(w=>workoutCalendarDate(w,timeZone)>=addCalendarDays(today,-7)) && past.some(w=>workoutCalendarDate(w,timeZone)>=addCalendarDays(today,-42)))emit('no_recent_workouts',past.slice(0,1))
+  if(!plannedRest&&covers(addCalendarDays(today,-7))&&linked<=addCalendarDays(today,-7)&&student.activePlan && !past.some(w=>workoutCalendarDate(w,timeZone)>=addCalendarDays(today,-7)) && past.some(w=>workoutCalendarDate(w,timeZone)>=addCalendarDays(today,-42)))emit('no_recent_workouts',past.slice(0,1))
  }
  return alerts
 }

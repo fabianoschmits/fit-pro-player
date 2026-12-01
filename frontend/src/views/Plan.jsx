@@ -1,3 +1,6 @@
+import { getWeekStart, addCalendarDays } from '../lib/weekly-progress-calendar.js'
+import PeriodizationContext from '../components/training/PeriodizationContext.jsx'
+import { resolvePeriodizedPlan } from '../lib/training-periodization-core.js'
 import { beginPersonalRoutineJourney } from '../lib/insights-journeys.js'
 import { hasAssignedProgram } from '../lib/assigned-program.js'
 import { PlanWeek, RoutineList } from '../components/training/TrainingPlanWorkspace.jsx'
@@ -10,7 +13,7 @@ import { t } from '../lib/i18n.js'
 import { effectiveRoutineId } from '../lib/history.js'
 import { ensureStarterRoutines } from '../lib/starter.js'
 import { planSetupProgress } from '../lib/ux.js'
-import { dayAssignSheet } from '../sheets.jsx'
+import { dayAssignSheet, dayOverrideSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import { DEFAULT_GLYPH } from '../lib/glyphs.js'
 import PlanProgress from '../components/PlanProgress.jsx'
@@ -45,6 +48,8 @@ export default function Plan() {
   }
 
   const today = todayISO()
+  const period = resolvePeriodizedPlan(S, today)
+  const displayed = S
   const planProgress = planSetupProgress(S)
   const mode = S.planMode === 'daily' ? 'daily' : 'weekly'
   const usingProfessionalPlan = hasAssignedProgram(S)
@@ -79,10 +84,12 @@ export default function Plan() {
       title={headerTitle}
       subtitle={headerSubtitle}
     />
+    <button type="button" className="lrow tap" onClick={() => nav('/plan/periodization')}>{t('Training cycles')}<Icon name="chevronRight" /></button>
+    <PeriodizationContext metadata={period?.metadata} />
 
     {planProgress && <PlanProgress progress={planProgress} />}
 
-    {mode === 'weekly' && <div className="training-plan-workspace"><PlanWeek state={S} updates={updatedDays} onDay={day => usingProfessionalPlan ? removeProfessionalPlan.current?.() : dayAssignSheet(day)} /></div>}
+    {(period || mode === 'weekly') && <div className="training-plan-workspace"><PlanWeek state={displayed} updates={updatedDays} onDay={day => period ? dayOverrideSheet(addCalendarDays(getWeekStart(new Date(), period.cycle.timeZone), (day + 6) % 7)) : usingProfessionalPlan ? removeProfessionalPlan.current?.() : dayAssignSheet(day)} /></div>}
 
     <PlanLibrary onUpdates={receiveUpdates} onRemoveReady={receiveRemoval}>
       <RoutineList state={S} onOpen={id => nav('/plan/r/' + id)} onAdd={addRoutine} routines={personalRoutines} title="Seus treinos criados" className="created-workouts" />

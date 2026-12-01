@@ -20,6 +20,7 @@ export function applyDomainState(state, domain, data) {
     next.planMode = data.schedule?.mode || 'weekly'
     next.week = cloneRecord(data.schedule?.values?.week)
     next.dayPlan = cloneRecord(data.schedule?.values?.dayPlan)
+    next.dayPlanScopes = cloneRecord(data.schedule?.values?.dayPlanScopes)
     next.activeLibraryId = data.schedule?.values?.libraryId || null
     next.activeLibraryTitle = data.schedule?.values?.libraryTitle || null
     next.assignedProgram = data.schedule?.values?.assignedProgram || null

@@ -283,6 +283,7 @@ export const useStore = create((set, get) => {
     startSessionRecovery(active) {
       if (!sessionRecovery || !active) return Promise.resolve({ state: 'idle', pending: 0 })
       const prescriptionSnapshot = {
+        ...(active.periodization ? { periodization: structuredClone(active.periodization) } : {}),
         ...(active.comparison ? { comparison: clone(active.comparison) } : {}),
         ...(active.flex ? { flex: clone(active.flex) } : {}),
         ...(active.prescribedEntries ? { prescribedEntries: clone(active.prescribedEntries) } : {}),

@@ -9,7 +9,7 @@ const fingerprints = { plan: planFingerprint, body: bodyFingerprint, preferences
 const canonical = value => JSON.stringify(value, (_, entry) => entry && typeof entry === 'object' && !Array.isArray(entry)
   ? Object.fromEntries(Object.entries(entry).sort(([a], [b]) => a.localeCompare(b))) : entry)
 const personalRoutines = plan => plan.routines.filter(row => !row.prescription?.assigned)
-const executionSchedule = plan => ({ mode: plan.mode, week: plan.schedule.week || {}, dayPlan: plan.schedule.dayPlan || {} })
+const executionSchedule = plan => ({ mode: plan.mode, week: plan.schedule.week || {}, dayPlan: plan.schedule.dayPlan || {}, dayPlanScopes: plan.schedule.dayPlanScopes || {} })
 const isPlanExecutionConflict = error => ['selection-conflict', 'professional-prescription-conflict'].includes(error?.kind)
 
 
@@ -45,7 +45,7 @@ export function createAccountDomainSync({ repository, getState, replaceState, is
     if (domain === 'body') return bodyInput(state)
     if (domain === 'preferences') return { displayUnit: state.displayUnit, values: preferenceValues(state) }
     return {
-      mode: state.planMode, schedule: { week: state.week, dayPlan: state.dayPlan, ...(state.assignedProgram ? { assignedProgram: state.assignedProgram } : {}), ...(state.activeLibraryId ? { libraryId: state.activeLibraryId, libraryTitle: state.activeLibraryTitle } : {}) },
+      mode: state.planMode, schedule: { week: state.week, dayPlan: state.dayPlan, ...(state.dayPlanScopes ? { dayPlanScopes: state.dayPlanScopes } : {}), ...(state.assignedProgram ? { assignedProgram: state.assignedProgram } : {}), ...(state.activeLibraryId ? { libraryId: state.activeLibraryId, libraryTitle: state.activeLibraryTitle } : {}) },
       routines: state.routines.map(({ id, name, ...prescription }) => ({ id, title: name ?? 'Routine', prescription })),
     }
   }

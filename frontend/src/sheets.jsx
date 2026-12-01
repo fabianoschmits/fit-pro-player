@@ -1,3 +1,4 @@
+import { resolvePeriodizedPlan } from './lib/training-periodization-core.js'
 import { beginPersonalRoutineJourney } from './lib/insights-journeys.js'
 import { appErrorMessage } from './lib/app-errors.js'
 import ExerciseSpriteThumb from './components/ExerciseSpriteThumb.jsx'
@@ -1171,7 +1172,7 @@ function DayOverride({ iso, close }) {
   const hasOvr = st.dayPlan[iso] !== undefined
   const effId = effectiveRoutineId(st, iso)
   const set = v => {
-    update(s => { if (!v) delete s.dayPlan[iso]; else s.dayPlan[iso] = v })
+    update(s => { if (!v) delete s.dayPlan[iso]; else s.dayPlan[iso] = v; s.dayPlanScopes ||= {}; const period = resolvePeriodizedPlan(s, iso); if(period) s.dayPlanScopes[iso] = `${period.cycle.id}:${period.block.id}`; else delete s.dayPlanScopes[iso] })
     close()
     const picked = st.routines.find(r => r.id === v)
     toast(v === '' ? (daily ? t('Day cleared') : t('Back to weekly plan')) : v === 'rest' ? t('{0} set to rest', fmtDate(iso)) : t('{0} planned for {1}', routineName(picked), fmtDate(iso)))
@@ -1363,7 +1364,7 @@ export function startFlow(routineId, professionalExecutionId = null) {
     return false
   }
   const st = S()
-  const routine = st.routines.find(r => r.id === routineId)
+  const routine = resolvePeriodizedPlan(st, todayISO())?.routine?.id === routineId ? resolvePeriodizedPlan(st, todayISO()).routine : st.routines.find(r => r.id === routineId)
   if (blocksPendingExercises(routine?.ex, routine?.assigned)) return false
   if (shouldWeighBeforeWorkout(st)) {
     bwSheet({ required: true, onDone: bw => beginWorkout(routineId, bw, professionalExecutionId) })
@@ -1458,23 +1459,26 @@ export function beginWorkout(routineId, bw, professionalExecutionId = null) {
     return false
   }
   const st = S()
-  const r = routineId ? st.routines.find(x => x.id === routineId) : null
+  const period = resolvePeriodizedPlan(st, todayISO())
+  const prescribedPeriod = period?.routine?.id === routineId ? period : null
+  const r = prescribedPeriod?.routine || (routineId ? st.routines.find(x => x.id === routineId) : null)
   if (blocksPendingExercises(r?.ex, r?.assigned)) return false
   // The prescription is applied as the session is built, so you walk up to the bar with the
   // right weight already on the screen instead of being told about it afterwards. `plan` is
   // kept on the entry purely so the workout can explain the number it chose.
   const entries = (r?.assigned ? assignedSessionEntries(r) : (r ? r.ex : []).map(cfg => {
-    const plan = nextPrescription(st, cfg, r)
-    return { id: cfg.id, sg: cfg.sg, target: { ...cfg }, plan, sets: applyPrescription(buildSets(st, cfg), plan) }
+    const plan = prescribedPeriod ? null : nextPrescription(st, cfg, r)
+    return { id: cfg.id, sg: cfg.sg, target: { ...cfg }, plan, sets: applyPrescription(buildSets(prescribedPeriod ? { ...st, workouts: [], exWeights: {} } : st, cfg), plan) }
   })).map(entry => snapshotSessionExercise(entry))
   stopWorkoutExecution()
   update(s => {
     queueAbandon(s)
     const executionId = r?.assigned ? (professionalExecutionId || crypto.randomUUID()) : null
     s.active = { id: crypto.randomUUID(), d: todayISO(), start: null, durationMs: 0, routineId, name: r ? routineName(r) : t('Freestyle'), bw: bw || null, cur: 0, entries, professionalExecutionId: executionId,
+      ...(prescribedPeriod ? { periodization: structuredClone(prescribedPeriod.metadata) } : {}),
       comparison: createTrainingComparison(entries, r?.assigned ? 'professional' : r ? 'personal' : 'freestyle'),
       ...(r?.assigned ? { assignmentId: r.assignmentId, programVersionId: r.programVersionId, assignedDayKey: r.assignedDayKey, prescribedEntries: structuredClone(r.ex), massUnit: 'kg' } : {}) }
-    if (executionId) enqueueProfessionalEvent(s, { accountId: useStore.getState().getActiveLocalScope().userId, executionId, assignmentId: r.assignmentId, type: 'start', dayKey: r.assignedDayKey, payload: { source: 'professional-program', workoutId: s.active.id, prescription: s.active.prescribedEntries, comparison: s.active.comparison, massUnit: 'kg' } })
+    if (executionId) enqueueProfessionalEvent(s, { accountId: useStore.getState().getActiveLocalScope().userId, executionId, assignmentId: r.assignmentId, type: 'start', dayKey: r.assignedDayKey, payload: { source: 'professional-program', workoutId: s.active.id, prescription: s.active.prescribedEntries, comparison: s.active.comparison, ...(s.active.periodization ? { periodization: s.active.periodization } : {}), massUnit: 'kg' } })
   })
   void useStore.getState().startSessionRecovery(S().active)
   flushEvents()
@@ -1484,7 +1488,7 @@ const flushEvents = () => flushProfessionalEvents({ client: getBrowserSupabaseCl
 function queueAbandon(state) {
   const active = state.active
   if (!active?.professionalExecutionId) return
-  enqueueProfessionalEvent(state, { accountId: useStore.getState().getActiveLocalScope().userId, executionId: active.professionalExecutionId, type: 'abandon', payload: { source: 'professional-program', workoutId: active.id, prescription: active.prescribedEntries, entries: active.entries, ...(active.comparison ? { comparison: active.comparison } : {}), ...(active.flex ? { flex: active.flex } : {}), massUnit: 'kg' } })
+  enqueueProfessionalEvent(state, { accountId: useStore.getState().getActiveLocalScope().userId, executionId: active.professionalExecutionId, type: 'abandon', payload: { source: 'professional-program', workoutId: active.id, prescription: active.prescribedEntries, entries: active.entries, ...(active.comparison ? { comparison: active.comparison } : {}), ...(active.flex ? { flex: active.flex } : {}), ...(active.periodization ? { periodization: active.periodization } : {}), massUnit: 'kg' } })
 }
 export function abandonWorkout() {
   stopWorkoutExecution()
@@ -1670,7 +1674,7 @@ function doFinishWorkout(note) {
       if (mx > 0) { const cur = s.exWeights[e.id]; if (!cur || mx > cur.w) s.exWeights[e.id] = { w: mx, d: w.d } }
     })
     s.workouts.push(w)
-    if (A.professionalExecutionId) enqueueProfessionalEvent(s, { accountId: useStore.getState().getActiveLocalScope().userId, executionId: A.professionalExecutionId, type: 'complete', payload: { source: 'professional-program', workoutId: w.id, workoutName: w.name, start: w.start, end: w.end, durationMs: w.durationMs, massUnit: 'kg', prescription: A.prescribedEntries, entries: A.entries, ...(w.comparison ? { comparison: w.comparison } : {}), ...(A.flex ? { flex: A.flex } : {}) } })
+    if (A.professionalExecutionId) enqueueProfessionalEvent(s, { accountId: useStore.getState().getActiveLocalScope().userId, executionId: A.professionalExecutionId, type: 'complete', payload: { source: 'professional-program', workoutId: w.id, workoutName: w.name, start: w.start, end: w.end, durationMs: w.durationMs, massUnit: 'kg', prescription: A.prescribedEntries, entries: A.entries, ...(w.comparison ? { comparison: w.comparison } : {}), ...(A.flex ? { flex: A.flex } : {}), ...(A.periodization ? { periodization: A.periodization } : {}) } })
     s.active = null
   })
   flushEvents()

@@ -13,6 +13,7 @@ import { professionalDate } from '../lib/professional-ux.js'
 import { ManagementAvatar, ManagementStatus } from '../components/ManagementUI.jsx'
 import { Button } from '../components/ui.jsx'
 import ProfessionalInsightsPreview from '../components/professional/insights/ProfessionalInsightsPreview.jsx'
+import { t } from '../lib/i18n.js'
 export default function ProfessionalDashboard() {
  const { user } = useAuth(), repo = useMemo(() => createProfessionalWorkflowRepository({ client: getBrowserSupabaseClient() }), [])
  const name = useStore(s => s.S.profile?.name)
@@ -24,6 +25,7 @@ export default function ProfessionalDashboard() {
  return <ManagementLayout title="Área profissional" subtitle={`Olá, ${name || 'profissional'}`} action={<Link to="/professional/profile" aria-label="Perfil"><ManagementAvatar name={name} avatarRef={avatarId}/></Link>}>
  {error&&<p role="alert" className="fpp-inline-notice" data-tone="error">{error}<Button onClick={()=>setRetry(x=>x+1)}>Tentar novamente</Button></p>}
  <ProfessionalInsightsPreview />
+ <Link className="management-button" to="/professional/periodization">{t('Cycle templates')}</Link>
  <details className="management-requests-details fpp-details-flow">
   <summary>
    <span className="requests-summary-label">

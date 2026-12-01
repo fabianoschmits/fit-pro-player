@@ -1,3 +1,4 @@
+import PeriodizationContext from '../components/training/PeriodizationContext.jsx'
 import TrainingCheckinSummary from '../components/training/checkin/TrainingCheckinSummary.jsx'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -64,7 +65,7 @@ export default function TrainingComparison() {
       {!comparison.hasComparison && <p className="tc-notice" role="status">{t('Este treino foi registrado antes do novo comparativo. Você ainda pode visualizar os músculos trabalhados.')}</p>}
       {comparison.origin === 'freestyle' && <p className="tc-notice">{t('Este treino livre não tinha uma referência planejada.')}</p>}
       {comparison.hasComparison && comparison.origin !== 'freestyle' && <p className="tc-context">{t(comparison.hasAdjusted ? 'Ajustado representa o treino disponível quando você começou a executar.' : 'A referência ajustada não está disponível para este treino.')}</p>}
-      <TrainingComparisonSummary comparison={comparison} />
+      <TrainingComparisonSummary comparison={comparison} /><PeriodizationContext metadata={workout.periodization} />
       <TrainingCheckinSummary workoutId={workout.id} />
       <TrainingComparisonBodyMap key={workout.id} comparison={comparison} body={body} />
     </> : <section className="tc-empty" role="status">

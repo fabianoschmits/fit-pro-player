@@ -4,8 +4,8 @@ import { modeForEntry } from './workout-model.js'
 import { completedWeeklyHistory, validWeeklyNumber, weeklyEntries, workoutCalendarDate, workoutCompletionInstant } from './weekly-progress-core.js'
 import { getComparableWeekRange, getNextWeek, normalizeWeekParam } from './weekly-progress-calendar.js'
 
-export function buildWeeklyPerformance({ workouts = [], weekStart = undefined, now = new Date(), timeZone = undefined, exerciseCatalog = undefined, historyComplete = false, canComparePeriods = historyComplete } = {}) {
-  const start = normalizeWeekParam(weekStart, now, timeZone), end = getNextWeek(start, timeZone)
+export function buildWeeklyPerformance({ workouts = [], weekStart = undefined, now = new Date(), timeZone = undefined, exerciseCatalog = undefined, historyComplete = false, canComparePeriods = historyComplete, periodStart = undefined, periodEnd = undefined } = {}) {
+  const start = periodStart || normalizeWeekParam(weekStart, now, timeZone), end = periodEnd || getNextWeek(start, timeZone)
   const previousRange = getComparableWeekRange(start, now, timeZone)
   const catalog = exerciseCatalog instanceof Map ? exerciseCatalog : new Map(Object.entries(exerciseCatalog || EXIDX))
   const selected = new Map(), previous = new Map(), history = new Map(), records = new Map()
@@ -60,5 +60,5 @@ export function buildWeeklyPerformance({ workouts = [], weekStart = undefined, n
   }
   const priority = { load: 0, reps: 1, first: 2, available: 3 }
   improvements.sort((a, b) => priority[a.type] - priority[b.type] || a.exerciseId.localeCompare(b.exerciseId))
-  return { improvements, personalRecords: [...records.values()].sort((a, b) => a.exerciseId.localeCompare(b.exerciseId)) }
+  return { ...(periodStart ? { exerciseMetrics: [...selected.entries()].map(([key,item]) => ({key,exerciseId:item.exerciseId,load:item.load,volume:item.rows.reduce((sum,row)=>sum+row.w*row.r,0)})) } : {}), improvements, personalRecords: [...records.values()].sort((a, b) => a.exerciseId.localeCompare(b.exerciseId)) }
 }

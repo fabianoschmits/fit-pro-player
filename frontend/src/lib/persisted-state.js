@@ -1,3 +1,4 @@
+import { normalizeTrainingCycle, normalizePeriodizationSnapshot } from './training-periodization-core.js'
 import { normalizeTrainingCheckinMap } from './training-checkin-data.js'
 import { normalizeTrainingComparison } from './training-comparison.js'
 
@@ -21,11 +22,11 @@ const routineMarkers = fields('planGenerated personalizedKey planGoal planExperi
 const flex = record({...fields('targetMinutes preferredMinutes estimatedMinutes mode phase'),outline:list(record({...fields('key exerciseId selected name sets sg')}))})
 const comparison = value => normalizeTrainingComparison(value) || undefined
 const routine = record({...routineMarkers,...fields('id name title emoji assigned assignedDayKey assignmentId programVersionId prog starter starterKey starterId starterName archived'), ex:list(prescription)})
-const workout = record({...fields('id d name routineId start end duration note notes status pausedAt pauseMs restEnd restSec assignmentId programVersionId writerToken revision sessionId freestyle mode durationMs vol bw cur professionalExecutionId assignedDayKey progressionApplied massUnit endedEarly'), comparison,flex,entries:list(entry),prs:list(scalar),prescribedEntries:list(prescription)})
+const workout = record({periodization:normalizePeriodizationSnapshot,...fields('id d name routineId start end duration note notes status pausedAt pauseMs restEnd restSec assignmentId programVersionId writerToken revision sessionId freestyle mode durationMs vol bw cur professionalExecutionId assignedDayKey progressionApplied massUnit endedEarly'), comparison,flex,entries:list(entry),prs:list(scalar),prescribedEntries:list(prescription)})
 const profile = record(fields('name avatarId birthDate sex heightCm startWeight goal experience completedAt preferredWorkoutMinutes'))
 const assigned = record(fields('assignmentId programId versionId versionNumber updatedAt receivedAt'))
 const notifications = record({...fields('rest timedSet workoutReminder professional weightReminder measurementReminder trainingTime checkinTime leadMinutes checkinDay'),quietHours:record(fields('enabled start end'))})
-const schedule = record({week:dictionary(day,scalar),dayPlan:dictionary(date,scalar), assignedProgram:assigned,...fields('libraryId libraryTitle')})
+const schedule = record({dayPlanScopes:dictionary(date,scalar),week:dictionary(day,scalar),dayPlan:dictionary(date,scalar), assignedProgram:assigned,...fields('libraryId libraryTitle')})
 const wirePlan = record({mode:scalar,schedule,routines:list(record({id:scalar,title:scalar,prescription:record({...routineMarkers,...fields('emoji assigned assignedDayKey assignmentId programVersionId prog'),ex:list(prescription)})}))})
 const preferenceSchema = {trainingCheckIns: value => value === undefined ? undefined : normalizeTrainingCheckinMap(value),...fields('displayUnit massUnit stateSchemaVersion restSec sound keepAwake lang theme accent body targetW mediaSize effort weighBeforeWorkout onboardingDone onboardingVersion simpleMode'),profile,notifications,
  reminder:record(fields('on time tz')),bodyMeasurementGoals:dictionary(/^(chest|waist|hips|neck|shoulders|abdomen|(?:left|right)-(?:arm|forearm|thigh|calf))$/,scalar),
@@ -37,7 +38,7 @@ const onboardingDraft = record({...fields('version kind owner step'),days:list(s
  ...fields('name avatarId birthDate sex height heightCm startWeight targetWeight goal experience preferredWorkoutMinutes unit planMode intent intention path professionalName bio stateUf cityName neighborhood registrationType registrationNumber customSpecialty'),
  specialties:list(scalar),
 })})
-const schema = {...preferenceSchema,...fields('planMode bodyServerRevision planServerRevision activeLibraryId activeLibraryTitle _ts unit'),onboardingDraft,
+const schema = {trainingCycles:list(normalizeTrainingCycle),dayPlanScopes:dictionary(date,scalar),...preferenceSchema,...fields('planMode bodyServerRevision planServerRevision activeLibraryId activeLibraryTitle _ts unit'),onboardingDraft,
  trainingCheckinRecords:dictionary(id,record({...fields('id revision version status sharing answeredAt updatedAt dismissedAt removedAt operationId note'),reasons:list(scalar),shares:list(record({relationshipId:scalar,reasons:list(scalar),sensitiveConsent:scalar}))})),
  pendingCheckinOperations:list(record({...fields('accountId workoutId operationId expectedRevision import'),record:value=>normalizeTrainingCheckinMap({record:value}).record,shares:list(record({relationshipId:scalar,reasons:list(scalar),sensitiveConsent:scalar}))})),
  checkinConflicts:dictionary(id,record({local:value=>normalizeTrainingCheckinMap({record:value}).record,remote:record({...fields('id revision version status sharing answeredAt updatedAt dismissedAt removedAt operationId note'),reasons:list(scalar),shares:list(record({relationshipId:scalar,reasons:list(scalar),sensitiveConsent:scalar}))}),operationIds:list(scalar)})),
@@ -47,12 +48,12 @@ const schema = {...preferenceSchema,...fields('planMode bodyServerRevision planS
  bodyweight:list(record(fields('id d w t'))), bodyMeasurements:list(record({...fields('id date notes createdAt updatedAt'),values:dictionary(/^(chest|waist|hips|neck|shoulders|abdomen|(?:left|right)-(?:arm|forearm|thigh|calf))$/,value => typeof value === 'number' ? value : undefined)})),
  customEx:list(record({...fields('id name n bp tg eq custom muscle equipment mode secondary instructions image desc'),sm:list(scalar),muscleGroups:list(scalar),muscleWeights:dictionary(id,scalar)})),
  assignedProgram:assigned,_pendingSync:record(fields('plan preferences body history')),_pendingWorkoutDeletes:list(scalar),
- pendingProfessionalEvents:list(record({...fields('id accountId kind assignmentId programId versionId createdAt occurredAt type status executionId dayKey attempts lastError blocked'),payload:record({comparison,flex,...fields('source workoutId workoutName start end massUnit durationMs'),prescription:list(prescription),entries:list(entry),workout})})),
+ pendingProfessionalEvents:list(record({...fields('id accountId kind assignmentId programId versionId createdAt occurredAt type status executionId dayKey attempts lastError blocked'),payload:record({periodization:normalizePeriodizationSnapshot,comparison,flex,...fields('source workoutId workoutName start end massUnit durationMs'),prescription:list(prescription),entries:list(entry),workout})})),
  professionalProgramDrafts:dictionary(id,record({title:scalar,workspace:record({routines:list(routine),week:dictionary(day,scalar)}),...fields('revision sentRevision updatedAt')})),
  _syncBases:record({plan:wirePlan,preferences:wirePreference,body:wireBody}),_syncConflicts:record({plan:conflict(wirePlan),preferences:conflict(wirePreference),body:conflict(wireBody)}),
 }
 export const projectPersistedState = record(schema)
 
 const operationPayload = record({...fields('entryIndex setIndex exerciseId entryId setId massUnit note reason durationMs workoutId endedEarly'),comparison,set,entry,workout,active:workout,entries:list(entry),exercises:list(entry)})
-const snapshot = record({comparison,flex,...fields('id d start end durationMs routineId name bw cur professionalExecutionId assignmentId programVersionId assignedDayKey massUnit bodyweightKg'),entries:list(entry),exercises:list(entry),prescribedEntries:list(prescription)})
+const snapshot = record({periodization:normalizePeriodizationSnapshot,comparison,flex,...fields('id d start end durationMs routineId name bw cur professionalExecutionId assignmentId programVersionId assignedDayKey massUnit bodyweightKg'),entries:list(entry),exercises:list(entry),prescribedEntries:list(prescription)})
 export const projectSessionRecovery = record({...fields('schemaVersion accountId phase updatedAt'),session:record({...fields('id accountId routineId assignmentId status revision writerToken massUnit startedAt completedAt updatedAt'),prescriptionSnapshot:snapshot}),pendingOperations:list(record({...fields('operationId kind'),payload:operationPayload}))})

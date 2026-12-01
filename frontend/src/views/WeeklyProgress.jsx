@@ -1,3 +1,4 @@
+import { WeeklyPeriodizationContext } from '../components/training/PeriodizationContext.jsx'
 import WeeklyCheckinSummary from '../components/training/checkin/WeeklyCheckinSummary.jsx'
 import { useTrainingCheckins } from '../lib/training-checkin-state.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -78,6 +79,7 @@ export default function WeeklyProgress() {
       <WeeklyProgressInsights insights={summary.insights} />
       <WeeklyMuscleSummary key={`muscles:${week}`} muscles={summary.muscles} body={body} workouts={summary.workouts} onWorkout={openWorkout} />
       <WeeklyPlanningSummary planning={summary.planning} />
+      <WeeklyPeriodizationContext workouts={summary.workouts} />
       <WeeklyCheckinSummary key={`checkins:${scopeKey}:${week}`} workouts={summary.workouts} partial={!historyComplete} />
       <WeeklyPerformanceSummary key={`performance:${week}`} performance={summary.performance} exerciseCatalog={exerciseCatalog} displayUnit={displayUnit || 'kg'} />
       <WeeklyWorkoutList workouts={summary.workouts} selectedDay={selectedDay} onClearDay={() => setSelectedDay(null)} onWorkout={openWorkout} onMap={id => navigate(trainingComparisonHref(id))} />

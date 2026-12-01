@@ -1,3 +1,4 @@
+import { useTrainingCycles } from './lib/use-training-cycles.js'
 import { CommunityAccessProvider, CommunityAccessGate } from './community-access/CommunityAccess.jsx'
 import { createTabSync } from './lib/tab-sync.js'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
@@ -82,6 +83,8 @@ const Home = lazy(loadHome)
 const HomeGlass = lazy(() => import('./experiments/home-glass/HomeGlass.jsx'))
 const AlternativeMenus = lazy(() => import('./experiments/alternative-menus/AlternativeMenus.jsx'))
 const WorkoutPlayers = lazy(() => import('./experiments/workout-players/WorkoutPlayers.jsx'))
+const TrainingPeriodization = lazy(() => import('./views/TrainingPeriodization.jsx'))
+const ProfessionalTrainingPeriodization = lazy(() => import('./views/ProfessionalTrainingPeriodization.jsx'))
 const Plan = lazy(loadPlan)
 const AccountOnboarding = lazy(loadAccountOnboarding)
 const RoutineEdit = lazy(loadRoutineEdit)
@@ -320,6 +323,7 @@ export function ProfileHeader({ S, preview }) {
 }
 
 function Shell() {
+  useTrainingCycles()
   const navigate = useNavigate()
   const loc = useLocation()
   const auth = useAuth()
@@ -617,6 +621,9 @@ function Shell() {
                 <Route path="/data-rights" element={<PrivacyPages kind="rights" />} />
                 <Route path="/privacy-settings" element={<PrivacySettings />} />
                 <Route path="/plan" element={<Plan />} />
+                <Route path="/plan/periodization" element={<TrainingPeriodization />} />
+                <Route path="/professional/periodization" element={<ProfessionalTrainingPeriodization />} />
+                <Route path="/professional/students/:studentId/periodization" element={<ProfessionalTrainingPeriodization />} />
                 <Route path="/onboarding" element={<AccountOnboarding />} />
                 <Route path="/plan/r/:id" element={<RoutineEdit />} />
                 <Route path="/workout" element={<Workout />} />
