@@ -1,6 +1,6 @@
 # FPP — auditoria consolidada das implementações 01–06
 
-Branch: `audit/fpp-final-readiness`. Bases: Live Timer `97bc5ab7d87ee972892b9e644f0a109ba91682d8`; revisão anterior `277334a36d6730a7d4c86001f7071a76129f19b6`. Sem publicação, merge na main, migration nova ou escrita em dados de produção. Alterações locais do checkout original preservadas.
+Branch: `audit/fpp-final-readiness`. Bases: Live Timer `97bc5ab7d87ee972892b9e644f0a109ba91682d8`; revisão anterior `277334a36d6730a7d4c86001f7071a76129f19b6`. Na auditoria não houve publicação, migration nova ou escrita em dados de produção. A publicação web posteriormente autorizada está registrada ao final. Alterações locais do checkout original preservadas.
 
 ## Escopo efetivamente revisado
 
@@ -70,4 +70,14 @@ iOS: target WidgetKit, embedding/dependência, atributos compartilhados, bridge,
 
 Recomenda-se revisão final da prévia para publicação **web**, com aceitação explícita das limitações de Auth real, versões antigas/sem Web Locks e desempenho documentadas. Não há aprovação de distribuição nativa nem afirmação de auditoria autenticada ponta a ponta. A ausência do ambiente sintético continua sendo a lacuna de validação profissional, não foi contornada com produção.
 
-Nada publicado em produção. Commit e prévia desta continuação serão identificados pela branch Git e informados na entrega final; esta página integra o mesmo commit das correções.
+## Publicação web autorizada — 01/12/2026
+
+- **Main:** `f191eadd2a4d8efb751f55fb8ce850abfbc7c9b6`, fast-forward de `e719c9bccc4780d6910ad49cf76ac698a157020a`, push confirmado. Contém as seis implementações e correções; nenhuma migration adicional.
+- **Produção:** `dpl_6CLtEzDbXHHoKqrMkpdsV3KTsxN2`, branch main, target production, **READY**, SHA correspondente, aliasError:null. Domínio confirmado: https://www.fitpp.com.br. URL imutável: https://fit-pro-player-k2rbci2iq-fabianoschmits-9996s-projects.vercel.app.
+- **PWA: PASS.** Um cenário Chromium com Service Workers reais e mesma origem local alternando os arquivos públicos da produção anterior pelo build final, sem limpar armazenamento. Histórico, rotinas e sessão iniciada na versão anterior preservados. No build novo, descanso ajustado para 105s foi recuperado após reload totalmente offline; reconexão sem duplicação e sem erros JS. O timer foi iniciado após atualizar: não se promete recuperar um timer transitório sem deadline persistido pela antiga versão 05.
+- **Smoke em produção: PASS.** Visitante sintético isolado, Chromium mobile 390×844: Home/calendário, Plano, Ciclos de treino, início, descanso +15s, reload/recuperação, conclusão, check-in privado, Histórico, BodyMap e Resumo Semanal. Um único treino, zero erros críticos de JavaScript e zero respostas de assets com erro. API de dados bloqueada nesse contexto sintético; nenhum dado de usuário real ou conta autenticada utilizado.
+- **Rollback registrado:** `dpl_AUDxJXfuxeCvvw4CcSpHstxGdj4t`, produção anterior e719c9b, https://fit-pro-player-h8i9i7abl-fabianoschmits-9996s-projects.vercel.app. Não necessário acionar. Dados e cinco migrations existentes preservados; nenhuma consulta/alteração SQL foi necessária nesta publicação.
+- Build automático de produção aprovado. Sem builds locais, novas suítes ou investigações nativas nesta etapa. Nenhum erro de integridade encontrado nos dois cenários essenciais.
+- Limitações aceitas permanecem: Auth real profissional/aluno pendente; compilação iOS/Android e dispositivos físicos pendentes; exclusividade limitada por Web Locks/versões antigas; otimização futura de bundles/precache. PWA suspensa não garante aviso exato e não oferece ActivityKit/Dynamic Island. Nenhuma distribuição App Store/Google Play.
+
+Este adendo documental é mantido na branch de auditoria para registrar o resultado posterior sem alterar o SHA web revisado e publicado na main. Ciclo de desenvolvimento encerrado; nenhuma nova implementação iniciada.
