@@ -51,7 +51,11 @@
 .weekly-preview-link{display:block;color:var(--acc);font-size:12px;font-weight:600;margin-top:12px}.weekly-preview-empty strong{display:block;font-size:14px;margin-top:10px}
 .weekly-empty .btn{margin-top:8px}.weekly-skeleton>.card{height:140px;margin-block:16px}.weekly-skeleton .weekly-metrics>.card{height:120px;margin:0}.weekly-preview-loading{min-height:140px}
 .weekly-progress-view button:focus-visible,.weekly-progress-view input:focus-visible,.weekly-preview:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
-@media(min-width:900px){.weekly-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}.weekly-section{padding:22px}.weekly-muscle-ranking{grid-template-columns:repeat(2,minmax(0,1fr))}.weekly-bodymap{height:450px}.weekly-selector{max-width:600px;margin-inline:auto}.weekly-progress-view>.weekly-section,.weekly-progress-view>.weekly-insights,.weekly-progress-view>.weekly-workouts{max-width:850px;margin-inline:auto}}
+@media(min-width:900px){.weekly-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.weekly-section{padding:22px}.weekly-muscle-ranking{grid-template-columns:repeat(2,minmax(0,1fr))}.weekly-bodymap{height:450px}.weekly-selector{max-width:600px;margin-inline:auto}.weekly-progress-view>.weekly-section,.weekly-progress-view>.weekly-insights,.weekly-progress-view>.weekly-workouts{max-width:850px;margin-inline:auto}}
 @media(prefers-reduced-motion:reduce){.weekly-progress-view *,.weekly-preview *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 .weekly-muscle-picker{display:grid;gap:8px;margin-top:16px;font-size:12px;color:var(--label-2)}.weekly-muscle-picker select{width:100%;min-width:0;min-height:44px;padding:8px;background:var(--surface);color:var(--label);border:1px solid var(--surface-border);border-radius:var(--r);font:inherit}.weekly-progress-view select:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+
+.weekly-expansion{border-top:1px solid var(--sep-op);padding-block:8px}
+.weekly-expansion>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+.weekly-expansion>.card{border:0;padding-inline:0;background:transparent;box-shadow:none}

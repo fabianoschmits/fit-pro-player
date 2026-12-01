@@ -207,3 +207,5 @@ Contratos exatos, confirmações, falhas e preservação histórica constam nas 
 - C-01..04: Home/Plano/rotina/Biblioteca e DayAssign/DayOverride revistos estruturalmente; 31 testes direcionados aprovados. Exercícios customizados preservam CRUD existente, hardening em I-01. Validação visual permanece pendente.
 
 - D-01..03: player/Flex/Live Timer/conclusão revistos; timer e writes preservam owners. Erro real na conclusão e retry de confirmação corrigidos, com 12 testes aprovados; execução representativa existente passou. Revisão visual e PWA pendentes em K.
+
+- E-01..05: overview Evolução e quatro novos destinos implementados; semana/mapa/histórico/medidas/fotos reestruturados. 36 casos direcionados aprovados; seleção profissional limitada ao contexto autorizado. Operações de medidas/metas concluem em I-02; visual em K.

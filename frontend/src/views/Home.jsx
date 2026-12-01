@@ -256,7 +256,7 @@ export default function Home() {
 
     <motion.section layout={!reducedMotion} transition={weightTransition} data-home-section="secondary-progress" className={'home-weight-block' + (weightExpanded ? ' is-expanded' : '')}>
       <div className="home-section-head">
-        <div><h2>{t('Body weight')}</h2>{bw && <span>{fmtDate(bw.d, true)}</span>}</div>
+        <div><h2><Link to="/progress/weight">{t('Body weight')}</Link></h2>{bw && <span>{fmtDate(bw.d, true)}</span>}</div>
         <div className="row home-weight-actions">
           <Button size="sm" variant="ghost" onClick={async () => (await import('../store/useUI.js')).useUI.getState().openSheet(close => <BmiModal bmi={calculateBmi(currentProfileWeight(S), S.profile?.heightCm)} heightCm={S.profile?.heightCm} weightKg={currentProfileWeight(S)} unit={displayUnit} close={close} />, { className: 'bmi-sheet' })}>{t('BMI')}</Button>
           <Button size="sm" variant="ghost" icon="target" onClick={goalSheet}>{S.targetW ? fmtNum(displayMass(S.targetW)) : t('Goal')}</Button>

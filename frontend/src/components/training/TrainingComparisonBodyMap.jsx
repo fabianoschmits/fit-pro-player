@@ -16,6 +16,7 @@ const valueText = value => value == null ? '—' : Number(value).toLocaleString(
 
 export default function TrainingComparisonBodyMap({ comparison, body }) {
   const [stage, setStage] = useState('actual')
+  const [simultaneous, setSimultaneous] = useState(false)
   const [view, setView] = useState('front')
   const [selected, setSelected] = useState(null)
   const stages = STAGES.filter(item => comparison.loads[item.value] != null)
@@ -26,12 +27,13 @@ export default function TrainingComparisonBodyMap({ comparison, body }) {
       {stages.length > 1 && <div className="tc-stage-switch" role="group" aria-label={t('Etapa do treino')}><Segmented value={activeStage} onChange={setStage} options={stages.map(item => ({ ...item, label: t(item.label) }))} /></div>}
       <div className="tc-view-switch" role="group" aria-label={t('Vista do corpo')}><Segmented value={view} onChange={setView} options={[{ value: 'front', label: t('Frente') }, { value: 'back', label: t('Costas') }]} /></div>
     </div>
-    <div className="tc-maps" data-map-count={stages.length}>
-      {stages.map(item => <div key={item.value} className={'tc-map-panel' + (activeStage === item.value ? ' is-active' : '')} aria-label={t(item.label)}>
+    <div className="tc-maps" data-map-count={simultaneous ? stages.length : 1}>
+      {stages.filter(item => simultaneous || item.value === activeStage).map(item => <div key={item.value} className={'tc-map-panel' + (activeStage === item.value ? ' is-active' : '')} aria-label={t(item.label)}>
         <h2>{t(item.label)}</h2>
         <BodyMap className="tappable tc-bodymap" load={comparison.loads[item.value]} thresholds={comparison.thresholds} body={body} view={view} selected={selected} onMuscle={id => setSelected(previous => previous === id ? null : id)} />
       </div>)}
     </div>
+    {stages.length > 1 && <details onToggle={event => setSimultaneous(event.currentTarget.open)}><summary>{t('Comparar referências lado a lado')}</summary></details>}
     <div className="tc-map-legend">
       <strong>{t('Estimativa por séries ponderadas')}</strong>
       <div className="tc-numeric-legend"><span><i className="hm-c l0" aria-hidden="true" />0</span>{comparison.thresholds.map(rule => <span key={rule.level}><i className={'hm-c l' + rule.level} aria-hidden="true" />{rule.exclusive ? '> ' : '≥ '}{valueText(rule.at)}</span>)}</div>

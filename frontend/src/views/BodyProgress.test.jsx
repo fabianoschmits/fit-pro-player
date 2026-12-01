@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router-dom'
 // @vitest-environment happy-dom
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -21,7 +22,7 @@ vi.mock('../store/useStore.js', () => {
   return { useStore }
 })
 vi.mock('../store/useUI.js', () => ({ useUI: { getState: () => ({ toast: mocks.toast }) } }))
-vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.navigate }))
+vi.mock('react-router-dom', async () => ({...await vi.importActual('react-router-dom'),useNavigate:()=>mocks.navigate}))
 vi.mock('../sheets.jsx', () => ({ confirmSheet: vi.fn() }))
 vi.mock('../components/MeasurementBodyMap.jsx', () => ({
   default: props => {
@@ -40,7 +41,7 @@ const click = async element => act(async () => element.dispatchEvent(new MouseEv
 const button = text => [...container.querySelectorAll('button')].find(element => element.textContent.trim() === text)
 const partButton = label => [...container.querySelectorAll('.bp-part-selector button')]
   .find(element => element.getAttribute('aria-label')?.startsWith(label))
-const render = async () => act(async () => root.render(<BodyProgress />))
+const render = async () => act(async () => root.render(<MemoryRouter><BodyProgress /></MemoryRouter>))
 const inputValue = async (element, value) => act(async () => {
   const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set
   setter.call(element, value)

@@ -12,7 +12,7 @@ import { useWeeklyClock } from '../lib/use-weekly-clock.js'
 import { useWeeklyHistory } from '../lib/use-weekly-history.js'
 import { effectiveRoutine } from '../lib/history.js'
 import { todayISO } from '../lib/format.js'
-import { workoutDetailSheet, startFlow } from '../sheets.jsx'
+import { startFlow } from '../sheets.jsx'
 import { trainingComparisonHref } from '../components/training/TrainingComparisonPreview.jsx'
 import WeeklyProgressHeader from '../components/training/weekly/WeeklyProgressHeader.jsx'
 import WeeklyProgressMetrics from '../components/training/weekly/WeeklyProgressMetrics.jsx'
@@ -44,17 +44,17 @@ export default function WeeklyProgress() {
   const { historyComplete, canComparePeriods, status } = availability
   const summary = useMemo(() => status !== 'loading' ? buildWeeklyProgress({ workouts, weekStart: week, now, timeZone, exerciseCatalog, historyComplete, canComparePeriods, checkinRecords }) : null, [status, workouts, week, now, timeZone, exerciseCatalog, historyComplete, canComparePeriods, checkinRecords])
   const firstWeek = useMemo(() => workouts.reduce((first, workout) => { const date = workoutCalendarDate(workout, timeZone); const start = date && getWeekStart(date, timeZone); return start && start < first ? start : first }, current), [workouts, current, timeZone])
-  useEffect(() => { if (requested !== week) setParams({ week }, { replace: true, state: location.state }) }, [requested, week, setParams, location.state])
+  useEffect(() => { if (requested !== week) setParams(previous => {const next=new URLSearchParams(previous);next.set('week',week);return next}, { replace: true, state: location.state }) }, [requested, week, setParams, location.state])
   useEffect(() => {
     if (previousCurrent.current !== current) {
-      if (requested == null || requested === previousCurrent.current) setParams({ week: current }, { replace: true, state: location.state })
+      if (requested == null || requested === previousCurrent.current) setParams(previous => {const next=new URLSearchParams(previous);next.set('week',current);return next}, { replace: true, state: location.state })
       previousCurrent.current = current
     }
   }, [current, requested, setParams, location.state])
   useEffect(() => { setSelectedDay(null) }, [week, workouts, scopeKey])
   useEffect(() => { document.body.classList.add('weekly-progress-mode'); return () => document.body.classList.remove('weekly-progress-mode') }, [])
-  const openWorkout = id => { const workout = workouts.find(item => item.id === id); if (workout) workoutDetailSheet(workout) }
-  const select = value => setParams({ week: normalizeWeekParam(value, now, timeZone) }, { state: location.state })
+  const openWorkout = id => { const workout = workouts.find(item => item.id === id); if (workout) navigate(`/progress/history?workout=${encodeURIComponent(workout.id)}`, {state:{historyBackTo:`/progress/weekly?week=${week}`}}) }
+  const select = value => setParams(previous=>{const next=new URLSearchParams(previous);next.set('week',normalizeWeekParam(value,now,timeZone));return next},{state:location.state})
   const start = () => {
     const state = useStore.getState().S
     if (state.active) return navigate('/workout')
@@ -75,13 +75,13 @@ export default function WeeklyProgress() {
       {(!summary.metrics.workouts && !availability.canShowEmpty) ? null : <>
       <WeeklyProgressMetrics summary={summary} />
       <WeeklyActivityChart key={`activity:${week}`} summary={summary} onDay={date => { setSelectedDay(date); document.getElementById('weekly-workouts')?.scrollIntoView({ block: 'start' }) }} />
+      <WeeklyMuscleSummary key={`muscles:${week}`} muscles={summary.muscles} body={body} workouts={summary.workouts} onWorkout={openWorkout} />
       <WeeklyProgressComparison summary={summary} />
       <WeeklyProgressInsights insights={summary.insights} />
-      <WeeklyMuscleSummary key={`muscles:${week}`} muscles={summary.muscles} body={body} workouts={summary.workouts} onWorkout={openWorkout} />
-      <WeeklyPlanningSummary planning={summary.planning} />
-      <WeeklyPeriodizationContext workouts={summary.workouts} />
-      <WeeklyCheckinSummary key={`checkins:${scopeKey}:${week}`} workouts={summary.workouts} partial={!historyComplete} />
       <WeeklyPerformanceSummary key={`performance:${week}`} performance={summary.performance} exerciseCatalog={exerciseCatalog} displayUnit={displayUnit || 'kg'} />
+      <details className="weekly-expansion"><summary>{t('Planning')}</summary><WeeklyPlanningSummary planning={summary.planning} /></details>
+      <details className="weekly-expansion"><summary>{t('Workout context')}</summary><WeeklyCheckinSummary key={`checkins:${scopeKey}:${week}`} workouts={summary.workouts} partial={!historyComplete} /></details>
+      <details className="weekly-expansion"><summary>{t('Training cycles')}</summary><WeeklyPeriodizationContext workouts={summary.workouts} /></details>
       <WeeklyWorkoutList workouts={summary.workouts} selectedDay={selectedDay} onClearDay={() => setSelectedDay(null)} onWorkout={openWorkout} onMap={id => navigate(trainingComparisonHref(id))} />
       </>}
     </> : <><AppHeader title={t('Weekly summary')} subtitle={t('Track your progress each week.')} backTo={backTo} backState={backTo === '/home' ? { homeWeek: location.state?.homeWeek } : undefined} /><WeeklyProgressSkeleton /></>}

@@ -7,7 +7,7 @@ import { FATIGUE_STATES, STRENGTH_FLOOR } from '../lib/recovery.js'
 import { fatigueStateOf } from '../lib/recovery-view.js'
 import { t } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.js'
-import Stats from './Stats.jsx'
+import Stats from '../components/progress/ProgressSections.jsx'
 
 const DAY = 86400000
 const HOUR = 3600000
@@ -136,9 +136,9 @@ function installDom() {
   root = createRoot(container)
 }
 
-async function mountStats() {
+async function mountStats(section = 'muscles') {
   installDom()
-  await act(async () => { root.render(React.createElement(Stats)) })
+  await act(async () => { root.render(React.createElement(Stats, { section })) })
   const bodyTab = [...container.querySelectorAll('button')].find(b => b.textContent.trim() === t('Body'))
   if (bodyTab) await click(bodyTab)
 }
@@ -195,22 +195,16 @@ afterEach(async () => {
 })
 
 describe('Stats muscle recovery view runtime', () => {
-  it('uses the same direct body-progress navigation as the More menu', async () => {
-    await mountStats()
-
-    await click([...container.querySelectorAll('.bp-section-navigation button')].find(button => button.textContent === 'Medidas'))
+  it('keeps body measurements accessible from the overview', async () => {
+    await mountStats('overview')
+    await click([...container.querySelectorAll('button')].find(button => button.textContent === t('Body measurements')))
     expect(mocks.navigate).toHaveBeenCalledWith('/progress/body')
   })
 
-  it('prioritizes the photo demonstrator directly above muscle balance and keeps editing separate', async () => {
-    await mountStats()
-    const preview = container.querySelector('.stats-photo-progress')
-    expect(preview.nextElementSibling.classList.contains('stats-balance-card')).toBe(true)
-    expect(preview.querySelector('[data-photo-mode="preview"]')).toBeTruthy()
-    const tabs = [...preview.querySelectorAll('.bp-section-navigation button')]
-    expect(tabs.map(button => button.textContent)).toEqual(['Comparação', 'Medidas', 'Editar fotos'])
-    expect(tabs[0].getAttribute('aria-pressed')).toBe('true')
-    await click(tabs[2])
+  it('links to private photographs without duplicating the gallery in analytics', async () => {
+    await mountStats('overview')
+    expect(container.querySelector('.stats-photo-progress')).toBeNull()
+    await click([...container.querySelectorAll('button')].find(button => button.textContent === t('Progress photos')))
     expect(mocks.navigate).toHaveBeenCalledWith('/progress/photos')
   })
 
@@ -322,7 +316,7 @@ it('plots legacy exercise records with a calendar date but no session start', as
   const legacy = workout('legacy', BASE_NOW, [entry('0025', [set(true)])])
   delete legacy.start
   resetFixture([legacy]); mocks.charts.length = 0
-  await mountStats()
+  await mountStats('exercises')
   const points = mocks.charts.flatMap(chart => chart.points || [])
   expect(points.length).toBeGreaterThan(0)
   expect(points.every(point => Number.isFinite(point.t))).toBe(true)

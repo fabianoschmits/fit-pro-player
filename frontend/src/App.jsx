@@ -47,6 +47,10 @@ const loadAccountOnboarding = () => import('./views/AccountOnboarding.jsx')
 const loadRoutineEdit = () => import('./views/RoutineEdit.jsx')
 const loadWorkout = () => import('./views/Workout.jsx')
 const loadStats = () => import('./views/Stats.jsx')
+const loadExerciseProgress = () => import('./views/ExerciseProgress.jsx')
+const loadMuscleProgress = () => import('./views/MuscleProgress.jsx')
+const loadActivityProgress = () => import('./views/ActivityProgress.jsx')
+const loadWeightProgress = () => import('./views/WeightProgress.jsx')
 const loadHistory = () => import('./views/History.jsx')
 const loadMore = () => import('./views/More.jsx')
 const loadLibrary = () => import('./views/Library.jsx')
@@ -81,6 +85,10 @@ const AccountOnboarding = lazy(loadAccountOnboarding)
 const RoutineEdit = lazy(loadRoutineEdit)
 const Workout = lazy(loadWorkout)
 const Stats = lazy(loadStats)
+const ExerciseProgress = lazy(loadExerciseProgress)
+const MuscleProgress = lazy(loadMuscleProgress)
+const ActivityProgress = lazy(loadActivityProgress)
+const WeightProgress = lazy(loadWeightProgress)
 const History = lazy(loadHistory)
 const More = lazy(loadMore)
 const Library = lazy(loadLibrary)
@@ -130,7 +138,7 @@ const SupportTicket = lazy(loadSupportTicket)
 // pass through the service worker and become available offline without delaying first paint.
 export const preloadCoreRoutes = () => Promise.allSettled([
   loadWeeklyProgress(),
-  loadHome(), loadPlan(), loadAccountOnboarding(), loadRoutineEdit(), loadWorkout(), loadStats(), loadHistory(), loadPersonalData(),
+  loadHome(), loadPlan(), loadAccountOnboarding(), loadRoutineEdit(), loadWorkout(), loadStats(), loadExerciseProgress(), loadMuscleProgress(), loadActivityProgress(), loadWeightProgress(), loadHistory(), loadPersonalData(),
     loadLibrary(), loadCommunity(), loadSettings(), loadBodyProgress(), loadProfessionalDashboard(), loadProfessionalInvites(), loadInviteLanding(), loadProfessionalStudents(), loadProfessionalStudentPage(), loadProfessionalPrograms(), loadStudentProfessionals(), loadSheets(),
 ])
 
@@ -470,6 +478,10 @@ function Shell() {
                 <Route path="/progress/weekly" element={<WeeklyProgress />} />
                 <Route path="/progress/history" element={<History />} />
                 <Route path="/progress/body" element={<BodyProgress />} />
+                <Route path="/progress/exercises" element={<ExerciseProgress />} />
+                <Route path="/progress/muscles" element={<MuscleProgress />} />
+                <Route path="/progress/activity" element={<ActivityProgress />} />
+                <Route path="/progress/weight" element={<WeightProgress />} />
                 <Route path="/progress/photos" element={<ProgressPhotos />} />
                 <Route path="/stats" element={<CanonicalRedirect to="/progress" />} />
                 <Route path="/history" element={<CanonicalRedirect to="/progress/history" />} />

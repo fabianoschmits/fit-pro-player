@@ -29,6 +29,7 @@ export default function Heatmap({ S, onDay = undefined }) {
   const lead = (monthStart.getDay() + 6) % 7
   const monthKeys = Array.from({ length: daysInMonth }, (_, i) => isoOf(new Date(year, month, i + 1, 12)))
   const monthAgg = monthKeys.map(key => agg[key]).filter(Boolean)
+  const monthWorkouts = monthAgg.reduce((sum, a) => sum + a.n, 0)
   const monthMinutes = monthAgg.reduce((sum, a) => sum + a.min, 0)
   const monthVolume = monthAgg.reduce((sum, a) => sum + a.vol, 0)
   const canGoNext = monthOffset < 0
@@ -53,7 +54,7 @@ export default function Heatmap({ S, onDay = undefined }) {
         <button className="iconbtn" onClick={() => setMonthOffset(v => v - 1)} aria-label={t('Previous month')} title={t('Previous month')}><Icon name="chevronLeft" /></button>
         <div className="hm-month-title">
           <strong>{t(MONTHS_LONG[month])} {year}</strong>
-          <span>{monthAgg.length ? `${t(monthAgg.length === 1 ? '{0} workout' : '{0} workouts', monthAgg.length)} · ${fmtDur(monthMinutes * 60000)} · ${fmtTrainingVolume(monthVolume, S.displayUnit || 'kg')}` : t('No workouts this month')}</span>
+          <span>{monthAgg.length ? `${t(monthWorkouts === 1 ? '{0} workout' : '{0} workouts', monthWorkouts)} · ${fmtDur(monthMinutes * 60000)} · ${fmtTrainingVolume(monthVolume, S.displayUnit || 'kg')}` : t('No workouts this month')}</span>
         </div>
         <button className="iconbtn" disabled={!canGoNext} onClick={() => setMonthOffset(v => Math.min(0, v + 1))} aria-label={t('Next month')} title={t('Next month')}><Icon name="chevronRight" /></button>
       </div>

@@ -43,7 +43,9 @@ export default function ProfessionalStudentPage() {
  return <StudentProfile key={`${user?.id}:${studentId}`} studentId={studentId} professionalId={user?.id}/>
 }
 function StudentProfile({studentId,professionalId}) {
- const [params] = useSearchParams()
+ const [params,setParams] = useSearchParams()
+ const requestedExecution=params.get('execution')
+ const selectExecution=(id,open)=>setParams(previous=>{const next=new URLSearchParams(previous);next.set('section','history');if(open)next.set('execution',id);else if(next.get('execution')===id)next.delete('execution');return next},{replace:true})
  const section = ['summary','training','history','notes','relationship'].includes(params.get('section')) ? params.get('section') : 'summary'
  const repo=useMemo(()=>createProfessionalWorkflowRepository({client:getBrowserSupabaseClient()}),[])
  const [data,setData]=useState(null),[error,setError]=useState(''),[reload,setReload]=useState(0)
@@ -76,7 +78,8 @@ function StudentProfile({studentId,professionalId}) {
  {historyLoading&&<p role="status">Carregando histórico de treinos…</p>}
  {historyError&&<p role="alert">{historyError}<Button aria-label={historyPage.items.length?'Tentar carregar mais treinos':'Tentar carregar histórico'} onAction={historyPage.items.length?loadMoreHistory:()=>setHistoryRetry(value=>value+1)}>Tentar novamente</Button></p>}
  {!historyLoading&&!historyError&&!historyPage.items.length&&<p>Nenhum treino registrado.</p>}
- {historyPage.items.map(item=>{const payload=item.payload||{},snapshot=item.prescriptionSnapshot||{},exercises=professionalExecutionExercises(item),title=payload.workoutName||payload.workoutTitle||snapshot.workoutTitle||professionalDayLabel(item.dayKey),status=item.status==='completed'?'Concluído':item.status==='abandoned'?'Interrompido':'Em andamento';return <details className="professional-execution-card" key={item.id}><summary><span className="professional-execution-card-date">{professionalDate(item.startedAt)}<span className={`professional-execution-status is-${item.status}`}>{status}</span></span><strong>{title}</strong><span className="professional-execution-card-exercises">{exercises.length?exercises.join(' · '):'Exercícios não informados'}</span></summary><ProfessionalSessionDetail execution={{...item,prescription_snapshot:item.prescriptionSnapshot}}/></details>})}
+ {requestedExecution&&!historyLoading&&!historyPage.items.some(item=>item.id===requestedExecution)&&<p role="status">{historyPage.hasMore?'Este treino não está entre os treinos carregados. Carregue mais para procurar no histórico autorizado.':'Treino indisponível neste contexto.'}</p>}
+ {historyPage.items.map(item=>{const payload=item.payload||{},snapshot=item.prescriptionSnapshot||{},exercises=professionalExecutionExercises(item),title=payload.workoutName||payload.workoutTitle||snapshot.workoutTitle||professionalDayLabel(item.dayKey),status=item.status==='completed'?'Concluído':item.status==='abandoned'?'Interrompido':'Em andamento';return <details className="professional-execution-card" key={item.id} id={`execution-${item.id}`} open={requestedExecution===item.id} onToggle={event=>{if(event.currentTarget.open!==(requestedExecution===item.id))selectExecution(item.id,event.currentTarget.open)}}><summary><span className="professional-execution-card-date">{professionalDate(item.startedAt)}<span className={`professional-execution-status is-${item.status}`}>{status}</span></span><strong>{title}</strong><span className="professional-execution-card-exercises">{exercises.length?exercises.join(' · '):'Exercícios não informados'}</span></summary><ProfessionalSessionDetail execution={{...item,prescription_snapshot:item.prescriptionSnapshot}}/></details>})}
  {historyPage.hasMore&&!historyError&&<Button aria-label="Carregar mais treinos" disabled={historyLoadingMore} onAction={loadMoreHistory}>{historyLoadingMore?'Carregando…':'Carregar mais treinos'}</Button>}
  </section>
  <section className="card professional-private-notes" hidden={section!=='notes'}><h2>Anotações privadas</h2>

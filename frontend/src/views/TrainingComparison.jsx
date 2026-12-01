@@ -62,12 +62,12 @@ export default function TrainingComparison() {
       <button type="button" className="tc-session-picker" data-session-picker onClick={pickSession} aria-label={t('Escolher treino')} aria-haspopup="dialog">
         <div><strong>{workout.name}</strong><time dateTime={workout.d}>{fmtDate(workout.d, true)}</time></div><Icon name="chevronDown" />
       </button>
+      <TrainingComparisonBodyMap key={workout.id} comparison={comparison} body={body} />
       {!comparison.hasComparison && <p className="tc-notice" role="status">{t('Este treino foi registrado antes do novo comparativo. Você ainda pode visualizar os músculos trabalhados.')}</p>}
       {comparison.origin === 'freestyle' && <p className="tc-notice">{t('Este treino livre não tinha uma referência planejada.')}</p>}
       {comparison.hasComparison && comparison.origin !== 'freestyle' && <p className="tc-context">{t(comparison.hasAdjusted ? 'Ajustado representa o treino disponível quando você começou a executar.' : 'A referência ajustada não está disponível para este treino.')}</p>}
       <TrainingComparisonSummary comparison={comparison} /><PeriodizationContext metadata={workout.periodization} />
       <TrainingCheckinSummary workoutId={workout.id} />
-      <TrainingComparisonBodyMap key={workout.id} comparison={comparison} body={body} />
     </> : <section className="tc-empty" role="status">
       <Icon name="dumbbell" />
       <h2>{t(requested !== null ? 'Treino indisponível' : 'Seu primeiro comparativo começa com um treino.')}</h2>

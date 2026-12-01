@@ -204,7 +204,7 @@ Cada tarefa registra objetivo/alteração, arquivos, reuso, comportamento/restri
 
 ### E-01 — decompor Stats sem duplicar análises
 
-- [ ] Pendente.
+- [x] Implementada; revisão visual em K e conclusão dos gates de entidades em I.
 - **Objetivo/alteração:** `/progress` vira visão geral; quatro páginas recebem seções existentes conforme registro de rotas abaixo.
 - **Arquivos:** `frontend/src/views/Stats.jsx`, `frontend/src/App.jsx`, novos `frontend/src/views/ExerciseProgress.jsx`, `frontend/src/views/MuscleProgress.jsx`, `frontend/src/views/ActivityProgress.jsx`, `frontend/src/views/WeightProgress.jsx`, novo `frontend/src/components/progress/ProgressSections.jsx`, `frontend/src/components/Heatmap.jsx`, `frontend/src/components/LineChart.jsx`, `frontend/src/components/BodyProgressNavigation.jsx`, `frontend/src/components/training/weekly/WeeklyPerformanceSummary.jsx`, `frontend/src/index.css`.
 - **Reuso:** extrair os componentes/seletores atuais de Stats em `ProgressSections`, exportando ExerciseProgressSection/MuscleProgressSection/ActivityProgressSection/WeightProgressSection. Apenas composição; usar libs atuais para fórmulas.
@@ -214,7 +214,7 @@ Cada tarefa registra objetivo/alteração, arquivos, reuso, comportamento/restri
 
 ### E-02 — organizar a leitura do resumo semanal
 
-- [ ] Pendente.
+- [x] Implementada; revisão visual em K e conclusão dos gates de entidades em I.
 - **Objetivo/alteração:** aplicar sequência e densidade decididas, com expansão das análises secundárias.
 - **Arquivos:** `frontend/src/views/WeeklyProgress.jsx`, `frontend/src/components/training/weekly/WeeklyProgressHeader.jsx`, `WeeklyProgressMetrics.jsx`, `WeeklyActivityChart.jsx`, `WeeklyMuscleSummary.jsx`, `WeeklyProgressComparison.jsx`, `WeeklyProgressInsights.jsx`, `WeeklyPerformanceSummary.jsx`, `WeeklyPlanningSummary.jsx`, `WeeklyWorkoutList.jsx` — todos em `frontend/src/components/training/weekly/`; `frontend/src/weekly-progress.css`.
 - **Reuso:** componentes semanais existentes, WeeklyCheckinSummary e PeriodizationContext.
@@ -225,7 +225,7 @@ Cada tarefa registra objetivo/alteração, arquivos, reuso, comportamento/restri
 
 ### E-03 — mostrar BodyMap antes da explicação extensa
 
-- [ ] Pendente.
+- [x] Implementada; revisão visual em K e conclusão dos gates de entidades em I.
 - **Objetivo/alteração:** seleção de treino e referência compactas, corpo/legenda, detalhe muscular e exercícios.
 - **Arquivos:** `frontend/src/views/TrainingComparison.jsx`, `frontend/src/components/training/TrainingComparisonBodyMap.jsx`, `TrainingComparisonSummary.jsx`, `TrainingComparisonPreview.jsx` no mesmo diretório; `frontend/src/components/BodyMap.jsx`, `frontend/src/training-comparison.css`.
 - **Reuso:** SessionPicker paginado, mapas e cálculos oficiais de18 grupos.
@@ -235,7 +235,7 @@ Cada tarefa registra objetivo/alteração, arquivos, reuso, comportamento/restri
 
 ### E-04 — dar endereço ao treino no histórico
 
-- [ ] Pendente.
+- [x] Implementada; revisão visual em K e conclusão dos gates de entidades em I.
 - **Objetivo/alteração:** lista mensal e seleção individual recuperável por URL; preservar leitura e exclusão seguras.
 - **Arquivos:** `frontend/src/views/History.jsx`, `frontend/src/sheets.jsx` (`WorkoutDetail`), `frontend/src/views/ProfessionalStudentPage.jsx`, `frontend/src/views/ProfessionalInsights.jsx`, `frontend/src/index.css`.
 - **Reuso:** WorkoutDetail, loadHistory e detalhe de execução profissional já autorizado.
@@ -245,7 +245,7 @@ Cada tarefa registra objetivo/alteração, arquivos, reuso, comportamento/restri
 
 ### E-05 — separar peso, medidas e fotografias
 
-- [ ] Pendente.
+- [x] Implementada; revisão visual em K e conclusão dos gates de entidades em I.
 - **Objetivo/alteração:** páginas e modos especializados, com operações de cada entidade próximas do dado.
 - **Arquivos:** `frontend/src/views/WeightProgress.jsx`, `frontend/src/views/BodyProgress.jsx`, `frontend/src/views/ProgressPhotos.jsx`, `frontend/src/components/BodyProgressNavigation.jsx`, `frontend/src/components/MeasurementBodyMap.jsx`, `frontend/src/components/ProgressPhotoGallery.jsx`, `ProgressPhotoUpload.jsx`, `ProgressPhotoCompare.jsx`, `ProgressPhotoDemo.jsx` em `frontend/src/components/`; `frontend/src/body-progress.css`, `frontend/src/sheets.jsx`.
 - **Reuso:** BwSheet/GoalSheet/BmiModal, CheckinView/EvolutionView, upsert/removeBodyMeasurement, pipeline fotográfico existente.

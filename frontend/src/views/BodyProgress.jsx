@@ -1,7 +1,7 @@
 import { appErrorMessage } from '../lib/app-errors.js'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { fmtDate, fmtNum, todayISO } from '../lib/format.js'
@@ -698,7 +698,9 @@ export default function BodyProgress() {
   const S = useStore(state => state.S)
   const reducedMotion = useReducedMotion()
   const focusNonce = useRef(0)
-  const [mode, setMode] = useState('checkin')
+  const [params,setParams] = useSearchParams()
+  const mode = ['checkin','history','compare'].includes(params.get('view')) ? params.get('view') : 'checkin'
+  const setMode = value => setParams(previous=>{const next=new URLSearchParams(previous);next.set('view',value);return next})
   const [view, setView] = useState('front')
   const [selected, setSelected] = useState(null)
   const [period, setPeriod] = useState(90)
