@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { getLiveTimerCapabilities } from '../lib/live-timer-native.js'
+import { useEffect, useState } from 'react'
 import { useAuth } from '../auth/AuthProvider.jsx'
 import { t } from '../lib/i18n.js'
 import { DAYN } from '../lib/format.js'
@@ -9,6 +10,8 @@ import { Button, Section, Row, SelectRow, Switch } from './ui.jsx'
 
 export default function NotificationSettings({ S, update, toast }) {
   const auth = useAuth()
+  const [timerCapabilities, setTimerCapabilities] = useState(null)
+  useEffect(() => { let alive = true; void getLiveTimerCapabilities().then(value => { if (alive) setTimerCapabilities(value) }); return () => { alive = false } }, [])
   const status = useNotificationStatus()
   const [changing, setChanging] = useState(false)
   const [actionError, setActionError] = useState(false)
@@ -49,6 +52,12 @@ export default function NotificationSettings({ S, update, toast }) {
         <Row icon="clock" iconTint="var(--purple)" title={t('Timed set completed')}>
           <Switch ariaLabel={t('Timed set completed')} checked={preferences.timedSet} onChange={value => setPreference('timedSet', value)} />
         </Row>
+        {timerCapabilities?.notificationPermission === 'denied' && <p className="notification-note">{t('Allow notifications in your device or browser settings, then try again.')}</p>}
+        {timerCapabilities?.exactAlarmPermission === 'denied' && <p className="notification-note">{t('Without exact-alarm access, Android may delay the completion alert.')}</p>}
+        {(timerCapabilities?.liveActivity || timerCapabilities?.ongoingNotification) && <>
+          <Row icon="timer" title={t('Show timer on lock screen')}><Switch ariaLabel={t('Show timer on lock screen')} checked={preferences.lockTimer} onChange={value => setPreference('lockTimer', value)} /></Row>
+          {preferences.lockTimer && <Row icon="eye" title={t('Show exercise details')}><Switch ariaLabel={t('Show exercise details')} checked={preferences.timerDetails} onChange={value => setPreference('timerDetails', value)} /></Row>}
+        </>}
       </Section>
     </div>
     <div role="group" aria-label={t('Background reminders and updates')}>

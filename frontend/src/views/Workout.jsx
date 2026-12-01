@@ -199,7 +199,7 @@ function ActiveWorkout() {
   const isSuperset = unit.length > 1
   const workoutStarted = !!A.start
   const adjustmentsLocked = !workoutStarted || !!manualSet || work?.phase === 'work'
-  const navigationLocked = !workoutStarted || !!manualSet || work?.phase === 'work' || work?.phase === 'rest'
+  const navigationLocked = !workoutStarted || !!manualSet || ['work', 'rest', 'confirmation'].includes(work?.phase)
   const navigateExercise = index => {
     if (navigationLocked || index < 0 || index >= A.entries.length || index === cur) return
     if (work?.phase === 'done') useUI.getState().stopWork()
@@ -458,6 +458,21 @@ function ActiveWorkout() {
   // finish logs 0:38 of a 0:45 target rather than crediting the full prescription — and then
   // checks the set off through the normal path, so rest, supersets and the finish prompt all
   // behave exactly as they do for a reps set.
+  useEffect(() => {
+    const recovered = useUI.getState().work
+    if (recovered?.phase !== 'confirmation' || recovered.sessionId !== A.id || recovered.sessionStart !== A.start) return
+    const { entryIdx, setIdx, exerciseId } = recovered
+    const entry = A.entries[entryIdx]
+    if (entry?.id !== exerciseId || !entry.sets[setIdx] || entry.sets[setIdx].done) { useUI.getState().stopWork(); return }
+    return useUI.getState().bindWorkCompletion(recovered.timerId, elapsed => {
+      const active = useStore.getState().S.active
+      if (active?.id !== recovered.sessionId || active.start !== recovered.sessionStart || active.entries[entryIdx]?.id !== exerciseId || active.entries[entryIdx].sets[setIdx]?.done) return
+      mutEntry(entryIdx, item => { item.sets[setIdx].sec = elapsed })
+      toggle(entryIdx, setIdx)
+    })
+  // The callback must use the current confirmed session; it is never persisted.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [work?.timerId, work?.phase, A.id, A.start])
   const startTimed = (idx, i) => {
     const e = A.entries[idx]
     const isLastSet = !e.sets.slice(i + 1).some(s => !s.done)

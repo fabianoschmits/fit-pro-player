@@ -77,13 +77,13 @@ export default function WorkoutExercisePlayer({ entryIdx, compact = undefined, l
   const completedCount = entry.sets.filter(s => s.done).length
   const sessionId = `${S.active.id}:${S.active.start}`
   const runningIndex = entry.sets.findIndex((s, i) => !s.done && (
-    (working?.phase === 'work' && working.entryIdx === entryIdx && working.setIdx === i)
+    ((working?.phase === 'work' || working?.phase === 'confirmation') && working.entryIdx === entryIdx && working.setIdx === i)
     || (manualSet?.sessionId === sessionId && manualSet.entryIdx === entryIdx && manualSet.setIdx === i && manualSet.exerciseId === entry.id)
   ))
   const currentIndex = runningIndex >= 0 ? runningIndex : nextPending
   const current = entry.sets[currentIndex]
   const resting = !!timer || working?.phase === 'rest'
-  const anyRunning = !!manualSet || working?.phase === 'work'
+  const anyRunning = !!manualSet || (working?.phase === 'work' || working?.phase === 'confirmation')
   const fieldsLocked = locked || anyRunning
   const executing = !locked && !resting && runningIndex >= 0
   const ready = !locked && !resting && !anyRunning && currentIndex >= 0
@@ -148,7 +148,7 @@ export default function WorkoutExercisePlayer({ entryIdx, compact = undefined, l
   }
   const completeSet = () => {
     if (!executing) return
-    if (working?.phase === 'work' && working.entryIdx === entryIdx && working.setIdx === currentIndex) useUI.getState().finishWorkEarly()
+    if ((working?.phase === 'work' || working?.phase === 'confirmation') && working.entryIdx === entryIdx && working.setIdx === currentIndex) useUI.getState().finishWorkEarly()
     else onToggle(currentIndex)
   }
   const last = lastEntryFor(S, entry.id)

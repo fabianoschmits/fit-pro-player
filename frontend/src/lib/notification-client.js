@@ -34,7 +34,7 @@ export function createNotificationCoordinator({ client, userId, getState, notify
   const seenEvents = new Set()
   let contextWrite = Promise.resolve(true)
   const preferences = () => {
-    const { rest, timedSet, ...remote } = normalizeNotificationPreferences(getState()?.notifications, getState()?.reminder)
+    const { rest, timedSet, lockTimer, timerDetails, ...remote } = normalizeNotificationPreferences(getState()?.notifications, getState()?.reminder)
     return remote
   }
   const hasRemoteCategories = () => {

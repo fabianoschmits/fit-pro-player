@@ -47,8 +47,6 @@ import { createForegroundNotificationScheduler } from './lib/foreground-notifica
 import { createNativePushAdapter } from './lib/native-push.js'
 import { MOBILE } from './lib/mobile.js'
 import { Capacitor } from '@capacitor/core'
-import { cancelNativeTimer, scheduleNativeTimer } from './lib/native-timer-notifications.js'
-import { normalizeNotificationPreferences } from './lib/notification-preferences.js'
 import { PROFILE_MOTIVATION_MESSAGES, profileMotivationMessage } from './lib/profile-motivation.js'
 const loadHome = () => import('./views/Home.jsx')
 const loadPlan = () => import('./views/Plan.jsx')
@@ -543,16 +541,7 @@ function Shell() {
     const unsubscribeStore = useStore.subscribe((state, previous) => {
       if (state.S !== previous.S) {
         syncNotificationPreferences(); local.sync()
-        if (MOBILE) {
-          const prefs = normalizeNotificationPreferences(state.S.notifications, state.S.reminder)
-          const previousPrefs = normalizeNotificationPreferences(previous.S.notifications, previous.S.reminder)
-          const ui = useUI.getState()
-          for (const [kind, field, deadline] of [['rest','rest',ui.timer?.endsAt || (ui.work?.phase === 'rest' ? ui.work.restEndsAt : null)],['timed_set','timedSet',ui.work?.phase === 'work' ? ui.work.endsAt : null]]) {
-            if (prefs[field] === previousPrefs[field]) continue
-            if (!prefs[field]) void cancelNativeTimer(kind)
-            else if (deadline > Date.now()) void scheduleNativeTimer(kind, deadline, { interactive: false, enabled: true, sound: state.S.sound })
-          }
-        }
+
       }
     })
     const unsubscribeStatus = useNotificationStatus.subscribe(() => local.sync())
@@ -564,7 +553,7 @@ function Shell() {
     navigator.serviceWorker?.addEventListener('controllerchange', workerChanged)
     local.sync()
     return () => {
-      useUI.getState().stopRest(false); useUI.getState().stopWork(); useUI.getState().stopManualSet()
+      useUI.getState().stopManualSet()
       unsubscribeStore(); unsubscribeStatus(); local.dispose(); disposeCoordinator(); nativePush?.dispose()
       document.removeEventListener('visibilitychange', visibility); window.removeEventListener('online', online)
       navigator.serviceWorker?.removeEventListener('controllerchange', workerChanged)
@@ -579,6 +568,7 @@ function Shell() {
     recoveryShown.current = true
     openAuthSheet('reset_password')
   }, [auth.recovery])
+  useEffect(() => { if (ready && authed) return useUI.getState().connectTimers(); if (!authed) useUI.getState().clearTimerSurfaces(true) }, [ready, authed, auth.user?.id])
   useEffect(() => { applyPrefs(S.theme, S.accent); void preloadPageScenery(S.theme) }, [S.theme, S.accent])
   useEffect(() => {
     if (!ready || navigator.onLine === false) return

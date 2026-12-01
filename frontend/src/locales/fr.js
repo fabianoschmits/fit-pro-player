@@ -1,3 +1,4 @@
+import { liveTimerLocale } from '../lib/live-timer-locales.js'
 import { trainingPeriodizationLocale } from '../lib/training-periodization-locales.js'
 import { professionalInsightsLocale } from '../lib/professional-insights-locales.js'
 import { trainingCheckinLocale } from '../lib/training-checkin-locales.js'
@@ -8,6 +9,7 @@ import { onboardingLocale } from '../lib/onboarding-locales.js'
 
 // French UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+ ...liveTimerLocale('fr'),
  ...trainingPeriodizationLocale('fr'),
  ...professionalInsightsLocale('fr'),
   ...weeklyProgressLocale('fr'),

@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEF, useStore } from './useStore.js'
 import { useUI } from './useUI.js'
 
+let disposeTimers
+const flush = async () => { for (let i = 0; i < 24; i++) await Promise.resolve() }
 const clone = value => JSON.parse(JSON.stringify(value))
 const sessionId = 'manual-test:1000'
 const runningSet = { sessionId, entryIdx: 0, setIdx: 0, exerciseId: 'bench' }
@@ -20,37 +22,50 @@ function workout() {
   useStore.setState({ S, user: null })
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   vi.useFakeTimers()
   localStorage.clear()
   useUI.getState().stopRest(false)
-  useUI.getState().stopWork()
+  await useUI.getState().stopWork()
   useUI.setState({ manualSet: null, sheets: [], toastMsg: '' })
   workout()
+  disposeTimers = useUI.getState().connectTimers(); await flush()
 })
 
-afterEach(() => {
+afterEach(async () => {
+  disposeTimers?.()
   useUI.getState().stopRest(false)
-  useUI.getState().stopWork()
+  await useUI.getState().stopWork()
   useUI.setState({ manualSet: null })
   vi.clearAllTimers()
   vi.useRealTimers()
 })
 
-describe('manual set execution state', () => {
-  it('stopping a timed set records elapsed time and ends work before its completion callback', () => {
+describe('manual set execution state', async () => {
+  it('stopping a timed set records elapsed time and ends work before its completion callback', async () => {
     let phaseAtCompletion
     const onDone = vi.fn(() => { phaseAtCompletion = useUI.getState().work.phase })
-    useUI.getState().startWork(45, 'Hold', onDone)
-    vi.advanceTimersByTime(12_000)
-    useUI.getState().finishWorkEarly()
+    await useUI.getState().startWork(45, 'Hold', onDone, { entryIdx: 0, setIdx: 0 })
+    await vi.advanceTimersByTimeAsync(12_000)
+    useUI.getState().finishWorkEarly(); await flush()
     expect(onDone).toHaveBeenCalledWith(12)
     expect(phaseAtCompletion).toBe('done')
     expect(useUI.getState().work.phase).toBe('done')
-    vi.advanceTimersByTime(60_000)
+    await vi.advanceTimersByTimeAsync(60_000)
     expect(onDone).toHaveBeenCalledTimes(1)
+    // Simulate the process ending after the duration commit but before a row was logged.
+    disposeTimers(); disposeTimers = useUI.getState().connectTimers(); await flush()
+    expect(useUI.getState().work.phase).toBe('confirmation')
+    const recovered = useUI.getState().work
+    const release = useUI.getState().bindWorkCompletion(recovered.timerId, seconds => useStore.getState().update(state => {
+      state.active.entries[0].sets[0].sec = seconds; state.active.entries[0].sets[0].done = true
+    }))
+    const unsubscribe = useUI.subscribe(state => { if (state.work?.phase === 'done') release() })
+    useUI.getState().confirmRecoveredWork(12); await flush(); unsubscribe()
+    expect(useStore.getState().S.active.entries[0].sets[0]).toMatchObject({ done: true, sec: 12 })
+    expect(useStore.getState().S.active.durationMs).toBe(12000)
   })
-  it('starts only the requested pending set without completing or persisting it', () => {
+  it('starts only the requested pending set without completing or persisting it', async () => {
     const before = clone(useStore.getState().S)
 
     expect(useUI.getState().startManualSet?.(sessionId, 1, 0)).toBe(true)
@@ -58,8 +73,8 @@ describe('manual set execution state', () => {
     expect(useUI.getState().manualSet).toMatchObject({ sessionId, entryIdx: 1, setIdx: 0, exerciseId: 'row' })
     expect(useUI.getState().manualSet.startedAt).toEqual(expect.any(Number))
     expect(useStore.getState().S).toEqual(before)
-    expect(localStorage.length).toBe(0)
-    vi.advanceTimersByTime(120_000)
+    expect(localStorage.getItem('gym_state_v1')).toBeNull()
+    await vi.advanceTimersByTimeAsync(120_000)
     expect(useUI.getState().manualSet?.exerciseId).toBe('row')
     expect(useStore.getState().S.active.entries[1].sets[0].done).toBe(false)
   })
@@ -80,54 +95,54 @@ describe('manual set execution state', () => {
     expect(useUI.getState().manualSet).toBeNull()
   })
 
-  it('rejects a workout that has not started', () => {
+  it('rejects a workout that has not started', async () => {
     useStore.getState().S.active.start = null
 
     expect(useUI.getState().startManualSet?.('manual-test:null', 0, 0)).toBe(false)
     expect(useUI.getState().manualSet).toBeNull()
   })
 
-  it('rejects a missing workout', () => {
+  it('rejects a missing workout', async () => {
     useStore.setState({ S: { ...useStore.getState().S, active: null } })
 
     expect(useUI.getState().startManualSet?.(sessionId, 0, 0)).toBe(false)
     expect(useUI.getState().manualSet).toBeNull()
   })
 
-  it('rejects a completed row', () => {
+  it('rejects a completed row', async () => {
     useStore.getState().S.active.entries[0].sets[0].done = true
 
     expect(useUI.getState().startManualSet?.(sessionId, 0, 0)).toBe(false)
     expect(useUI.getState().manualSet).toBeNull()
   })
 
-  it('rejects another set while a manual set is executing', () => {
+  it('rejects another set while a manual set is executing', async () => {
     useUI.setState({ manualSet: runningSet })
 
     expect(useUI.getState().startManualSet?.(sessionId, 0, 1)).toBe(false)
     expect(useUI.getState().manualSet).toMatchObject(runningSet)
   })
 
-  it('rejects manual execution during rest', () => {
-    useUI.getState().startRest(90)
+  it('rejects manual execution during rest', async () => {
+    await useUI.getState().startRest(90)
 
     expect(useUI.getState().startManualSet?.(sessionId, 0, 0)).toBe(false)
     expect(useUI.getState().timer.left).toBe(90)
     expect(useUI.getState().manualSet).toBeNull()
   })
 
-  it.each(['work', 'rest'])('rejects manual execution during timed %s', phase => {
-    useUI.getState().startWork(30, 'Hold')
-    if (phase === 'rest') useUI.getState().startRest(90)
+  it.each(['work', 'rest'])('rejects manual execution during timed %s', async phase => {
+    await useUI.getState().startWork(30, 'Hold')
+    if (phase === 'rest') await useUI.getState().startRest(90)
 
     expect(useUI.getState().startManualSet?.(sessionId, 0, 0)).toBe(false)
     expect(useUI.getState().work.phase).toBe(phase)
     expect(useUI.getState().manualSet).toBeNull()
   })
 
-  it('dismisses a finished timed overlay when starting manual execution', () => {
-    useUI.getState().startWork(1, 'Hold')
-    vi.advanceTimersByTime(1000)
+  it('dismisses a finished timed overlay when starting manual execution', async () => {
+    await useUI.getState().startWork(1, 'Hold')
+    await vi.advanceTimersByTimeAsync(1000)
     expect(useUI.getState().work.phase).toBe('done')
 
     expect(useUI.getState().startManualSet?.(sessionId, 0, 0)).toBe(true)
@@ -136,23 +151,23 @@ describe('manual set execution state', () => {
     expect(useUI.getState().manualSet).toMatchObject(runningSet)
   })
 
-  it('replaces execution state belonging to an earlier session', () => {
+  it('replaces execution state belonging to an earlier session', async () => {
     useUI.setState({ manualSet: { ...runningSet, sessionId: 'manual-test:999' } })
 
     expect(useUI.getState().startManualSet?.(sessionId, 0, 1)).toBe(true)
     expect(useUI.getState().manualSet).toMatchObject({ ...runningSet, setIdx: 1 })
   })
 
-  it('replaces execution state whose exercise was removed', () => {
+  it('replaces execution state whose exercise was removed', async () => {
     useUI.setState({ manualSet: { ...runningSet, exerciseId: 'removed-exercise' } })
 
     expect(useUI.getState().startManualSet?.(sessionId, 1, 0)).toBe(true)
     expect(useUI.getState().manualSet?.exerciseId).toBe('row')
   })
 
-  it('stopping manual execution leaves the training log and rest untouched', () => {
+  it('stopping manual execution leaves the training log and rest untouched', async () => {
     useUI.setState({ manualSet: runningSet })
-    useUI.getState().startRest(90)
+    await useUI.getState().startRest(90)
     useUI.setState({ manualSet: runningSet })
     const before = clone(useStore.getState().S)
 
@@ -163,103 +178,101 @@ describe('manual set execution state', () => {
     expect(useStore.getState().S).toEqual(before)
   })
 
-  it('adds only the time spent executing a manual set to the workout duration', () => {
+  it('adds only the time spent executing a manual set to the workout duration', async () => {
     useStore.getState().S.active.durationMs = 0
     useUI.setState({ manualSet: { ...runningSet, startedAt: Date.now() } })
 
-    vi.advanceTimersByTime(12_000)
+    await vi.advanceTimersByTimeAsync(12_000)
     useUI.getState().stopManualSet(true)
 
     expect(useStore.getState().S.active.durationMs).toBe(12_000)
   })
 
-  it('adds a completed rest period but never the idle time after it ends', () => {
+  it('adds a completed rest period but never the idle time after it ends', async () => {
     useStore.getState().S.active.durationMs = 0
 
-    useUI.getState().startRest(30)
-    vi.advanceTimersByTime(30_000)
-    vi.advanceTimersByTime(120_000)
+    await useUI.getState().startRest(30)
+    await vi.advanceTimersByTimeAsync(30_000)
+    await vi.advanceTimersByTimeAsync(120_000)
 
     expect(useStore.getState().S.active.durationMs).toBe(30_000)
   })
 
-  it('adds the actual portion of a timed set when it is stopped early', () => {
+  it('adds the actual portion of a timed set when it is stopped early', async () => {
     useStore.getState().S.active.durationMs = 0
 
-    useUI.getState().startWork(45, 'Hold')
-    vi.advanceTimersByTime(12_000)
-    useUI.getState().finishWorkEarly()
+    await useUI.getState().startWork(45, 'Hold')
+    await vi.advanceTimersByTimeAsync(12_000)
+    useUI.getState().finishWorkEarly(); await flush()
 
     expect(useStore.getState().S.active.durationMs).toBe(12_000)
   })
 
-  it('caps the timed-flow rest at its configured duration after the countdown ends', () => {
+  it('caps the timed-flow rest at its configured duration after the countdown ends', async () => {
     useStore.getState().S.active.durationMs = 0
 
-    useUI.getState().startWork(10, 'Hold')
-    vi.advanceTimersByTime(10_000)
-    useUI.getState().startRest(30)
-    vi.advanceTimersByTime(30_000)
-    vi.advanceTimersByTime(120_000)
+    await useUI.getState().startWork(10, 'Hold')
+    await vi.advanceTimersByTimeAsync(10_000)
+    await useUI.getState().startRest(30)
+    await vi.advanceTimersByTimeAsync(30_000)
+    await vi.advanceTimersByTimeAsync(120_000)
 
     expect(useStore.getState().S.active.durationMs).toBe(40_000)
   })
 
-  it('starting rest clears manual execution and finishing rest waits for another Play', () => {
+  it('starting rest clears manual execution and finishing rest waits for another Play', async () => {
     useUI.setState({ manualSet: runningSet })
 
-    useUI.getState().startRest(2)
+    await useUI.getState().startRest(2)
 
     expect(useUI.getState().manualSet).toBeNull()
-    vi.advanceTimersByTime(2000)
+    await vi.advanceTimersByTimeAsync(2000)
     expect(useUI.getState().timer).toBeNull()
     expect(useUI.getState().manualSet).toBeNull()
     expect(useStore.getState().S.active.entries[0].sets.map(set => set.done)).toEqual([false, false])
     expect(useUI.getState().startManualSet?.(sessionId, 0, 1)).toBe(true)
   })
 
-  it('clears manual execution even when rest has no duration', () => {
+  it('clears manual execution even when rest has no duration', async () => {
     useUI.setState({ manualSet: runningSet })
 
-    useUI.getState().startRest(0)
+    await useUI.getState().startRest(0)
 
     expect(useUI.getState().manualSet).toBeNull()
     expect(useUI.getState().timer).toBeNull()
   })
 
-  it('starting a timed set clears stale manual execution', () => {
+  it('starting a timed set clears stale manual execution', async () => {
     useUI.setState({ manualSet: { ...runningSet, sessionId: 'previous-workout:500' } })
 
-    useUI.getState().startWork(30, 'Hold')
+    await useUI.getState().startWork(30, 'Hold')
 
     expect(useUI.getState().manualSet).toBeNull()
     expect(useUI.getState().work.phase).toBe('work')
     expect(useUI.getState().work.left).toBe(30)
   })
 
-  it.each(['expires', 'is skipped'])('returns to ready when timed rest %s after a completed hold', restAction => {
+  it.each(['expires', 'is skipped'])('returns to ready when timed rest %s after a completed hold', async restAction => {
     let restCompleted = 0
-    useUI.getState().startWork(2, 'Hold', elapsed => {
-      const row = useStore.getState().S.active.entries[0].sets[0]
-      row.sec = elapsed
-      row.done = true
-      useUI.getState().startRest(3, () => { restCompleted++ })
+    await useUI.getState().startWork(2, 'Hold', async elapsed => {
+      useStore.getState().update(state => { const row = state.active.entries[0].sets[0]; row.sec = elapsed; row.done = true })
+      await useUI.getState().startRest(3, () => { restCompleted++ })
     }, { entryIdx: 0, setIdx: 0, onNext: () => useUI.getState().startWork(30, 'Next hold') })
-    vi.advanceTimersByTime(2000)
+    await vi.advanceTimersByTimeAsync(2000)
     expect(useUI.getState().work.phase).toBe('rest')
     expect(useUI.getState().work.restLeft).toBe(3)
     expect(useStore.getState().S.active.entries[0].sets[0]).toMatchObject({ sec: 2, done: true })
 
-    expect(() => {
-      if (restAction === 'expires') vi.advanceTimersByTime(3000)
-      else useUI.getState().skipWorkRest()
-    }).not.toThrow()
+    await expect((async () => {
+      if (restAction === 'expires') await vi.advanceTimersByTimeAsync(3000)
+      else { useUI.getState().skipWorkRest(); await flush() }
+    })()).resolves.toBeUndefined()
 
     expect(useUI.getState().work).toBeNull()
     expect(useUI.getState().timer).toBeNull()
     expect(useUI.getState().manualSet).toBeNull()
     expect(restCompleted).toBe(1)
-    vi.advanceTimersByTime(60_000)
+    await vi.advanceTimersByTimeAsync(60_000)
     expect(useUI.getState().work).toBeNull()
     expect(useUI.getState().manualSet).toBeNull()
     expect(restCompleted).toBe(1)

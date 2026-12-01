@@ -3,7 +3,7 @@ export const planFingerprint = state => JSON.stringify({ mode: state.planMode, w
 export const bodyFingerprint = state => JSON.stringify({ weights: state.bodyweight, measurements: state.bodyMeasurements })
 
 export const preferenceValues = state => {
-  const { routines, week, dayPlan, planMode, bodyweight, bodyMeasurements, workouts, active, exWeights,
+  const { deviceTimer, routines, week, dayPlan, planMode, bodyweight, bodyMeasurements, workouts, active, exWeights,
     trainingCycles, dayPlanScopes, bodyServerRevision, planServerRevision, activeLibraryId, activeLibraryTitle, assignedProgram, pendingProfessionalEvents, professionalProgramDrafts, onboardingDraft, trainingCheckinRecords, pendingCheckinOperations, checkinMigrationConflicts, checkinConflicts, checkinSyncError, _syncBases, _syncConflicts, _ts, _pendingSync, _pendingWorkoutDeletes, ...values } = state
   return values
 }

@@ -1636,8 +1636,10 @@ export function finishWorkout() {
   if (done < total) { confirmSheet({ title: t('Finish early?'), message: t(total - done === 1 ? '{0} set still unchecked. Finish the workout now?' : '{0} sets still unchecked. Finish the workout now?', total - done), confirmText: t('Finish workout'), onConfirm: workoutFinishNoteSheet }); return }
   workoutFinishNoteSheet()
 }
-function doFinishWorkout(note) {
-  stopWorkoutExecution()
+async function doFinishWorkout(note) {
+  const session = S().active
+  await useUI.getState().settleTimer()
+  if (S().active?.id !== session?.id || S().active?.start !== session?.start) return
   const st = S()
   const A = st.active
   if (!A) return

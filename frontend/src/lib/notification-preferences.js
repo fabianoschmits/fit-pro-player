@@ -3,7 +3,7 @@ import { effectiveRoutineId } from './history.js'
 import { bodyMeasurementWeekKey, normalizeBodyMeasurementCheckins } from './body-measurements.js'
 
 export const DEFAULT_NOTIFICATION_PREFERENCES = Object.freeze({
-  rest: true, timedSet: true, workoutReminder: false, professional: true,
+  rest: true, timedSet: true, lockTimer: false, timerDetails: false, workoutReminder: false, professional: true,
   weightReminder: false, measurementReminder: false, trainingTime: '18:00',
   leadMinutes: 120, checkinDay: 0, checkinTime: '09:00',
   quietHours: Object.freeze({ enabled: false, start: '22:00', end: '07:00' }),
@@ -12,7 +12,7 @@ export const DEFAULT_NOTIFICATION_PREFERENCES = Object.freeze({
 const object = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {}
 const validTime = value => typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value)
 const leads = new Set([0, 15, 30, 60, 120, 180, 360])
-const booleanKeys = ['rest', 'timedSet', 'workoutReminder', 'professional', 'weightReminder', 'measurementReminder']
+const booleanKeys = ['rest', 'timedSet', 'lockTimer', 'timerDetails', 'workoutReminder', 'professional', 'weightReminder', 'measurementReminder']
 
 export function normalizeNotificationPreferences(raw, legacyReminder) {
   const source = object(raw)

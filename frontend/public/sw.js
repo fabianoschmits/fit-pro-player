@@ -222,8 +222,8 @@ self.addEventListener('notificationclick', event => {
     try {
       const data = event.notification.data
       const state = await readNotificationState()
-      if (!currentNotification(data, state.context)) return
-      const href = safeNotificationHref(data.href)
+      if (data?.type !== 'fpp-timer' && !currentNotification(data, state.context)) return
+      const href = data?.type === 'fpp-timer' ? '/#/workout' : safeNotificationHref(data.href)
       const target = new URL(href, location.origin).href
       const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
       const appClients = clients.filter(client => {

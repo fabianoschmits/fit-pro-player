@@ -15,7 +15,7 @@ import { createNativeTimerNotifications } from '../lib/native-timer-notification
 import { DEF, useStore } from './useStore.js'
 import { useUI } from './useUI.js'
 
-let native, pending, delivered
+let native, pending, delivered, disposeTimers
 const flush = async () => { for (let i = 0; i < 24; i++) await Promise.resolve() }
 const completionBeeps = () => runtime.beep.mock.calls.filter(([, frequency]) => frequency === 880 || frequency === 1320)
 const dispatchNativeAlarms = () => {
@@ -26,6 +26,7 @@ const dispatchNativeAlarms = () => {
 
 beforeEach(async () => {
   vi.useFakeTimers(); vi.setSystemTime(new Date('2026-10-04T12:00:00Z'))
+  localStorage.clear()
   pending = new Map(); delivered = []
   native = {
     checkPermissions: async () => ({ display: 'granted' }),
@@ -36,12 +37,14 @@ beforeEach(async () => {
   }
   runtime.controller = createNativeTimerNotifications({ localNotifications: native, platform: 'android', now: Date.now })
   useUI.getState().stopWork(); useUI.getState().stopRest(false); await flush()
-  useStore.setState({ S: { ...JSON.parse(JSON.stringify(DEF)), sound: true } })
+  useStore.setState({ S: { ...JSON.parse(JSON.stringify(DEF)), sound: true, active: { id: 'timer-fixture', start: Date.now(), cur: 0, entries: [] } } })
   Object.defineProperty(document, 'hidden', { configurable: true, value: false })
   Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' })
+  disposeTimers = useUI.getState().connectTimers(); await flush()
   runtime.beep.mockClear(); runtime.vibrate.mockClear()
 })
 afterEach(async () => {
+  disposeTimers?.()
   useUI.getState().stopWork(); useUI.getState().stopRest(false); await flush()
   vi.clearAllTimers(); vi.useRealTimers()
 })
@@ -49,7 +52,7 @@ afterEach(async () => {
 describe('native workout timer integration', () => {
   it('schedules the initial rest deadline, replaces an adjustment and cancels a skip', async () => {
     const done = vi.fn(), start = Date.now()
-    useUI.getState().startRest(30, done); await flush()
+    await useUI.getState().startRest(30, done); await flush()
     expect(pending.get(2001)?.schedule.at.getTime()).toBe(start + 30000)
     useUI.getState().addRest(15); await flush()
     expect(pending.size).toBe(1)
@@ -64,7 +67,7 @@ describe('native workout timer integration', () => {
 
   it('leaves the natural foreground rest alert for the OS without duplicate completion audio', async () => {
     const done = vi.fn()
-    useUI.getState().startRest(1, done); await flush()
+    await useUI.getState().startRest(1, done); await flush()
     await vi.advanceTimersByTimeAsync(1000)
     expect(useUI.getState().timer).toBeNull()
     expect(done).toHaveBeenCalledOnce()
@@ -77,7 +80,7 @@ describe('native workout timer integration', () => {
 
   it('leaves a natural timed-set alert while the foreground overlay enters done', async () => {
     const done = vi.fn()
-    useUI.getState().startWork(1, 'Plank', done); await flush()
+    await useUI.getState().startWork(1, 'Plank', done); await flush()
     await vi.advanceTimersByTimeAsync(1000)
     expect(useUI.getState().work.phase).toBe('done')
     expect(done).toHaveBeenCalledWith(1)
@@ -89,11 +92,11 @@ describe('native workout timer integration', () => {
   })
 
   it('preserves native rest completion inside the timed-set overlay', async () => {
-    useUI.getState().startWork(1, 'Plank'); await flush()
+    await useUI.getState().startWork(1, 'Plank'); await flush()
     await vi.advanceTimersByTimeAsync(1000)
     dispatchNativeAlarms(); delivered.length = 0
     const done = vi.fn()
-    useUI.getState().startRest(1, done); await flush()
+    await useUI.getState().startRest(1, done); await flush()
     await vi.advanceTimersByTimeAsync(1000)
     expect(useUI.getState().work).toBeNull()
     expect(done).toHaveBeenCalledOnce()
@@ -105,10 +108,10 @@ describe('native workout timer integration', () => {
 
   it.each(['rest', 'timed_set', 'work_rest'])('does not complete %s 499ms before its deadline on visibility change', async kind => {
     const done = vi.fn()
-    if (kind === 'rest') useUI.getState().startRest(2, done)
+    if (kind === 'rest') await useUI.getState().startRest(2, done)
     else {
-      useUI.getState().startWork(2, 'Plank', kind === 'timed_set' ? done : undefined)
-      if (kind === 'work_rest') useUI.getState().startRest(2, done)
+      await useUI.getState().startWork(2, 'Plank', kind === 'timed_set' ? done : undefined)
+      if (kind === 'work_rest') await useUI.getState().startRest(2, done)
     }
     await flush()
     await vi.advanceTimersByTimeAsync(1501)
@@ -123,7 +126,7 @@ describe('native workout timer integration', () => {
 
   it('falls back to local completion audio when native scheduling fails', async () => {
     native.schedule = async () => { throw new Error('bridge failed') }
-    useUI.getState().startWork(1, 'Plank'); await flush()
+    await useUI.getState().startWork(1, 'Plank'); await flush()
     await vi.advanceTimersByTimeAsync(1000)
     expect(pending.size).toBe(0)
     expect(completionBeeps().map(([, frequency]) => frequency)).toEqual([880, 880, 1320])
@@ -132,21 +135,21 @@ describe('native workout timer integration', () => {
   })
 
   it('cancels timed-set alerts on early finish and overlay rest on skip', async () => {
-    useUI.getState().startWork(30, 'Plank'); await flush()
+    await useUI.getState().startWork(30, 'Plank'); await flush()
     useUI.getState().finishWorkEarly(); await flush()
     expect(pending.has(2002)).toBe(false)
-    useUI.getState().startRest(30); await flush()
+    await useUI.getState().startRest(30); await flush()
     expect(pending.has(2001)).toBe(true)
     useUI.getState().skipWorkRest(); await flush()
     expect(pending.size).toBe(0)
   })
 
   it('cleans up delayed natural alerts on explicit end or account cleanup', async () => {
-    useUI.getState().startRest(1); await flush()
+    await useUI.getState().startRest(1); await flush()
     await vi.advanceTimersByTimeAsync(1000)
     useUI.getState().stopRest(false); useUI.getState().stopWork(); await flush()
     expect(pending.size).toBe(0)
-    useUI.getState().startWork(1, 'Plank'); await flush()
+    await useUI.getState().startWork(1, 'Plank'); await flush()
     await vi.advanceTimersByTimeAsync(1000)
     useUI.getState().stopWork(); await flush()
     expect(pending.size).toBe(0)

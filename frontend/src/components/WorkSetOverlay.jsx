@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { Button } from './ui.jsx'
@@ -8,9 +9,16 @@ const clock = sec => Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '
 
 export default function WorkSetOverlay({ entryIdx }) {
   const work = useUI(s => s.work)
+  const [confirmedSeconds, setConfirmedSeconds] = useState('')
   const { stopWork, skipWorkRest } = useUI()
 
   if (!work || work.entryIdx !== entryIdx) return null
+
+  if (work.phase === 'confirmation') return <div className="work-set-overlay"><div className="work-set-overlay__card">
+    <p>{t('Confirm timed set')}</p><p>{t('Enter the seconds actually completed before continuing.')}</p>
+    <input type="number" min="1" max={work.total} value={confirmedSeconds} aria-label={t('Seconds completed')} onChange={event => setConfirmedSeconds(event.target.value)} />
+    <div className="work-set-overlay__actions"><Button disabled={!(Number(confirmedSeconds) > 0 && Number(confirmedSeconds) <= work.total)} onClick={() => useUI.getState().confirmRecoveredWork(confirmedSeconds)}>{t('Confirm')}</Button><Button variant="ghost" onClick={() => stopWork(work)}>{t('Cancel')}</Button></div>
+  </div></div>
 
   const phase = work.phase // 'work' | 'rest' | 'done'
   const isRest = phase === 'rest'
@@ -23,7 +31,7 @@ export default function WorkSetOverlay({ entryIdx }) {
     const hasNext = !work.isLastSet
     return (
       <div className="work-set-overlay is-done">
-        <button type="button" className="work-set-overlay__backdrop" aria-label={t('Close')} onClick={stopWork} />
+        <button type="button" className="work-set-overlay__backdrop" aria-label={t('Close')} onClick={() => stopWork(work)} />
         <div className="work-set-overlay__card is-done">
           <div className="work-set-overlay__done-icon">
             <FppStatusAnimation state="success" />
@@ -37,7 +45,7 @@ export default function WorkSetOverlay({ entryIdx }) {
               : t('All sets completed. Great work!')}
           </div>
           <div className="work-set-overlay__actions">
-            <Button variant="ghost" onClick={stopWork}>{t('Close')}</Button>
+            <Button variant="ghost" onClick={() => stopWork(work)}>{t('Close')}</Button>
           </div>
         </div>
       </div>
@@ -46,7 +54,7 @@ export default function WorkSetOverlay({ entryIdx }) {
 
   return (
     <div className={'work-set-overlay' + (isRest ? ' is-rest' : '')}>
-      {isRest && <button type="button" className="work-set-overlay__backdrop" aria-label={t('Skip rest')} onClick={skipWorkRest} />}
+      {isRest && <button type="button" className="work-set-overlay__backdrop" aria-label={t('Skip rest')} onClick={() => skipWorkRest(work)} />}
       <div className={'work-set-overlay__card' + (isRest ? ' is-rest' : '')}>
         {isRest ? (
           <>
@@ -73,11 +81,11 @@ export default function WorkSetOverlay({ entryIdx }) {
         <div className="work-set-overlay__actions">
           {isRest ? (
             <>
-              <Button variant="ghost" intent="quick" onClick={skipWorkRest}>{t('Skip rest')}</Button>
+              <Button variant="ghost" intent="quick" onClick={() => skipWorkRest(work)}>{t('Skip rest')}</Button>
             </>
           ) : (
             <>
-              <Button variant="ghost" onClick={stopWork}>{t('Cancel')}</Button>
+              <Button variant="ghost" onClick={() => stopWork(work)}>{t('Cancel')}</Button>
             </>
           )}
         </div>

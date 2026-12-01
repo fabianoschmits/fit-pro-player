@@ -19,7 +19,7 @@ export function createNativeTimerNotifications({ localNotifications, now = Date.
 
   async function displayPermission(interactive, current) {
     let permission = await localNotifications.checkPermissions()
-    if (permission.display !== 'granted' && interactive && current()) {
+    if (['prompt', 'prompt-with-rationale'].includes(permission.display) && interactive && current()) {
       if (!permissionRequest) {
         permissionRequest = Promise.resolve().then(() => localNotifications.requestPermissions())
         permissionRequest.finally(() => { permissionRequest = null }).catch(() => {})
@@ -51,7 +51,7 @@ export function createNativeTimerNotifications({ localNotifications, now = Date.
     return channels.get(id)
   }
 
-  async function schedule(kind, endsAt, { interactive = true, enabled = true, sound = true } = {}) {
+  async function schedule(kind, endsAt, { interactive = true, enabled = true, sound = true, timerId = null, sessionId = null } = {}) {
     if (!supported || !validKind(kind)) return false
     const revision = revise(kind), current = () => revisions.get(kind) === revision
     // Cancel independently of the permission dialog, so a later stop never waits for it.
@@ -71,7 +71,7 @@ export function createNativeTimerNotifications({ localNotifications, now = Date.
           schedule: { at: new Date(endsAt), allowWhileIdle: true },
           smallIcon: 'ic_stat_notification', iconColor: '#0F8B8D',
           ...(channelId ? { channelId } : {}),
-          extra: { kind },
+          extra: { kind, ...(timerId ? { timerId, sessionId } : {}) },
         }] })
         if (!current()) { await remove(kind); return false }
         ownership.set(kind, revision)
