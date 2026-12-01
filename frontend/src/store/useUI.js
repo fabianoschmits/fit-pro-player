@@ -226,7 +226,13 @@ export const useUI = create((set, get) => ({
   startRest(sec, onDone) {
     get().stopManualSet()
     const work = get().work
-    if (!(sec > 0)) { void controller.cancel().then(() => { if (onDone) onDone() }); return }
+    if (!(sec > 0)) {
+      const owner = timerContext()
+      return controller.cancel().then(() => {
+        const current = timerContext()
+        if (onDone && current.scopeKey === owner.scopeKey && current.active?.id === owner.active?.id && current.active?.start === owner.active?.start) onDone()
+      })
+    }
     const next = nextTimerSet(useStore.getState().S.active)
     const descriptor = { ...(work ? { entryIdx: work.entryIdx, setIdx: work.setIdx, isLastSet: work.isLastSet, label: work.label } : {}),
       ...(next ? { nextEntryIdx: next.entryIdx, nextSetIdx: next.setIndex, nextExerciseId: next.entry.id } : {}) }
@@ -277,8 +283,9 @@ export const useUI = create((set, get) => ({
     const scope = timerContext().scopeKey
     if (connectedScope && connectedScope !== scope) get().clearTimerSurfaces(true)
     connectedScope = scope
+    let nativeLink = null, nativeNotificationTap = null, disposed = false
     observedSession = `${useStore.getState().S.active?.id}:${useStore.getState().S.active?.start}`
-    void controller.recover().then(timer => { presentTimer(timer); if (timer?.phase === 'running') { scheduleLocalTimer(timer.kind === 'timed_set' ? 'timed_set' : 'rest', timer.endsAt, false); void syncTimerSurface(timer, useStore.getState().S) } else { void cancelNativeTimer('rest'); void cancelNativeTimer('timed_set'); void endTimerSurface() } })
+    void controller.recover().then(timer => { if (disposed || timerContext().scopeKey !== scope) return; presentTimer(timer); if (timer?.phase === 'running' && validTimerContext(timer, timerContext())) { scheduleLocalTimer(timer.kind === 'timed_set' ? 'timed_set' : 'rest', timer.endsAt, false); void syncTimerSurface(timer, useStore.getState().S) } else { void cancelNativeTimer('rest'); void cancelNativeTimer('timed_set'); void endTimerSurface() } })
     clearInterval(heartbeat); heartbeat = setInterval(tickTimer, 1000)
     const changed = () => tickTimer()
     const storage = event => {
@@ -290,7 +297,6 @@ export const useUI = create((set, get) => ({
     }
     document.addEventListener('visibilitychange', changed)
     window.addEventListener('storage', storage)
-    let nativeLink = null, nativeNotificationTap = null, disposed = false
     if (MOBILE) void import('@capacitor/app').then(async ({ App }) => {
       const open = event => { if (event.url === 'fitproplayer://workout') nav(useStore.getState().S.active ? '/workout' : '/home') }
       const listener = await App.addListener('appUrlOpen', open)

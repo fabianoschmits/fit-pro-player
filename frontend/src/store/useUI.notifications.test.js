@@ -27,5 +27,9 @@ describe('local exercise timer alerts',()=>{
   it('adjustments and skipping never leave a local timer firing later',async()=>{
     await useUI.getState().startRest(2);useUI.getState().addRest(15);await vi.advanceTimersByTimeAsync(2000);expect(showNotification).not.toHaveBeenCalled()
     useUI.getState().stopRest();await vi.advanceTimersByTimeAsync(20000);expect(showNotification).not.toHaveBeenCalled()
+    const done = vi.fn()
+    const queued = useUI.getState().startRest(0, done)
+    useStore.setState({S:{...useStore.getState().S,active:{id:'replacement-session',start:Date.now(),entries:[]}}})
+    await queued;await flush();expect(done).not.toHaveBeenCalled()
   })
 })

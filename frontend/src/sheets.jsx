@@ -1638,7 +1638,9 @@ export function finishWorkout() {
 }
 async function doFinishWorkout(note) {
   const session = S().active
+  const scope = useStore.getState().getScopeToken?.()
   await useUI.getState().settleTimer()
+  if (scope && !useStore.getState().isScopeCurrent?.(scope)) return
   if (S().active?.id !== session?.id || S().active?.start !== session?.start) return
   const st = S()
   const A = st.active

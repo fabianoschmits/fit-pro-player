@@ -4,7 +4,7 @@
 
 Reutiliza `useUI`, a sessão confirmada, a persistência privada por conta de `useStore`/Capacitor e os alarmes locais 2001/2002. Um registro local `deviceTimer` contém deadline, identidade do dispositivo/conta/sessão, revisão e referências de exercício/série. Não entra nos DTOs de treino nem nas preferências enviadas ao servidor. Nenhuma migration ou dependência foi adicionada.
 
-Somente transições e ajustes são persistidos; ticks usam memória. A duração e a transição são gravadas juntas antes dos efeitos. Web Locks serializa operações entre abas, e revisões rejeitam ações antigas. A conclusão aguarda a contabilização do descanso. Troca de conta, descarte e substituição da sessão invalidam as superfícies anteriores.
+Somente transições e ajustes são persistidos; ticks usam memória. A duração e a transição são gravadas juntas antes dos efeitos. Web Locks serializa operações entre abas, e revisões rejeitam ações antigas. A conclusão aguarda a contabilização do descanso. Troca de conta, descarte e substituição da sessão invalidam as superfícies anteriores. Callbacks de recuperação, conclusão e descanso zero também conferem o escopo após operações assíncronas; o teste de descanso zero cobre substituição da sessão antes da execução do callback.
 
 Descanso válido recupera o mesmo deadline. Descanso expirado credita somente o intervalo elegível, sem reproduzir avisos perdidos. Referências da próxima série permitem retornar à posição confirmada, sem iniciar uma série. Exercício cronometrado recuperado exige segundos efetivamente realizados e confirmação; um crédito já persistido não é duplicado se o processo terminar antes de registrar a série. Callbacks não são serializados.
 
@@ -39,7 +39,7 @@ Mudanças significativas do relógio durante o processo são tratadas conservado
 
 ## Git e prévia
 
-Branch: `feat/fpp-live-timer`, baseada em `e719c9bccc4780d6910ad49cf76ac698a157020a`. Implementação: `73f0db72201a4b246ca0480289402392e3fb6d89`.
+Branch: `feat/fpp-live-timer`, baseada em `e719c9bccc4780d6910ad49cf76ac698a157020a`. Commit inicial de implementação: `73f0db72201a4b246ca0480289402392e3fb6d89`. A versão final inclui a guarda assíncrona de escopo no HEAD da branch; o hash final é informado na entrega.
 
 Prévia do código: https://fit-pro-player-4jrjrj4l4-fabianoschmits-9996s-projects.vercel.app — **READY**, deployment `dpl_EfMtCAn5bjvxB1CqoVNU5MvQnke5`, confirmado pela API Vercel para a branch e o commit acima. O alias da branch acompanha também o commit posterior deste relatório: https://fit-pro-player-git-feat-fp-08b5d3-fabianoschmits-9996s-projects.vercel.app.
 
