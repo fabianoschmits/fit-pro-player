@@ -39,4 +39,4 @@ Revisões profissionais são explicitamente parciais: até 100 execuções autor
 
 Migration preparada e validada somente no banco descartável; **não aplicada em produção**. A prévia autenticada depende dessa migration em ambiente de teste autorizado. A implantação futura deve aplicar a migration aditiva aprovada antes do frontend. As versões anteriores permanecem compatíveis.
 
-Commit e deployment da branch serão registrados após o push. Sem integração à main, publicação em produção ou alterações em DNS/configurações externas. As alterações locais preexistentes de `index.css`, `training-dto.js` e `output/` ficaram preservadas no checkout original.
+Implementação enviada no commit `09bb7d18e2c93f373c75e5f065915e1c93ed8391`. Prévia criada: https://fit-pro-player-m95b0v2zb-fabianoschmits-9996s-projects.vercel.app (deployment `dpl_GShJMnAhnec2BoFbGgYXvAJk1bWD`, inicialmente BUILDING; estado final informado na entrega). Sem integração à main, publicação em produção ou alterações em DNS/configurações externas. As alterações locais preexistentes de `index.css`, `training-dto.js` e `output/` ficaram preservadas no checkout original.
