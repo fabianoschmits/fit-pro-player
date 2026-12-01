@@ -384,7 +384,7 @@ export function AuthProvider({ children = undefined, client: injectedClient = un
         const result = await execute('signing_out', () => client.auth.signOut());
         if (result.kind === 'success') {
           if (state.user?.id) useStore.getState().clearLocalScope(state.user.id);
-          useUI.getState().closeAll();
+          useUI.getState().clearSheetsForScope();
           setState(current => ({ ...current, suppressLegacyResume: true, user: null, status: 'anonymous' }));
         }
         return result;

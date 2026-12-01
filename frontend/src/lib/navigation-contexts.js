@@ -51,11 +51,16 @@ export function resolveNavigationContext({
 }) {
   const normPath = pathname.replace(/\/+$/, '') || '/'
 
+  if (normPath === '/' || normPath === '/onboarding' || normPath === '/connect' ||
+      /^\/(invite|console)(\/|$)/.test(normPath) || /^\/community\/messages(\/|$)/.test(normPath)) {
+    return { contextId: normPath.startsWith('/console') ? 'console' : 'none', items: [], activeKey: null, pivotItem: null }
+  }
+
   // 1. Detect direct context from pathname
   let detectedContext = null
   let activeKey = null
 
-  if (normPath === '/home' || normPath === '/' || normPath === '/tests/home-glass') {
+  if (normPath === '/home' || normPath === '/tests/home-glass') {
     detectedContext = 'home'
     activeKey = 'home'
   } else if (normPath === '/community' || normPath.startsWith('/community/')) {
@@ -64,18 +69,18 @@ export function resolveNavigationContext({
   } else if (normPath === '/workout') {
     detectedContext = 'workout'
     activeKey = 'start'
-  } else if (normPath === '/plan' || normPath.startsWith('/plan/r/') || normPath === '/library') {
+  } else if (normPath === '/plan' || normPath === '/plan/periodization' || /^\/plan\/r\/[^/]+$/.test(normPath) || normPath === '/library') {
     detectedContext = 'training'
     if (normPath.startsWith('/plan')) activeKey = 'plan'
     else if (normPath === '/library') activeKey = 'library'
-  } else if (normPath === '/progress' || normPath === '/progress/history' || normPath === '/progress/body' || normPath === '/progress/photos' || normPath === '/progress/training-map' || normPath === '/progress/weekly' || normPath === '/stats' || normPath === '/history' || normPath === '/body-progress' || normPath === '/stats/body-progress') {
+  } else if (['/progress/exercises','/progress/muscles','/progress/activity','/progress/weight'].includes(normPath) || normPath === '/progress' || normPath === '/progress/history' || normPath === '/progress/body' || normPath === '/progress/photos' || normPath === '/progress/training-map' || normPath === '/progress/weekly' || normPath === '/stats' || normPath === '/history' || normPath === '/body-progress' || normPath === '/stats/body-progress') {
     detectedContext = 'progress'
     activeKey = 'progress'
   } else if (normPath === '/account' || normPath === '/more') {
     detectedContext = 'account'
     activeKey = 'account'
   } else if (
-    normPath === '/settings' ||
+    normPath === '/motion-feedback' || normPath === '/settings' ||
     normPath === '/personal-data' ||
     normPath === '/privacy-settings' ||
     normPath === '/privacy' ||
@@ -110,15 +115,18 @@ export function resolveNavigationContext({
     }
   } else if (normPath.startsWith('/professional')) {
     // Detail page: /professional/students/:studentId
-    const studentDetailMatch = normPath.match(/^\/professional\/students\/([^/]+)$/)
+    const studentDetailMatch = normPath.match(/^\/professional\/students\/([^/]+)(?:\/plan(?:\/r\/[^/]+)?|\/periodization)?$/)
     if (studentDetailMatch) {
       detectedContext = 'professionalStudent'
       const searchParams = new URLSearchParams(search || '')
       const section = searchParams.get('section')
-      activeKey = section === 'training' ? 'ps-training' : 'ps-summary'
+      activeKey = section === 'training' || normPath !== `/professional/students/${studentDetailMatch[1]}` ? 'ps-training' : 'ps-summary'
     } else {
       detectedContext = 'professional'
-      if (normPath === '/professional/students') activeKey = 'prof-students'
+      if (normPath === '/professional/insights') activeKey = 'prof-insights'
+      else if (normPath === '/professional/periodization') activeKey = 'prof-periodization'
+      else if (normPath.startsWith('/professional/requests/')) activeKey = 'prof-students'
+      else if (normPath === '/professional/students') activeKey = 'prof-students'
       else if ((normPath.startsWith('/professional/programs') || normPath.startsWith('/professional/templates'))) activeKey = 'prof-programs'
       else if (normPath.startsWith('/professional/invites')) activeKey = 'prof-invites'
       else if (normPath === '/professional/profile' || normPath.startsWith('/professional/profile/') || normPath === '/professional-profile') {
@@ -240,13 +248,13 @@ export function resolveNavigationContext({
       items = [
         { k: 'home', icon: 'house', to: '/home', label: () => t('Home') },
         { k: 'prof-students', icon: 'personCircle', to: '/professional/students', label: () => 'Alunos' },
-        { k: 'prof-programs', icon: 'clipboard', to: '/professional/templates', label: () => 'Modelos' },
-        { k: 'prof-invites', icon: 'bell', to: '/professional/invites', label: () => 'Convites' },
+        { k: 'prof-insights', icon: 'chart', to: '/professional/insights', label: () => t('Follow-up') },
+        { k: 'prof-programs', icon: 'clipboard', to: '/professional/templates', label: () => t('Modelos') },
       ]
       break
 
     case 'professionalStudent': {
-      const psMatch = normPath.match(/^\/professional\/students\/([^/]+)$/)
+      const psMatch = normPath.match(/^\/professional\/students\/([^/]+)(?:\/plan(?:\/r\/[^/]+)?|\/periodization)?$/)
       const studentId = psMatch ? psMatch[1] : ''
       items = [
         { k: 'home', icon: 'house', to: '/home', label: () => t('Home') },
@@ -276,12 +284,23 @@ export function resolveNavigationContext({
       ]
   }
 
+  const professionalPages = {
+    'prof-overview': { k:'prof-overview',icon:'clipboard',to:'/professional',label:()=>t('Área profissional') },
+    'prof-periodization': { k:'prof-periodization',icon:'calendar',to:'/professional/periodization',label:()=>t('Periodização') },
+    'prof-profile': { k:'prof-profile',icon:'personCircle',to:'/professional/profile',label:()=>t('Perfil profissional') },
+    'prof-invites': { k:'prof-invites',icon:'bell',to:'/professional/invites',label:()=>t('Convites') },
+  }
+  if (detectedContext === 'professional' && !items.some(item => item.k === activeKey) && professionalPages[activeKey]) {
+    items[items.length - 1] = professionalPages[activeKey]
+  }
   items = withResumeAction(items, activeKey, hasActiveWorkout)
 
   // Determine pivotItem: represents the current page when the menu is closed
   let pivotItem = items.find(item => item.k === activeKey) || null
   if (!pivotItem) {
-    if (activeKey === 'community') {
+    if (activeKey === 'account') {
+      pivotItem = { k: 'account', icon: 'personCircle', to: '/account', label: () => t('Account') }
+    } else if (activeKey === 'community') {
       pivotItem = { k: 'community', icon: 'heart', to: '/community', label: () => 'Comunidade' }
     } else if (activeKey === 'prof-overview') {
       pivotItem = { k: 'prof-overview', icon: 'clipboard', to: '/professional', label: () => 'Área profissional' }

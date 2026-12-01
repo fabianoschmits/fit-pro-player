@@ -1,0 +1,46 @@
+import { useCallback, useRef, useSyncExternalStore } from 'react'
+import { useStore } from '../store/useStore.js'
+import { acquireUpdateBlocker } from '../lib/reload-safety.js'
+
+// Private form values live only in memory. Detached dirty forms still block updates.
+const drafts = new Map(), listeners = new Set()
+const emit = () => listeners.forEach(listener => listener())
+const warn = event => { if ([...drafts.values()].some(entry => entry.dirty)) { event.preventDefault(); event.returnValue = '' } }
+let watching = false
+const watch = () => {
+  const dirty = [...drafts.values()].some(entry => entry.dirty)
+  if (typeof window === 'undefined' || dirty === watching) return
+  watching = dirty
+  window[dirty ? 'addEventListener' : 'removeEventListener']('beforeunload', warn)
+}
+useStore.subscribe(() => {
+  let changed = false
+  for (const [key, entry] of drafts) if (!useStore.getState().isScopeCurrent(entry.token)) {
+    entry.release?.(); drafts.delete(key); changed = true
+  }
+  if (changed) { watch(); emit() }
+})
+const subscribe = listener => { listeners.add(listener); const off = useStore.subscribe(listener); return () => { listeners.delete(listener); off() } }
+
+export function useFormDraft({ draftKey, initialValue }) {
+  const initial = useRef(initialValue); initial.current = initialValue
+  const snapshot = useCallback(() => {
+    const token = useStore.getState().getScopeToken()
+    const key = `${token.scope.kind}:${token.scope.userId || ''}:${token.generation}:${draftKey}`
+    if (!drafts.has(key)) drafts.set(key, { key, token, draft: initial.current, initial: initial.current, dirty: false, release: null })
+    return drafts.get(key)
+  }, [draftKey])
+  const entry = useSyncExternalStore(subscribe, snapshot, snapshot)
+  const change = useCallback((value, mode = 'edit') => {
+    if (!useStore.getState().isScopeCurrent(entry.token)) return
+    const current = drafts.get(entry.key) || entry
+    const draft = mode === 'discard' ? current.initial : typeof value === 'function' ? value(current.draft) : value
+    const baseline = mode === 'save' ? draft : current.initial
+    const dirty = JSON.stringify(draft) !== JSON.stringify(baseline)
+    const release = dirty ? current.release || acquireUpdateBlocker() : null
+    if (!dirty) current.release?.()
+    drafts.set(entry.key, { ...current, draft, initial: baseline, dirty, release })
+    watch(); emit()
+  }, [entry])
+  return { draft: entry.draft, dirty: entry.dirty, setDraft: value => change(value), clearDraft: () => change(entry.draft, 'save'), discardDraft: () => change(undefined, 'discard') }
+}

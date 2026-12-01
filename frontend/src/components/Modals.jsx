@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useId } from 'react'
 import { useUI } from '../store/useUI.js'
 import { useDialogFocus } from '../lib/dialog-focus.js'
 
-const EXIT_MS = 180
+const EXIT_MS = 140
 
 // Keep removed sheets mounted just long enough to complete their exit. The store
 // remains the source of truth, so history/back accounting is still immediate.
@@ -41,7 +41,7 @@ function useSheetPresence(sheets) {
 
 // One bottom sheet (or centered dialog) with swipe-to-dismiss.
 function Sheet({ sheet, exiting }) {
-  const { closeSheet } = useUI()
+  const { requestCloseSheet } = useUI()
   const ref = useRef(null)
   const layerRef = useRef(null)
   const titleId = useId()
@@ -55,7 +55,7 @@ function Sheet({ sheet, exiting }) {
     const el = ref.current
     // a gesture that begins on a slider (or opted-out control) belongs to that control,
     // not to the sheet's swipe-to-dismiss — so it keeps working while you drag
-    if (e.target.closest && e.target.closest('input[type=range], [data-nodrag]')) {
+    if (!e.target.closest?.('.grab,h3,[data-sheet-drag]') || e.target.closest?.('[data-nodrag],button,input,textarea,select,a')) {
       drag.current = { startY: null, delta: 0, startedAt: 0, kind: null }
       return
     }
@@ -78,14 +78,14 @@ function Sheet({ sheet, exiting }) {
     el.style.transition = 'transform var(--fast) var(--ease)'
     if ((d.delta > 90 || (d.kind === 'touch' && d.delta > 28 && velocity > 0.65)) && !sheet.locked) {
       el.style.setProperty('--sheet-drag', d.delta + 'px')
-      closeSheet(sheet.id)
+      void requestCloseSheet(sheet.id, 'gesture').then(closed => { if (!closed && el.isConnected) el.style.transform = '' })
     } else el.style.transform = ''
     d.startY = null
   }
   // Mouse drag (desktop testing / trackpads): same swipe-to-dismiss behaviour.
   const onMouseDown = e => {
     if (e.button !== 0) return
-    if (e.target.closest && e.target.closest('input[type=range], [data-nodrag]')) {
+    if (!e.target.closest?.('.grab,h3,[data-sheet-drag]') || e.target.closest?.('[data-nodrag],button,input,textarea,select,a')) {
       drag.current = { startY: null, delta: 0, startedAt: 0, kind: null }
       return
     }
@@ -138,18 +138,18 @@ function Sheet({ sheet, exiting }) {
     if (!exiting) ref.current?.focus?.({ preventScroll: true })
   }, [exiting])
 
-  const close = () => closeSheet(sheet.id)
+  const close = () => requestCloseSheet(sheet.id, 'button')
   if (sheet.kind === 'center') {
     return (
       <div ref={layerRef} className={'modal-layer' + (exiting ? ' is-closing' : '')}>
-        <div className="mback" onClick={() => { if (!sheet.locked) close() }} />
+        <div className="mback" onClick={() => { if (!sheet.locked) void requestCloseSheet(sheet.id, 'backdrop') }} />
         <div className="center" ref={ref} role="dialog" aria-modal="true" aria-label={sheet.title || undefined} tabIndex={-1} onKeyDown={onKeyDown}>{sheet.render(close, { id: sheet.id, exiting })}</div>
       </div>
     )
   }
   return (
     <div ref={layerRef} className={'modal-layer' + (exiting ? ' is-closing' : '')}>
-      <div className="mback" onClick={() => { if (!sheet.locked) close() }} />
+      <div className="mback" onClick={() => { if (!sheet.locked) void requestCloseSheet(sheet.id, 'backdrop') }} />
       <div className={'sheet ' + (sheet.className || '')} ref={ref} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}
         onMouseDown={onMouseDown} onMouseMove={onMouseMove} onMouseUp={onMouseUp} onMouseLeave={onMouseUp}
         role="dialog" aria-modal="true" aria-label={sheet.title || undefined} tabIndex={-1} onKeyDown={onKeyDown}>
@@ -163,7 +163,7 @@ function Sheet({ sheet, exiting }) {
 export default function Modals() {
   const sheets = useUI(s => s.sheets)
   const renderedSheets = useSheetPresence(sheets)
-  const closeSheet = useUI(s => s.closeSheet)
+  const requestCloseSheet = useUI(s => s.requestCloseSheet)
   const prevLen = useRef(0)
   const suppressPop = useRef(false)
   const pushedEntries = useRef(0)
@@ -211,16 +211,36 @@ export default function Modals() {
         }
       }
       const top = sheets[sheets.length - 1]
-      if (top && !top.locked) closeSheet(top.id)
+      if (top && !top.locked) {
+        // Restore the consumed entry before a dirty guard can open a confirmation.
+        // A veto retains it; an approved close rewinds it exactly once.
+        if (top.beforeClose) {
+          const entry = sheetEntries.current.at(-1)
+          if (entry) { entry.live = true; history.pushState({ fitProPlayerSheet: true }, ''); pushedEntries.current++ }
+        }
+        void requestCloseSheet(top.id, 'back')
+      }
     }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
-  }, [sheets, closeSheet])
+  }, [sheets, requestCloseSheet])
+
+  useEffect(() => {
+    if (!sheets.length || !window.visualViewport) return undefined
+    const viewport = window.visualViewport
+    const fit = () => {
+      const root = document.documentElement.style
+      root.setProperty('--sheet-viewport-height', `${viewport.height}px`)
+      root.setProperty('--sheet-viewport-bottom', `${Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)}px`)
+    }
+    fit(); viewport.addEventListener('resize', fit); viewport.addEventListener('scroll', fit)
+    return () => { viewport.removeEventListener('resize', fit); viewport.removeEventListener('scroll', fit); document.documentElement.style.removeProperty('--sheet-viewport-height'); document.documentElement.style.removeProperty('--sheet-viewport-bottom') }
+  }, [sheets.length])
 
   // lock the page behind any open sheet (iOS-safe)
   useEffect(() => {
     if (!sheets.length) return
-    const onKey = e => { if (e.key === 'Escape') { const top = useUI.getState().sheets[useUI.getState().sheets.length - 1]; if (top && !top.locked) useUI.getState().closeSheet(top.id) } }
+    const onKey = e => { if (e.key === 'Escape') { const top = useUI.getState().sheets[useUI.getState().sheets.length - 1]; if (top && !top.locked) void useUI.getState().requestCloseSheet(top.id, 'escape') } }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [sheets.length])

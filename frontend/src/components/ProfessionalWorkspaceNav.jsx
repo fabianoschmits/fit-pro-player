@@ -8,6 +8,7 @@ const LINKS = [
   ['Alunos', '/professional/students', 'person2'],
   ['Follow-up', '/professional/insights', 'chart'],
   ['Modelos', '/professional/templates', 'clipboard'],
+  ['Periodização', '/professional/periodization', 'calendar'],
   ['Convites', '/professional/invites', 'envelope'],
   ['Perfil', '/professional/profile', 'personCircle'],
 ]

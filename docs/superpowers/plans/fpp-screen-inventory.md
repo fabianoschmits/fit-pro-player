@@ -201,3 +201,5 @@ Contratos exatos, confirmações, falhas e preservação histórica constam nas 
 
 ## Registro de execução
 - A-01..04 implementadas na branch isolada. Controles e menu desktop: 32 testes direcionados aprovados. S10 mantém os owners existentes; S11 recebeu ActionMenu, ainda depende de B-03 para política de fechamento e migração dos consumidores. Revisão visual das rotas permanece pendente em K; os estados E/P e E/L da tabela não significam aprovação de navegador.
+
+- B-01..04: identidade compacta e shell mobile único; navegação corrigida para ciclos/Insights/filhos de aluno e novos destinos de evolução. Chat/Console sem dock concorrente, com Retomar direto. Sheets/Dialog possuem guard por motivo, gesto restrito ao handle/cabeçalho e viewport de teclado; hook de draft em memória isolado por scope. 39 testes de navegação e 12 de header/overlays/draft aprovados. Revisão visual ainda pendente.

@@ -4,6 +4,7 @@ import { t } from '../lib/i18n.js'
 import AppHeader from './AppHeader.jsx'
 import Icon from './Icon.jsx'
 import ProfessionalWorkspaceNav from './ProfessionalWorkspaceNav.jsx'
+import { useStore } from '../store/useStore.js'
 import useManagementNavVisibility from './useManagementNavVisibility.js'
 
 function StudentWorkspaceNav() {
@@ -30,18 +31,20 @@ function getSceneryClass(pathname) {
 
 export default function ManagementLayout({ title, subtitle = undefined, backTo = undefined, action = undefined, audience = 'professional', children = undefined, className = '', nav = undefined }) {
   const { pathname } = useLocation()
+  const active = useStore(state => !!state.S.active)
   const sceneryClass = getSceneryClass(pathname)
   const navigation = nav === undefined ? (audience === 'student' ? <StudentWorkspaceNav /> : <ProfessionalWorkspaceNav />) : nav
   const home = audience === 'student' ? '/student/professionals' : '/professional'
   return <div className={`management-layout fpp-ui-management ${sceneryClass} ${className}`.trim()}>
     <header className="management-topbar">
       <Link className="management-brand" to={home}><span className="management-brand-mark"><Icon name={audience === 'student' ? 'personCircle' : 'clipboard'} /></span><span>{t(audience === 'student' ? 'Meus profissionais' : 'Área profissional')}<small>Fit Pro Player</small></span></Link>
+      {active && <Link className="management-resume" to="/workout">{t('Resume')}</Link>}
       <Link className="management-return" to="/home" aria-label={t('Back to app')}><Icon name="chevronLeft" /><span>{t('Back to app')}</span></Link>
     </header>
     <div className={`management-workspace${navigation ? '' : ' management-workspace-solo'}`}>
       {navigation && <aside className="management-sidebar">{navigation}</aside>}
       <main className="management-main">
-        <AppHeader title={title} subtitle={subtitle} backTo={backTo} action={action} className="management-header" />
+        <AppHeader title={title} subtitle={subtitle} backTo={backTo || '/home'} action={action} className="management-header" />
         <div className="management-content">{children}</div>
       </main>
     </div>

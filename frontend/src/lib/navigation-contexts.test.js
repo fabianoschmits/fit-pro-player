@@ -149,7 +149,7 @@ describe('navigation-contexts resolver', () => {
     const resOverview = resolveNavigationContext({ pathname: '/professional' })
     expect(resOverview.contextId).toBe('professional')
     expect(resOverview.activeKey).toBe('prof-overview')
-    expect(resOverview.items.map(i => i.k)).toEqual(['home', 'prof-students', 'prof-programs', 'prof-invites'])
+    expect(resOverview.items.map(i => i.k)).toEqual(['home', 'prof-students', 'prof-insights', 'prof-overview'])
     expect(resOverview.pivotItem?.label()).toBe('Área profissional')
 
     const resStudents = resolveNavigationContext({ pathname: '/professional/students' })
@@ -174,7 +174,7 @@ describe('navigation-contexts resolver', () => {
     const resProfile = resolveNavigationContext({ pathname: '/professional/profile' })
     expect(resProfile.contextId).toBe('professional')
     expect(resProfile.activeKey).toBe('prof-profile')
-    expect(resProfile.items.map(i => i.k)).toEqual(['home', 'prof-students', 'prof-programs', 'prof-invites'])
+    expect(resProfile.items.map(i => i.k)).toEqual(['home', 'prof-students', 'prof-insights', 'prof-profile'])
     expect(resProfile.pivotItem?.label()).toBe('Perfil profissional')
 
     // Alias antigo
@@ -201,5 +201,28 @@ describe('navigation-contexts resolver', () => {
     })
     expect(resTraining.contextId).toBe('professionalStudent')
     expect(resTraining.activeKey).toBe('ps-training')
+  })
+})
+
+
+describe('refinement route coverage', () => {
+  it.each([
+    ['/plan/periodization','training','plan'],
+    ['/professional/insights','professional','prof-insights'],
+    ['/professional/periodization','professional','prof-periodization'],
+    ['/professional/students/student-42/periodization','professionalStudent','ps-training'],
+    ['/professional/students/student-42/plan/r/routine-1','professionalStudent','ps-training'],
+    ['/professional/requests/request-1','professional','prof-students'],
+    ['/progress/exercises','progress','progress'],
+    ['/motion-feedback','account','settings'],
+  ])('keeps %s represented and a live workout one tap away', (pathname, contextId, activeKey) => {
+    const result = resolveNavigationContext({ pathname, hasActiveWorkout: true })
+    expect(result.contextId).toBe(contextId)
+    expect(result.activeKey).toBe(activeKey)
+    expect(result.items.some(item => item.k === activeKey) || result.pivotItem?.k === activeKey).toBe(true)
+    expect(result.items.some(item => item.k === 'start')).toBe(true)
+  })
+  it.each(['/','/onboarding','/invite/code','/connect','/console/users','/community/messages/peer'])('does not add a competing dock to %s', pathname => {
+    expect(resolveNavigationContext({pathname}).items).toEqual([])
   })
 })

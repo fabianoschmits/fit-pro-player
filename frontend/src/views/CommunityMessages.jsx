@@ -7,6 +7,8 @@ import { getBrowserSupabaseClient } from '../lib/supabase-client.js'
 import { createMessageRepository, mergeMessages } from '../lib/direct-messages.js'
 import { avatarSrc, isAvatarId } from '../lib/avatars.js'
 import { acquireUpdateBlocker } from '../lib/reload-safety.js'
+import { useStore } from '../store/useStore.js'
+import { t } from '../lib/i18n.js'
 import AppHeader from '../components/AppHeader.jsx'
 import Icon from '../components/Icon.jsx'
 import '../support.css'
@@ -56,6 +58,7 @@ export default function CommunityMessages() {
 }
 
 function Inbox({ repo, userId = undefined }) {
+  const activeWorkout = useStore(state => !!state.S.active)
   const navigate = useNavigate()
   const [rows, setRows] = useState([]), [query, setQuery] = useState(''), [search, setSearch] = useState('')
   const [error, setError] = useState(''), [loading, setLoading] = useState(true), [pages, setPages] = useState(1), [more, setMore] = useState(false), [menuPeer, setMenuPeer] = useState(null)
@@ -82,7 +85,7 @@ function Inbox({ repo, userId = undefined }) {
       await refresh()
     } catch (failure) { setError(appErrorMessage(failure, 'Não foi possível atualizar a conversa. Tente novamente.')) }
   }
-  return <div className="dm-inbox page-scenery fpp-ui-view fpp-screen-inbox"><AppHeader title="Conversas" backTo="/community" />
+  return <div className="dm-inbox page-scenery fpp-ui-view fpp-screen-inbox"><AppHeader title="Conversas" backTo="/community" action={activeWorkout && <a className="btn ghost" href="#/workout">{t('Resume')}</a>} />
     <BlockedUsers repo={repo} /><label className="dm-search"><Icon name="search" /><input aria-label="Pesquisar conversas" placeholder="Pesquisar conversas" value={query} onChange={event => setQuery(event.target.value)} /></label>
     {error && <p className="support-error" role="alert">{error} <button onClick={refresh}>Tentar novamente</button></p>}
     {loading && <p role="status">Carregando conversas…</p>}
@@ -93,6 +96,7 @@ function Inbox({ repo, userId = undefined }) {
 }
 
 function Conversation({ repo, client, userId = undefined, peerId }) {
+  const activeWorkout = useStore(state => !!state.S.active)
   const navigate = useNavigate()
   const [profile, setProfile] = useState(null), [profileError, setProfileError] = useState(''), [messages, setMessages] = useState([]), [body, setBody] = useState(''), [editing, setEditing] = useState(null)
   const [error, setError] = useState(''), [loading, setLoading] = useState(true), [sending, setSending] = useState(false), [older, setOlder] = useState(false), [loadingOlder, setLoadingOlder] = useState(false), [menu, setMenu] = useState(null), [removing, setRemoving] = useState(() => new Set())
@@ -194,7 +198,7 @@ function Conversation({ repo, client, userId = undefined, peerId }) {
   }
   const beginEdit = message => { setMenu(null); nonce.current = null; setEditing(message); setBody(message.body) }
   const cancelEdit = () => { setEditing(null); setBody(''); nonce.current = null }
-  return <div className="chat-page dm-conversation fpp-ui-chat fpp-screen-conversation"><div className="chat-header"><AppHeader title={profile?.display_name || 'Conversa'} subtitle="Mensagem privada" backTo="/community/messages" identity={<Avatar profile={profile} className="dm-header-avatar" />} action={<ActionMenu label="Ações da conversa" open={menu === 'conversation'} onToggle={() => setMenu(menu === 'conversation' ? null : 'conversation')} className="dm-conversation-menu"><button role="menuitem" onClick={() => void actOnConversation('profile')}>Ver perfil</button><button role="menuitem" onClick={() => void actOnConversation('block')}>Bloquear</button><button role="menuitem" onClick={() => void actOnConversation('unblock')}>Desbloquear</button><button role="menuitem" onClick={() => void actOnConversation('unread')}>Marcar como não lida</button><button role="menuitem" className="dm-danger" onClick={() => void actOnConversation('hide')}>Apagar conversa</button></ActionMenu>} /></div>
+  return <div className="chat-page dm-conversation fpp-ui-chat fpp-screen-conversation"><div className="chat-header"><AppHeader title={profile?.display_name || 'Conversa'} subtitle="Mensagem privada" backTo="/community/messages" identity={<Avatar profile={profile} className="dm-header-avatar" />} action={<>{activeWorkout && <a className="btn ghost" href="#/workout">{t('Resume')}</a>}<ActionMenu label="Ações da conversa" open={menu === 'conversation'} onToggle={() => setMenu(menu === 'conversation' ? null : 'conversation')} className="dm-conversation-menu"><button role="menuitem" onClick={() => void actOnConversation('profile')}>Ver perfil</button><button role="menuitem" onClick={() => void actOnConversation('block')}>Bloquear</button><button role="menuitem" onClick={() => void actOnConversation('unblock')}>Desbloquear</button><button role="menuitem" onClick={() => void actOnConversation('unread')}>Marcar como não lida</button><button role="menuitem" className="dm-danger" onClick={() => void actOnConversation('hide')}>Apagar conversa</button></ActionMenu></>} /></div>
     <div className="chat-thread" ref={thread} aria-label="Conversa" aria-live="polite" onScroll={() => { const el = thread.current; atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80 }}>
       {!validPeer && <p role="alert">Este destinatário não está disponível.</p>}
       {loading && <p role="status">Carregando conversa…</p>}

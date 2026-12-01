@@ -1,9 +1,9 @@
 /* Reference layout, using the application's existing light/dark and accent tokens. */
 .management-layout { background:var(--bg); }
-body:has(.management-layout,.management-routine-editor) #tabbar { display:none; }
-.management-layout .management-main { padding:24px 18px; }
-.management-layout .management-header { margin-bottom:24px; align-items:center; }
-.management-layout .management-header h1 { font-size:26px; font-weight:750; letter-spacing:-.035em; }
+@media(min-width:960px){body:has(.management-layout,.management-routine-editor) #tabbar { display:none; }}
+.management-layout .management-main { padding:16px; }
+.management-layout .management-header { margin-bottom:16px; align-items:center; }
+.management-layout .management-header h1 { font-size:24px; font-weight:750; letter-spacing:-.035em; }
 .management-layout .management-header .sub { font-size:13px; }
 .management-layout .management-content { gap:18px; }
 .management-layout [hidden] { display:none !important; }
@@ -98,7 +98,7 @@ body:has(.management-layout,.management-routine-editor) #tabbar { display:none; 
 .management-layout .management-section-nav { gap:16px; border-bottom:1px solid var(--sep); }
 .management-layout .management-section-nav a { padding:10px 2px; border-bottom:2px solid transparent; }
 .management-layout .management-section-nav a[aria-current="page"] { color:var(--acc); border-bottom-color:var(--acc); }
-.management-layout .management-profile-identity { padding:24px 18px; }
+.management-layout .management-profile-identity { padding:16px; }
 .management-profile-identity .management-person-heading { flex-direction:column; text-align:center; gap:14px; }
 .management-profile-identity .management-avatar { width:94px; height:94px; font-size:30px; }
 .management-profile-identity .management-person-heading h2 { margin-bottom:5px; font-size:23px; }
@@ -164,12 +164,9 @@ body:has(.management-layout,.management-routine-editor) .professional-picker-row
 .management-layout .management-nav a { border-radius:12px; gap:10px; min-height:48px; }
 .management-layout .management-nav a[aria-current="page"] { color:var(--acc); background:var(--acc-soft); }
 @media(max-width:959px) {
-  .management-layout .management-sidebar { position:fixed; bottom:0; left:0; right:0; z-index:40; padding:6px 10px calc(6px + var(--sab)); border-top:1px solid var(--sep); border-bottom:0; background:var(--bg); }
-  .management-layout .management-nav { display:flex; justify-content:space-around; gap:2px; overflow:visible; }
-  .management-layout .management-nav a { flex:1 1 0; min-width:0; flex-direction:column; justify-content:center; gap:4px; font-size:10px; text-align:center; padding:7px 3px; white-space:normal; line-height:1.25; }
-  .management-layout .management-topbar { padding:4px 16px; }
-  .management-layout .management-brand small { display:none; }
-  #app:has(.management-layout) { padding-bottom:calc(100px + var(--sab)); }
+  .management-layout .management-topbar,.management-layout .management-sidebar { display:none; }
+  .management-layout .management-main { padding:16px; }
+  .management-layout .management-content > .narrow { padding-inline:0; }
 }
 @media(min-width:960px) {
   .management-layout .management-main { padding:30px; }
@@ -180,7 +177,7 @@ body:has(.management-layout,.management-routine-editor) .professional-picker-row
   .management-layout .training-plan-workspace .plan-cols { grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); align-items:start; }
 }
 @media(max-width:360px) {
-  .management-layout .management-main { padding:18px 12px; }
+  .management-layout .management-main { padding:16px; }
   .management-layout .management-header h1 { font-size:23px; }
   .management-layout .management-overview > * { padding:6px 4px; font-size:10px; }
   .management-layout .management-panel[data-surface="grouped"] { padding:16px; }
@@ -195,7 +192,7 @@ body:has(.management-layout,.management-routine-editor) .professional-picker-row
 }
 
 @media(max-width:430px) {
-  .management-layout .management-main { padding:16px 14px; }
+  .management-layout .management-main { padding:16px; }
   .management-layout .management-header { align-items:center; column-gap:8px; row-gap:4px; }
   .management-layout .management-header .app-header-main { min-width:0; flex:1 1 auto; }
   .management-layout .management-header .app-header-action { flex:0 1 auto; justify-content:flex-end; margin-left:auto; padding-left:0; }

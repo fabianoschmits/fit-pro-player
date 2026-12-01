@@ -389,7 +389,7 @@ export function ActionMenu({ label = t('Mais opções'), items }) {
     }}>{item.label}</FppPerformanceButton>)
   const open = () => {
     if (window.matchMedia('(max-width:767px)').matches) {
-      require_ui().openSheet(dismiss => <><h3>{label}</h3><div className="fpp-menu-list">{list(dismiss)}</div></>)
+      require_ui().openSheet(dismiss => <><h3>{label}</h3><div className="fpp-menu-list">{list(dismiss)}</div></>, { title: label })
     } else {
       const box = trigger.current.getBoundingClientRect()
       setAnchor({ left: Math.max(8, Math.min(box.right - 256, window.innerWidth - 264)), top: Math.min(box.bottom + 8, window.innerHeight - 72) })

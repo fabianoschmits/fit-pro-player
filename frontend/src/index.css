@@ -197,14 +197,21 @@ body.resting #app{padding-bottom:calc(172px + var(--primary-menu-height) + var(-
 
 .page-scenery,.home-route-scenery{position:relative;isolation:isolate}
 
+/* Compact identity; health metrics belong to Home and personal data. */
+.profile-identity{max-width:var(--content-max);margin:0 auto;padding:8px 16px}
+.profile-identity-link{display:flex;align-items:center;gap:12px;min-height:44px;color:var(--label);text-decoration:none}
+.profile-identity-avatar{width:40px;height:40px;flex:none;overflow:hidden;border-radius:50%;background:var(--surface)}
+.profile-identity-avatar img{width:100%;height:100%;object-fit:cover}
+.profile-identity-link strong{font-size:16px;overflow-wrap:anywhere;min-width:0}
+.profile-identity-caption{margin-left:auto;font-size:13px;color:var(--label-2)}
 /* large title */
 .hdr{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 15px}
-.hdr h1{font-size:30px;line-height:1.1;font-weight:700;letter-spacing:0}
+.hdr h1{font-size:24px;line-height:1.1;font-weight:700;letter-spacing:0}
 .hdr .sub{color:var(--label-2);font-size:13px;line-height:1.35;letter-spacing:0;margin-top:3px}
 
 .app-header{
   display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);
-  min-height:var(--control-min);margin:0 0 var(--space-4);
+  min-height:52px;margin:0 0 var(--space-4);
 }
 .app-header-main{display:flex;align-items:center;gap:var(--space-3);min-width:0}
 .app-header-main>.dm-header-avatar{width:38px;height:38px;font-size:16px}
@@ -1601,11 +1608,11 @@ details[open]>:not(summary){animation:details-reveal .18s cubic-bezier(.2,.8,.2,
   animation:backin var(--fast) var(--ease);
 }
 .sheet{
-  position:absolute;left:0;right:0;bottom:0;background:var(--bg-el);
+  position:absolute;left:0;right:0;bottom:var(--sheet-viewport-bottom,0px);background:var(--bg-el);
   border-radius:var(--r-xl) var(--r-xl) 0 0;
   padding:8px 16px calc(16px + var(--sab));
-  max-height:min(90dvh,calc(100dvh - var(--sat)));overflow-y:auto;-webkit-overflow-scrolling:touch;scroll-padding-bottom:calc(20px + var(--sab));
-  animation:sheetup 240ms var(--ease);
+  max-height:min(90dvh,calc(var(--sheet-viewport-height,100dvh) - var(--sat)));overflow-y:auto;-webkit-overflow-scrolling:touch;scroll-padding-bottom:calc(20px + var(--sab));
+  animation:sheetup 200ms var(--ease);
   overscroll-behavior:contain;touch-action:pan-y;
 }
 :root[data-theme="light"] .sheet{background:var(--bg)}
@@ -1663,7 +1670,7 @@ details[open]>:not(summary){animation:details-reveal .18s cubic-bezier(.2,.8,.2,
 @keyframes popout{from{transform:translate(-50%,-50%) scale(1);opacity:1}to{transform:translate(-50%,-50%) scale(.97);opacity:0}}
 .modal-layer.is-closing{pointer-events:none}
 .modal-layer.is-closing .mback{animation:backout var(--fast) var(--ease) both}
-.modal-layer.is-closing .sheet{animation:sheetdown 180ms var(--ease) both}
+.modal-layer.is-closing .sheet{animation:sheetdown 140ms var(--ease) both}
 .modal-layer.is-closing .center{animation:popout var(--fast) var(--ease) both}
 
 .workout-entry-detail{

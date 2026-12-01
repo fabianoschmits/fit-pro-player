@@ -65,6 +65,7 @@ const maybeRestNotification = async (kind = 'rest', timer) => {
   }
 }
 
+const closingSheets = new Map()
 let toastTm = null
 let phaseCallback = null, workCallback = null, completionCallback = null
 let heartbeat = null, connectedScope = null, observedSession = null, committing = false
@@ -198,14 +199,30 @@ export const useUI = create((set, get) => ({
   profilePreview: null,
   setProfilePreview(profilePreview) { set({ profilePreview }) },
 
-  openSheet(render, { kind = 'sheet', locked = false, className = '' } = {}) {
+  openSheet(render, { kind = 'sheet', locked = false, className = '', title = undefined, beforeClose = undefined } = {}) {
     const id = uid()
-    set(s => ({ sheets: [...s.sheets, { id, render, kind, locked, className }] }))
-    const close = () => get().closeSheet(id)
+    set(s => ({ sheets: [...s.sheets, { id, render, kind, locked, className, title, beforeClose }] }))
+    const close = () => get().requestCloseSheet(id, 'complete')
     return { id, close, lock: v => set(s => ({ sheets: s.sheets.map(x => x.id === id ? { ...x, locked: v } : x) })) }
   },
-  closeSheet(id) { set(s => ({ sheets: s.sheets.filter(x => x.id !== id) })) },
-  closeAll() { set({ sheets: [] }) },
+  requestCloseSheet(id, reason = 'button') {
+    if (closingSheets.has(id)) return closingSheets.get(id)
+    const sheet = get().sheets.find(item => item.id === id)
+    if (!sheet) return Promise.resolve(true)
+    if (sheet.locked && !['complete', 'programmatic'].includes(reason)) return Promise.resolve(false)
+    const remove = () => { set(s => ({ sheets: s.sheets.filter(item => item.id !== id) })); return true }
+    if (!sheet.beforeClose) return Promise.resolve(remove())
+    const pending = Promise.resolve().then(() => sheet.beforeClose({ reason })).then(approved => approved === false ? false : remove(), () => false)
+      .finally(() => closingSheets.delete(id))
+    closingSheets.set(id, pending)
+    return pending
+  },
+  closeSheet(id) { return get().requestCloseSheet(id, 'programmatic') },
+  async closeAll() {
+    for (const sheet of [...get().sheets].reverse()) if (!await get().requestCloseSheet(sheet.id, 'closeAll')) return false
+    return true
+  },
+  clearSheetsForScope() { closingSheets.clear(); set({ sheets: [], profilePreview: null }) },
 
   toast(msg, { tone = 'neutral' } = {}) {
     set({ toastMsg: msg, toastTone: ['neutral', 'success', 'error', 'warning', 'offline'].includes(tone) ? tone : 'neutral' })

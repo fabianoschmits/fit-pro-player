@@ -8,10 +8,12 @@ const mocks = vi.hoisted(() => {
   const listeners = new Set()
   const state = {
     sheets: [],
-    closeSheet(id) {
+    requestCloseSheet(id) {
       state.sheets = state.sheets.filter(sheet => sheet.id !== id)
       listeners.forEach(listener => listener())
+      return Promise.resolve(true)
     },
+    closeSheet(id) { return state.requestCloseSheet(id) },
   }
   return {
     state,
@@ -186,7 +188,7 @@ describe('Modals mouse dragging', () => {
     sheetEl.scrollTop = 0
 
     await act(async () => {
-      mouse(sheetEl, 'mousedown', 10)
+      mouse(sheetEl.querySelector('.grab'), 'mousedown', 10)
       mouse(sheetEl, 'mousemove', 60)
     })
     expect(sheetEl.style.transform).toBe('translateY(50px)')
@@ -205,7 +207,7 @@ describe('Modals mouse dragging', () => {
     sheetEl.scrollTop = 0
 
     await act(async () => {
-      mouse(sheetEl, 'mousedown', 10)
+      mouse(sheetEl.querySelector('.grab'), 'mousedown', 10)
       mouse(sheetEl, 'mousemove', 60)
     })
 

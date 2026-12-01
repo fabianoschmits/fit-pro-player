@@ -18,3 +18,10 @@ Ainda pendentes: etapas subsequentes, revisão visual, validação direcionada f
 Tokens canônicos, accents e contraste de controles consolidados. Preload e camada de cenários operacionais desativados, preservando assets. Controles com alvos de 44px, busca semântica, Row sem botão aninhado e ManagementPanel plain/grouped. ActionMenu reutiliza Button e host existente; menu desktop usa setas/Escape/foco e altura limitada à viewport. Estados e avisos existentes foram preservados.
 
 Validação direcionada: 32 testes aprovados em controls.refinement.test.jsx, FppPerformanceButton.test.jsx e ui.test.jsx. Sete expectativas antigas foram adaptadas porque exigiam atrasos removidos por A-03; agora verificam início imediato, lock real, submit nativo e desmontagem. Ainda não há aprovação visual: a página local permaneceu no carregamento e está em diagnóstico. Sem build, migration aplicada ou produção.
+
+## Etapa B
+Header de perfil compactado; informações corporais passam aos owners de Home/dados pessoais em C/E. Gestão mobile usa AppHeader e dock contextual únicos, desktop conserva sidebar/topbar. Resolver contempla periodização, Insights, filhos de aluno e páginas de evolução; páginas sem dock retornam lista vazia. Retomar direto no chat/Console/gestão desktop. Logout removido do menu inferior redundante.
+
+Sheets e Dialog recebem beforeClose com motivo e guard sem chamadas duplicadas. Fechamento vetado mantém conteúdo; histórico de Back continua contabilizado; gesto começa no handle/cabeçalho. Teclado ajusta viewport do sheet. useFormDraft conserva edição em memória após desmontagem, mantém blocker de atualização e limpa dados na troca de scope.
+
+Verificações: 39 testes de navegação; 12 testes de Modals/header/draft aprovados. ESLint direcionado aos arquivos de A/B aprovou. Cache de otimização do dev server isolado pela configuração existente FPP_E2E_PORT=8091; browser local está em diagnóstico, sem aprovação visual. Nenhum build executado.

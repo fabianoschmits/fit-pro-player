@@ -10,7 +10,6 @@ import { t } from '../lib/i18n.js'
 import { getBrowserSupabaseClient } from '../lib/supabase-client.js'
 import { createProfessionalWorkflowRepository } from '../lib/professional-workflow.js'
 import { createConsoleRepository } from '../lib/console.js'
-import { confirmSheet } from '../sheets.jsx'
 import Icon from './Icon.jsx'
 import NavigationIcon from './NavigationIcon.jsx'
 import { useFppActivation } from './useFppActivation.js'
@@ -207,15 +206,6 @@ export default function TabBar({ onStart }) {
     nav('/workout')
   }
   const go = to => { setMoreOpen(false); nav(to) }
-  const signOut = () => confirmSheet({
-    title: 'Sair da conta?', message: 'Sua sessão será encerrada neste dispositivo.', confirmText: 'Sair', danger: true,
-    onConfirm: async () => {
-      const result = await auth.signOut()
-      if (result?.kind && result.kind !== 'success') throw new Error('sign_out_failed')
-      nav('/')
-      return true
-    },
-  })
 
   const canDrag = free || moveReady
   const SNAP_THRESHOLD = 64
@@ -280,7 +270,6 @@ export default function TabBar({ onStart }) {
       { icon: 'info', title: 'Ajuda e suporte', sub: 'Dúvidas, críticas e sugestões', to: '/support' },
       { icon: 'info', title: 'Sobre o Fit Pro Player', sub: 'Informações do aplicativo', to: '/privacy' },
       { icon: 'shield', title: 'Termos e privacidade', sub: 'Privacidade, cookies e direitos LGPD', to: '/privacy-settings' },
-      ...(account ? [{ icon: 'signOut', title: 'Sair da conta', sub: 'Encerrar a sessão neste dispositivo', action: signOut }] : []),
       { icon: 'expand', title: free ? 'Prender menu ao rodapé' : 'Mover menu livremente', sub: free ? 'Volta para a posição padrão' : 'Arraste o pivô para posicionar', action: moveMenu, dragToggle: true },
     ]],
   ]
@@ -292,6 +281,7 @@ export default function TabBar({ onStart }) {
     hasActiveWorkout: Boolean(S.active),
   })
   const navItems = resolved.items
+  if (!navItems.length) return null
   const currentKey = resolved.activeKey
   const extraNav = resolved.contextId === 'home'
     ? (communityBlocked||communityChecking?{icon:'person',label:'Conta',to:'/account'}:{ icon: 'heart', label: 'Comunidade', to: '/community' })

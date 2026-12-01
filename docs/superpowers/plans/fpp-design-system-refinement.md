@@ -68,7 +68,7 @@ Cada tarefa registra objetivo/alteração, arquivos, reuso, comportamento/restri
 
 ### B-01 — reduzir os shells a um header mobile
 
-- [ ] Pendente.
+- [x] Implementada; revisão visual e integração dos consumidores em K e tarefas dependentes.
 - **Objetivo/alteração:** aplicar DS-06/10, atribuindo insets a um único dono; reduzir ProfileHeader e gestão.
 - **Arquivos:** `frontend/src/App.jsx`, `frontend/src/components/AppHeader.jsx`, `frontend/src/components/ManagementLayout.jsx`, `frontend/src/components/ManagementUI.jsx`, `frontend/src/features/console/ConsoleLayout.jsx`, `frontend/src/index.css`, `frontend/src/management-workspace.css`, `frontend/src/professional.css`, `frontend/src/features/console/console-base.css`.
 - **Reuso:** AppHeader, ProfileHeader, ManagementLayout e ConsoleLayout existentes; `--sat`/`--sab` do detector atual.
@@ -78,7 +78,7 @@ Cada tarefa registra objetivo/alteração, arquivos, reuso, comportamento/restri
 
 ### B-02 — fechar o mapa de navegação de todas as rotas
 
-- [ ] Pendente.
+- [x] Implementada; revisão visual e integração dos consumidores em K e tarefas dependentes.
 - **Objetivo/alteração:** corrigir resolver, itens ativos, retorno e dock, cobrindo R01–67 e as quatro rotas E-01.
 - **Arquivos:** `frontend/src/lib/navigation-contexts.js`, `frontend/src/components/TabBar.jsx`, `frontend/src/components/ProfessionalWorkspaceNav.jsx`, `frontend/src/components/ManagementLayout.jsx`, `frontend/src/App.jsx`, `frontend/src/management-workspace.css`, `frontend/src/index.css`, `frontend/src/components/tabbar-motion.css`.
 - **Reuso:** `resolveNavigationContext`, `withResumeAction`, persistência de posição do menu, `CanonicalRedirect`, `useManagementNavVisibility`.
@@ -108,7 +108,7 @@ Cada tarefa registra objetivo/alteração, arquivos, reuso, comportamento/restri
 
 ### B-03 — unificar fechamento, foco, teclado e scroll de overlays
 
-- [ ] Pendente.
+- [x] Implementada; revisão visual e integração dos consumidores em K e tarefas dependentes.
 - **Objetivo/alteração:** DS-08; mesma decisão para fechar por botão, backdrop, gesto, Escape e Voltar.
 - **Arquivos:** `frontend/src/components/Modals.jsx`, `frontend/src/components/Dialog.jsx`, `frontend/src/store/useUI.js`, `frontend/src/lib/dialog-focus.js`, `frontend/src/sheets.jsx`, `frontend/src/index.css`, `frontend/src/professional.css`.
 - **Reuso:** openSheet/closeSheet/closeAll, histórico atual da pilha, useDialogFocus, confirmSheet; não substituir por outra biblioteca.
@@ -118,7 +118,7 @@ Cada tarefa registra objetivo/alteração, arquivos, reuso, comportamento/restri
 
 ### B-04 — preservar rascunhos sem criar outro cache de dados
 
-- [ ] Pendente.
+- [x] Implementada; revisão visual e integração dos consumidores em K e tarefas dependentes.
 - **Objetivo/alteração:** aplicar política DS-05 de draft em formulários que ainda perdem conteúdo; conservar mecanismos específicos melhores já existentes.
 - **Arquivos:** novo `frontend/src/components/useFormDraft.js`; `frontend/src/store/useUI.js`, `frontend/src/App.jsx`, `frontend/src/lib/reload-safety.js`; consumidores exatos nas tarefas C-03,F-02,G-02,H-01/H-05.
 - **Reuso:** getScopeToken/isScopeCurrent, drafts de onboarding/chat/ciclos existentes, acquireUpdateBlocker, beforeClose B-03.
