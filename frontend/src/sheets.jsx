@@ -1,3 +1,5 @@
+import { canWriteActiveSession } from './lib/active-session-writer.js'
+import { storageKeyForScope } from './lib/local-state-scope.js'
 import { resolvePeriodizedPlan } from './lib/training-periodization-core.js'
 import { beginPersonalRoutineJourney } from './lib/insights-journeys.js'
 import { appErrorMessage } from './lib/app-errors.js'
@@ -1359,6 +1361,7 @@ function stopWorkoutExecution() {
   ui.stopManualSet()
 }
 export function startFlow(routineId, professionalExecutionId = null) {
+  if (!canWriteActiveSession(storageKeyForScope(useStore.getState().getActiveLocalScope()))) { useUI.getState().toast(t('Another tab is controlling this workout. Close it and return here to continue.')); return false }
   if (useStore.getState().hasPendingSessionCompletion?.()) {
     void useStore.getState().flushSessionRecovery()
     return false
@@ -1421,6 +1424,7 @@ function blocksPendingExercises(entries = [], assigned = false) {
   return true
 }
 function beginWorkoutFromHistory(workout, bw) {
+  if (!canWriteActiveSession(storageKeyForScope(useStore.getState().getActiveLocalScope()))) { useUI.getState().toast(t('Another tab is controlling this workout. Close it and return here to continue.')); return false }
   if (blocksPendingExercises(workout.entries)) return false
   const st = S()
   const entries = (workout.entries || []).map(entry => {
@@ -1446,6 +1450,7 @@ function beginWorkoutFromHistory(workout, bw) {
   nav('/workout')
 }
 export function beginWorkout(routineId, bw, professionalExecutionId = null) {
+  if (!canWriteActiveSession(storageKeyForScope(useStore.getState().getActiveLocalScope()))) { useUI.getState().toast(t('Another tab is controlling this workout. Close it and return here to continue.')); return false }
   if (routineId && navigator.onLine !== false) {
     import('./lib/exercise-preloader.js').then(({ preloadExerciseSpritesByIds }) => {
       const routine = S().routines?.find(x => x.id === routineId)
@@ -1491,6 +1496,7 @@ function queueAbandon(state) {
   enqueueProfessionalEvent(state, { accountId: useStore.getState().getActiveLocalScope().userId, executionId: active.professionalExecutionId, type: 'abandon', payload: { source: 'professional-program', workoutId: active.id, prescription: active.prescribedEntries, entries: active.entries, ...(active.comparison ? { comparison: active.comparison } : {}), ...(active.flex ? { flex: active.flex } : {}), ...(active.periodization ? { periodization: active.periodization } : {}), massUnit: 'kg' } })
 }
 export function abandonWorkout() {
+  if (!canWriteActiveSession(storageKeyForScope(useStore.getState().getActiveLocalScope()))) { useUI.getState().toast(t('Another tab is controlling this workout. Close it and return here to continue.')); return false }
   stopWorkoutExecution()
   const active = S().active
   const request = active
@@ -1637,6 +1643,7 @@ export function finishWorkout() {
   workoutFinishNoteSheet()
 }
 async function doFinishWorkout(note) {
+  if (!canWriteActiveSession(storageKeyForScope(useStore.getState().getActiveLocalScope()))) { useUI.getState().toast(t('Another tab is controlling this workout. Close it and return here to continue.')); return false }
   const session = S().active
   const scope = useStore.getState().getScopeToken?.()
   await useUI.getState().settleTimer()

@@ -1,3 +1,4 @@
+import { canWriteActiveSession } from './active-session-writer.js'
 import { migrateLocalState } from './local-state-migrations.js'
 import { projectPersistedState } from './persisted-state.js'
 import { ACCOUNT_CACHE_SCHEMA_VERSION, storageKeyForScope } from './local-state-scope.js'
@@ -37,18 +38,21 @@ export function readScopedState(scope, storage, defaultState) {
     try {
       const parsed = JSON.parse(raw)
       const safe = stateOnly(scope.kind === 'account' ? parsed?.state : parsed)
-      storage.setItem(key + ':recovery', JSON.stringify(safe))
-      storage.removeItem(key)
+      if (canWriteActiveSession(key) && storage.getItem(key) === raw) {
+        storage.setItem(key + ':recovery', JSON.stringify(safe))
+        storage.removeItem(key)
+      }
     } catch { /* malformed JSON cannot be copied without risking embedded credentials */ }
     return { status: 'invalid', state: emptyStateForScope(scope, defaultState) }
   }
   const clean = scope.kind === 'anonymous' ? state : { ownerId: scope.userId, schemaVersion: ACCOUNT_CACHE_SCHEMA_VERSION, state }
-  try { storage.setItem(key, JSON.stringify(clean)) }
+  try { if (canWriteActiveSession(key)) storage.setItem(key, JSON.stringify(clean)) }
   catch { return { status: 'error', state } }
   return { status: 'valid', state }
 }
 
 export function writeScopedState(scope, state, storage) {
+  if (!canWriteActiveSession(storageKeyForScope(scope))) return false
   try {
   const payload = scope.kind === 'anonymous'
     ? stateOnly(state)

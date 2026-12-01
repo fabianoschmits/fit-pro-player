@@ -155,3 +155,39 @@ describe('native workout timer integration', () => {
     expect(pending.size).toBe(0)
   })
 })
+
+describe('audit regressions', () => {
+  it('audit: stale rest cancellation preserves the newer alarm and callback', async () => {
+    await useUI.getState().startRest(30, vi.fn())
+    const old = { ...useUI.getState().timer }
+    const done = vi.fn()
+    await useUI.getState().startRest(45, done); await flush()
+    const current = { ...useUI.getState().timer }
+    await useUI.getState().stopRest(false, old); await flush()
+    expect(useUI.getState().timer.timerId).toBe(current.timerId)
+    expect(pending.get(2001).schedule.at.getTime()).toBe(current.endsAt)
+    await useUI.getState().stopRest(true, current); await flush()
+    expect(done).toHaveBeenCalledOnce()
+  })
+  it('audit: stale work cancellation preserves the newer alarm and callback', async () => {
+    await useUI.getState().startWork(30, 'A', vi.fn())
+    const old = { ...useUI.getState().work }
+    const done = vi.fn()
+    await useUI.getState().startWork(45, 'B', done); await flush()
+    const current = { ...useUI.getState().work }
+    await useUI.getState().stopWork(old); await flush()
+    expect(useUI.getState().work.timerId).toBe(current.timerId)
+    expect(pending.get(2002).schedule.at.getTime()).toBe(current.endsAt)
+    useUI.getState().finishWorkEarly(); await flush()
+    expect(done).toHaveBeenCalledOnce()
+  })
+  it('audit: idle UI has no heartbeat or timer renders', async () => {
+    useStore.setState({ S: { ...useStore.getState().S, active: null, deviceTimer: null } })
+    await flush()
+    const renders = vi.fn(), unsubscribe = useUI.subscribe(renders)
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(renders).not.toHaveBeenCalled()
+    expect(vi.getTimerCount()).toBe(0)
+    unsubscribe()
+  })
+})

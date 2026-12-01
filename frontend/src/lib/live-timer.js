@@ -93,7 +93,7 @@ export function createLiveTimerController({ context, read, peek = read, commit, 
     }),
     cancel: token => run(async () => {
       const timer = current(token)
-      if (!timer || ['cancelled', 'finished'].includes(timer.phase)) return timer
+      if (!timer || timer.phase === 'cancelled') return timer
       return save({ ...timer, phase: 'cancelled', revision: timer.revision + 1 }, timer.phase === 'running' && timer.kind !== 'timed_set' && !clockChanged(timer) ? elapsed(timer) : 0, { type: 'cancel' })
     }),
     recover: () => run(async () => {

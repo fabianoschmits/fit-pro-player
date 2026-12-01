@@ -1,3 +1,4 @@
+import { guardActiveSessionWrite, canWriteActiveSession } from '../lib/active-session-writer.js'
 import { normalizeTrainingCheckinMap } from '../lib/training-checkin-data.js'
 import { confirmedPlanState } from '../lib/confirmed-plan.js'
 import { ensureBodyIds } from '../lib/body-sync-state.js'
@@ -151,7 +152,9 @@ export const useStore = create((set, get) => {
   }
 
   const persist = (S, dirty = true) => {
-    S = ensureBodyIds(S)
+    const guarded = guardActiveSessionWrite(get().S, S, storageKeyForScope(activeScope), localStorage)
+    if (!guarded) { persistenceResult(false); return false }
+    S = ensureBodyIds(guarded)
     const scope = activeScope
     const generation = scopeGeneration
     const previousAssignment = get().S?.assignedProgram
@@ -251,7 +254,7 @@ export const useStore = create((set, get) => {
       releaseSessionRecoveryAuth = repository.onAuthRestored?.(() => {
         // Leave the auth callback before making a new Supabase request.
         setTimeout(() => {
-          if (sessionRecovery === recovery && activeScope.kind === 'account' && activeScope.userId === accountId) void recovery.flush()
+          if (canWriteActiveSession(storageKeyForScope(activeScope)) && sessionRecovery === recovery && activeScope.kind === 'account' && activeScope.userId === accountId) void recovery.flush()
         }, 0)
       }) || null
       const draft = sessionRecovery.getDraft()
@@ -269,18 +272,22 @@ export const useStore = create((set, get) => {
       set({ sessionRecovery: { state: 'idle', pending: 0, error: null } })
     },
     flushSessionRecovery() {
+      if (!canWriteActiveSession(storageKeyForScope(activeScope))) return Promise.resolve({ state: 'waiting', pending: 0 })
       return sessionRecovery?.flush() || Promise.resolve({ state: 'idle', pending: 0 })
     },
     hasPendingSessionCompletion() {
       return hasPendingSessionFinalization(sessionRecovery?.getDraft())
     },
     takeOverSessionRecovery() {
+      if (!canWriteActiveSession(storageKeyForScope(activeScope))) return Promise.resolve({ state: 'waiting', pending: 0 })
       return sessionRecovery?.takeOver() || Promise.resolve({ state: 'idle', pending: 0 })
     },
     replaceRemoteActiveSession() {
+      if (!canWriteActiveSession(storageKeyForScope(activeScope))) return Promise.resolve({ state: 'waiting', pending: 0 })
       return sessionRecovery?.replaceRemoteActive() || Promise.resolve({ state: 'idle', pending: 0 })
     },
     startSessionRecovery(active) {
+      if (!canWriteActiveSession(storageKeyForScope(activeScope))) return Promise.resolve({ state: 'waiting', pending: 0 })
       if (!sessionRecovery || !active) return Promise.resolve({ state: 'idle', pending: 0 })
       const prescriptionSnapshot = {
         ...(active.periodization ? { periodization: structuredClone(active.periodization) } : {}),
@@ -306,18 +313,22 @@ export const useStore = create((set, get) => {
       })
     },
     queueSessionOperation({ kind = 'set_upserted', payload, operationId = crypto.randomUUID() }) {
+      if (!canWriteActiveSession(storageKeyForScope(activeScope))) return Promise.resolve({ state: 'waiting', pending: 0 })
       if (!ensureSessionRecoveryDraft()) return Promise.resolve({ state: 'idle', pending: 0 })
       return sessionRecovery.enqueue({ operationId, kind, payload: { ...clone(payload || {}), massUnit: MASS_UNIT } })
     },
     completeSessionRecovery(payload, operationId = crypto.randomUUID()) {
+      if (!canWriteActiveSession(storageKeyForScope(activeScope))) return Promise.resolve({ state: 'waiting', pending: 0 })
       if (!ensureSessionRecoveryDraft()) return Promise.resolve({ state: 'idle', pending: 0 })
       return sessionRecovery.complete({ operationId, kind: 'session_completed', payload: { ...clone(payload || {}), massUnit: MASS_UNIT } })
     },
     abandonSessionRecovery(payload, operationId = crypto.randomUUID()) {
+      if (!canWriteActiveSession(storageKeyForScope(activeScope))) return Promise.resolve({ state: 'waiting', pending: 0 })
       if (!ensureSessionRecoveryDraft()) return { state: 'idle', pending: 0 }
       return sessionRecovery.abandon({ operationId, kind: 'session_abandoned', payload: { ...clone(payload || {}), massUnit: MASS_UNIT } })
     },
     clearSessionRecovery() {
+      if (!canWriteActiveSession(storageKeyForScope(activeScope))) return
       return sessionRecovery?.clear() || { state: 'idle', pending: 0 }
     },
     async flushPersistence() {
@@ -339,7 +350,7 @@ export const useStore = create((set, get) => {
       clearTimeout(saveTm); saveTm = null
       const local = readScopedState(scope, localStorage, DEF)
       const restored = normalizeState(local.state)
-      if (local.status === 'valid') writeScopedState(scope, restored, localStorage)
+      if (local.status === 'valid' && canWriteActiveSession(storageKeyForScope(scope))) writeScopedState(scope, restored, localStorage)
       const pendingSync = ['plan', 'body', 'preferences'].filter(domain => restored._pendingSync?.[domain]).length
       set({ S: restored, ready: false, persistence: { state: local.status === 'invalid' || local.status === 'error' ? 'error' : 'saved', error: local.status === 'invalid' ? 'invalid-local-cache' : local.status === 'error' ? 'local-read-failed' : null }, accountSync: { state: pendingSync ? 'queued' : 'saved', pending: pendingSync, error: null }, sessionRecovery: { state: 'idle', pending: 0, error: null } })
       if (MOBILE) {

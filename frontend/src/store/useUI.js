@@ -1,3 +1,4 @@
+import { canWriteActiveSession, connectActiveSessionWriter } from '../lib/active-session-writer.js'
 import { create } from 'zustand'
 import { uid } from '../lib/format.js'
 import { beep, vibrate } from '../lib/sound.js'
@@ -91,14 +92,21 @@ const presentTimer = timer => {
   const valid = validTimerContext(timer, timerContext())
   const shown = valid && ['running', 'done', 'confirmation'].includes(timer.phase)
   const common = shown ? { ...timer, total: timer.totalSeconds, left: timerRemaining(timer), label: timer.label || '' } : null
-  if (!shown) useUI.setState({ timer: null, work: null })
+  if (!shown) { if (useUI.getState().timer || useUI.getState().work) useUI.setState({ timer: null, work: null }) }
   else if (timer.kind === 'rest') useUI.setState({ timer: timer.phase === 'running' ? common : null, work: null })
   else useUI.setState({ timer: null, work: { ...common, phase: timer.phase === 'running' ? timer.kind === 'work_rest' ? 'rest' : 'work' : timer.phase,
     ...(timer.kind === 'work_rest' ? { restLeft: common.left, restTotal: common.total, restEndsAt: timer.endsAt, restStartedAt: timer.startedAt } : {}) } })
+  syncHeartbeat()
+}
+const syncHeartbeat = () => {
+  const timer = readTimer()
+  const running = useStore.getState().S.active && timer?.phase === 'running' && validTimerContext(timer, timerContext())
+  if (running && !heartbeat) heartbeat = setInterval(tickTimer, 1000)
+  if (!running && heartbeat) { clearInterval(heartbeat); heartbeat = null }
 }
 const controller = createLiveTimerController({
   context: timerContext, read: readCurrentTimer, peek: readTimer, now: () => Date.now(), monotonic: () => performance.now(),
-  lock: fn => navigator.locks?.request ? navigator.locks.request(`fpp-live-timer:${timerContext().scopeKey}`, fn) : fn(),
+  lock: fn => !canWriteActiveSession(timerContext().scopeKey) ? null : navigator.locks?.request ? navigator.locks.request(`fpp-live-timer:${timerContext().scopeKey}`, fn) : fn(),
   commit: (record, ms = 0) => {
     if (!validTimerContext(record, timerContext())) return false
     const store = useStore.getState(), disk = readDisk()
@@ -149,10 +157,10 @@ const controller = createLiveTimerController({
 })
 const tickTimer = () => {
   const timer = readTimer()
-  if (!validTimerContext(timer, timerContext())) { presentTimer(null); return }
+  if (!validTimerContext(timer, timerContext())) { presentTimer(null); syncHeartbeat(); return }
   const previous = useUI.getState().timer || useUI.getState().work
   presentTimer(timer)
-  if (timer.phase !== 'running') return
+  if (timer.phase !== 'running' || !canWriteActiveSession(timerContext().scopeKey)) return
   if (timer.kind === 'timed_set' && workCallback?.timerId !== timer.timerId) { void controller.recover(); return }
   const left = timerRemaining(timer)
   void controller.pulse()
@@ -183,6 +191,7 @@ export const useUI = create((set, get) => ({
   sheets: [],          // { id, render:(close)=>JSX, kind:'sheet'|'center', locked }
   toastMsg: '',
   toastTone: 'neutral',
+  sessionReadOnly: false,
   timer: null,         // rest countdown between sets — { left, total, endsAt }
   work: null,          // work countdown DURING a timed set (issue #16) — { left, total, endsAt, label }
   manualSet: null,     // transient execution — { sessionId, entryIdx, setIdx, exerciseId }
@@ -205,6 +214,7 @@ export const useUI = create((set, get) => ({
   },
 
   startManualSet(sessionId, entryIdx, setIdx) {
+    if (!canWriteActiveSession(timerContext().scopeKey)) return false
     const active = useStore.getState().S.active
     if (!active?.start || sessionId !== `${active.id}:${active.start}`) return false
     if (!Number.isInteger(entryIdx) || entryIdx < 0 || !Number.isInteger(setIdx) || setIdx < 0) return false
@@ -243,7 +253,7 @@ export const useUI = create((set, get) => ({
   stopRest(triggerCb = true, expected = token()) {
     const record = readTimer()
     if (!record || record.kind === 'timed_set') return
-    if (!triggerCb) { phaseCallback = null; void cancelNativeTimer('rest'); return controller.cancel(expected) }
+    if (!triggerCb) return controller.cancel(expected)
     return controller.finish('skip', expected)
   },
   startWork(seconds, label, onDone, opts = {}) {
@@ -261,11 +271,11 @@ export const useUI = create((set, get) => ({
     if (work?.kind === 'timed_set' && work.phase === 'running') void controller.confirm(Math.max(1, Math.round((Date.now() - work.startedAt) / 1000)), token())
   },
   skipWorkRest(expected = token()) { void controller.finish('skip', expected) },
-  stopWork(expected) { workCallback = null; phaseCallback = null; void cancelNativeTimer('rest'); void cancelNativeTimer('timed_set'); return controller.cancel(expected?.timerId ? expected : token()) },
+  stopWork(expected) { return controller.cancel(expected?.timerId ? expected : token()) },
   settleTimer() { workCallback = null; phaseCallback = null; get().stopManualSet(); return controller.cancel(token()) },
   clearTimerSurfaces(discard = false) {
     completionCallback = null
-    if (discard && connectedScope) {
+    if (discard && connectedScope && canWriteActiveSession(connectedScope)) {
       try {
         const saved = JSON.parse(localStorage.getItem(connectedScope) || 'null')
         const state = connectedScope === 'gym_state_v1' ? saved : saved?.state
@@ -277,7 +287,7 @@ export const useUI = create((set, get) => ({
     }
     phaseCallback = null; workCallback = null
     useUI.setState({ timer: null, work: null, manualSet: null })
-    void cancelNativeTimer('rest'); void cancelNativeTimer('timed_set'); void endTimerSurface(); void closeWebAlerts()
+    if (!get().sessionReadOnly) { void cancelNativeTimer('rest'); void cancelNativeTimer('timed_set'); void endTimerSurface(); void closeWebAlerts() }
   },
   connectTimers() {
     const scope = timerContext().scopeKey
@@ -285,8 +295,11 @@ export const useUI = create((set, get) => ({
     connectedScope = scope
     let nativeLink = null, nativeNotificationTap = null, disposed = false
     observedSession = `${useStore.getState().S.active?.id}:${useStore.getState().S.active?.start}`
-    void controller.recover().then(timer => { if (disposed || timerContext().scopeKey !== scope) return; presentTimer(timer); if (timer?.phase === 'running' && validTimerContext(timer, timerContext())) { scheduleLocalTimer(timer.kind === 'timed_set' ? 'timed_set' : 'rest', timer.endsAt, false); void syncTimerSurface(timer, useStore.getState().S) } else { void cancelNativeTimer('rest'); void cancelNativeTimer('timed_set'); void endTimerSurface() } })
-    clearInterval(heartbeat); heartbeat = setInterval(tickTimer, 1000)
+    const recover = () => void controller.recover().then(timer => { if (disposed || timerContext().scopeKey !== scope) return; presentTimer(timer); if (timer?.phase === 'running' && validTimerContext(timer, timerContext())) { scheduleLocalTimer(timer.kind === 'timed_set' ? 'timed_set' : 'rest', timer.endsAt, false); void syncTimerSurface(timer, useStore.getState().S) } else { void cancelNativeTimer('rest'); void cancelNativeTimer('timed_set'); void endTimerSurface() } })
+    const writer = connectActiveSessionWriter({ scope, locks: navigator.locks, native: MOBILE, changed: owner => { if (!disposed) { set({ sessionReadOnly: !owner }); if (owner) { const disk = readDisk(); if (disk) useStore.setState({ S: { ...useStore.getState().S, active: disk.active, deviceTimer: disk.deviceTimer } }); recover() } else presentTimer(readTimer()) } } })
+    const focused = () => writer.acquire()
+    window.addEventListener('focus', focused)
+    syncHeartbeat()
     const changed = () => tickTimer()
     const storage = event => {
       if (event.key !== scope) return
@@ -318,20 +331,20 @@ export const useUI = create((set, get) => ({
       if (timerContext().scopeKey !== scope || observedSession !== session) {
         observedSession = session; phaseCallback = null; workCallback = null
         get().clearTimerSurfaces()
-        void cancelNativeTimer('rest'); void cancelNativeTimer('timed_set'); void endTimerSurface(); void closeWebAlerts()
       }
       const record = state.S.deviceTimer
-      if (timerContext().scopeKey === scope && record && !validTimerContext(record, timerContext())) {
+      if (canWriteActiveSession(scope) && timerContext().scopeKey === scope && record && !validTimerContext(record, timerContext())) {
         get().clearTimerSurfaces()
         committing = true
         useStore.getState().replaceState({ ...useStore.getState().S, deviceTimer: null }, false)
         committing = false
       }
-      if (state.S.notifications !== previous.S.notifications || state.S.sound !== previous.S.sound) {
+      syncHeartbeat()
+      if (canWriteActiveSession(scope) && (state.S.notifications !== previous.S.notifications || state.S.sound !== previous.S.sound)) {
         const timer = readTimer()
         if (validTimerContext(timer, timerContext()) && timer.phase === 'running') { scheduleLocalTimer(timer.kind === 'timed_set' ? 'timed_set' : 'rest', timer.endsAt, false); void syncTimerSurface(timer, state.S) }
       }
     })
-    return () => { disposed = true; void nativeLink?.remove(); void nativeNotificationTap?.remove(); clearInterval(heartbeat); heartbeat = null; unsubscribe(); document.removeEventListener('visibilitychange', changed); window.removeEventListener('storage', storage) }
+    return () => { disposed = true; writer.dispose(); window.removeEventListener('focus', focused); void nativeLink?.remove(); void nativeNotificationTap?.remove(); clearInterval(heartbeat); heartbeat = null; unsubscribe(); document.removeEventListener('visibilitychange', changed); window.removeEventListener('storage', storage) }
   },
 }))

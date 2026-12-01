@@ -169,9 +169,10 @@ export function removeActiveExercise(idx) {
 
 function ActiveWorkout() {
   const update = useStore(s => s.update)
+  const sessionReadOnly = useUI(s => s.sessionReadOnly)
   useEffect(() => {
-    update(state => { state.mediaSize = 'full' })
-  }, [update])
+    if (!sessionReadOnly) update(state => { state.mediaSize = 'full' })
+  }, [update, sessionReadOnly])
   const nav = useNavigate()
   const S = useStore(s => s.S)
   const { startRest, stopRest, work, manualSet, stopManualSet } = useUI()
@@ -199,7 +200,7 @@ function ActiveWorkout() {
   const isSuperset = unit.length > 1
   const workoutStarted = !!A.start
   const adjustmentsLocked = !workoutStarted || !!manualSet || work?.phase === 'work'
-  const navigationLocked = !workoutStarted || !!manualSet || ['work', 'rest', 'confirmation'].includes(work?.phase)
+  const navigationLocked = sessionReadOnly || !workoutStarted || !!manualSet || ['work', 'rest', 'confirmation'].includes(work?.phase)
   const navigateExercise = index => {
     if (navigationLocked || index < 0 || index >= A.entries.length || index === cur) return
     if (work?.phase === 'done') useUI.getState().stopWork()
@@ -570,6 +571,7 @@ function ActiveWorkout() {
   }
 
   return <div className="narrow active-workout workout-player-page page-scenery">
+    {sessionReadOnly && <p role="status">{t('Another tab is controlling this workout. Close it and return here to continue.')}</p>}
     <div className="workout-session-bar">
       <div className="hdr workout-session-header">
         <div className="workout-session-title"><strong>{A.name}</strong><span>{t('{0} sets', done + '/' + total)}</span></div>
@@ -584,7 +586,7 @@ function ActiveWorkout() {
         <div className="wp-superset-members">{unit.map(idx => <button type="button" key={idx} disabled={navigationLocked} aria-current={cur === idx ? 'step' : undefined} onClick={() => navigateExercise(idx)}>{exerciseName(exOr(A.entries[idx].id))}</button>)}</div>
       </div>}
       <div ref={stageRef} tabIndex={-1} className={'workout-unit-stage' + (isSuperset ? ' ss-ex' : '')} data-exidx={cur}>
-        <WorkoutExercisePlayer entryIdx={cur} locked={!workoutStarted} onStartWorkout={startWorkout}
+        <WorkoutExercisePlayer entryIdx={cur} locked={sessionReadOnly || !workoutStarted} onStartWorkout={startWorkout}
           onToggle={i => toggle(cur, i)} onField={(i, f, v) => setField(cur, i, f, v)} onStartTimed={i => startTimed(cur, i)}
           onAddSet={() => addSet(cur)}
           onPrevious={() => navigateExercise(cur - 1)} onNext={() => navigateExercise(cur + 1)} previousDisabled={navigationLocked || cur === 0} nextDisabled={navigationLocked || cur === A.entries.length - 1}
