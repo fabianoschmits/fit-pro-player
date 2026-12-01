@@ -17,7 +17,6 @@ import { setNav, nav } from './lib/nav.js'
 import { initBackButton } from './lib/back.js'
 import { useWakeLock } from './lib/wakelock.js'
 import TabBar from './components/TabBar.jsx'
-import { preloadPageScenery } from './lib/page-scenery-cache.js'
 import PageTransition from './components/PageTransition.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import Modals from './components/Modals.jsx'
@@ -570,7 +569,7 @@ function Shell() {
     openAuthSheet('reset_password')
   }, [auth.recovery])
   useEffect(() => { if (ready && authed) return useUI.getState().connectTimers(); if (!authed) useUI.getState().clearTimerSurfaces(true) }, [ready, authed, auth.user?.id])
-  useEffect(() => { applyPrefs(S.theme, S.accent); void preloadPageScenery(S.theme) }, [S.theme, S.accent])
+  useEffect(() => { applyPrefs(S.theme, S.accent) }, [S.theme, S.accent])
   useEffect(() => {
     if (!ready || navigator.onLine === false) return
     import('./lib/exercise-preloader.js').then(({ preloadExerciseSpritesByIds, getPlanExerciseIds }) => {

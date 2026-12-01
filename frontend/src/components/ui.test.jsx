@@ -13,6 +13,7 @@ let root
 let container
 
 beforeEach(() => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true
   dom = new Window()
   globalThis.window = dom.window
   globalThis.document = dom.window.document

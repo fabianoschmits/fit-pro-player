@@ -1,7 +1,5 @@
 /* Professional workspace: quiet hierarchy, legible controls, mobile-first layouts. */
 :root{--r-md:var(--r);--shadow-1:var(--card-shadow);--shadow-2:var(--toast-shadow);--type-body:15px;--type-meta:12px}
-:is(.management-layout,.management-routine-editor,.professional-page){--label-3:#a7a7b1}
-:root[data-theme="light"] :is(.management-layout,.management-routine-editor,.professional-page){--label-3:#59677a}
 .dialog-layer{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:20px}
 .dialog-backdrop{position:absolute;inset:0;background:var(--overlay);backdrop-filter:blur(5px)}
 .dialog-surface{position:relative;width:min(100%,720px);max-height:90dvh;overflow:auto;background:var(--surface);border:1px solid var(--sep);border-radius:var(--r-xl);padding:20px;box-shadow:var(--shadow-2);animation:dialog-enter 160ms var(--ease)}
@@ -34,9 +32,9 @@
 .professional-page .row-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .professional-page .row-actions>.btn,.professional-page .row.between>.btn{width:auto;min-height:44px;flex:none;padding:10px 14px}
 .professional-page .row-actions>.btn.plain{background:var(--surface-2);color:var(--label);border:1px solid var(--sep)}
-.professional-page .btn.primary{color:#061415;font-weight:700}
+.professional-page .btn.primary{color:var(--on-acc);font-weight:700}
 .professional-program-editor label{font-size:14px;min-width:0;color:var(--label-2)}
-.professional-page .field,.professional-page select,.professional-version-dialog select{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--sep);border-radius:var(--r-sm);background:var(--field-fill);color:var(--label);font:inherit}
+.professional-page .field,.professional-page select,.professional-version-dialog select{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--control-border);border-radius:var(--r);background:var(--field-fill);color:var(--label);font:inherit;font-size:16px}
 .professional-page textarea.field{min-height:92px}
 .professional-page .sect-b>label{margin:12px}
 .professional-editor-grid.program-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-block:16px;align-items:end}
@@ -124,7 +122,7 @@ body:has(.app-status-global) #app{padding-bottom:170px}
 .management-layout .management-nav{display:flex;flex-direction:row;gap:2px;overflow-x:auto;scroll-padding:0;margin:0;padding:0;scrollbar-width:thin;background:none;border:0;border-radius:0}
 .management-layout .management-nav a{display:flex;align-items:center;justify-content:flex-start;text-align:left;flex:0 0 auto;min-height:44px;padding:6px 8px;color:var(--management-muted);font-size:12px;line-height:1.4;text-decoration:none;white-space:nowrap;border:0;border-radius:0;background:transparent;box-shadow:none}
 .management-layout .management-nav a[aria-current="page"]{color:var(--label);background:transparent;box-shadow:none;font-weight:650}
-.management-layout :is(a,button,input,textarea,select,summary):focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.management-layout :is(a,button,input,textarea,select,summary):focus-visible{outline:2px solid var(--focus-ring);outline-offset:3px}
 .management-panel{min-width:0;border:0;border-radius:0;background:transparent;padding:0}
 .management-panel+.management-panel{border-top:1px solid var(--sep);padding-top:16px}
 .management-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
@@ -304,7 +302,7 @@ body:has(.app-status-global) #app{padding-bottom:170px}
 .management-layout .professional-execution-card{min-width:0;border:1px solid var(--sep);border-radius:12px;background:var(--surface-2);overflow:hidden}
 .management-layout .professional-execution-card>summary{display:grid;gap:5px;padding:12px;cursor:pointer;list-style:none}
 .management-layout .professional-execution-card>summary::-webkit-details-marker{display:none}
-.management-layout .professional-execution-card>summary:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.management-layout .professional-execution-card>summary:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
 .management-layout .professional-execution-card[open]>summary{border-bottom:1px solid var(--sep)}
 .professional-execution-card-date{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--label-2);font-size:12px;line-height:1.35}
 .professional-execution-status{flex:none;border-radius:999px;padding:3px 8px;background:var(--acc-soft);color:var(--acc);font-size:11px;font-weight:600}

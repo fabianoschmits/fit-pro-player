@@ -70,7 +70,7 @@
 .management-layout .btn.fpp-choice-row .fpp-button-labels { min-width: 0; flex: 1 1 auto; }
 .management-layout .btn.fpp-choice-row .fpp-button-label { overflow-wrap: anywhere; }
 .management-layout .btn.fpp-choice-row .icn { flex: none; color: var(--label-2); }
-.management-layout .btn.fpp-choice-row:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.management-layout .btn.fpp-choice-row:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .fpp-empty-inline { margin: 0; color: var(--label-2); font-size: 13px; line-height: 1.5; }
 
 .fpp-details-body { display: grid; gap: var(--space-3, 12px); min-width: 0; padding-top: var(--space-3, 12px); }
@@ -80,7 +80,7 @@
 
 /* A workout choice remains a full-row control and gains keyboard support. */
 .fpp-item-button { text-align: left; width: 100%; color: inherit; cursor: pointer; }
-.fpp-item-button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.fpp-item-button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
 /* Mobile: intentional full-width actions without accidental adjacent borders. */
 @media (max-width: 360px) {
@@ -98,8 +98,8 @@
  * button/card reset; FPP animations and specialist player/feed remain intact. */
 :root {
   --fpp-ui-shell-inset: var(--space-4, 16px);
-  --fpp-ui-control-radius: 12px;
-  --fpp-ui-card-radius: 16px;
+  --fpp-ui-control-radius: var(--r);
+  --fpp-ui-card-radius: var(--r-card);
   --fpp-ui-list-gap: var(--space-3, 12px);
   --fpp-ui-text-regular: 14px;
   --fpp-ui-subtle-shadow: 0 4px 18px rgba(0, 0, 0, .10);
@@ -112,7 +112,7 @@
 .fpp-ui-view :where(.btn, .field, .input, select, textarea) { max-width: 100%; }
 .fpp-ui-view :where(button, a, input, select, textarea, [role="button"]):focus-visible,
 .fpp-ui-chat :where(button, a, input, textarea, [role="button"]):focus-visible {
-  outline: 2px solid var(--acc);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
 }
 
@@ -260,7 +260,7 @@
 .fpp-screen-more .more-account-card { min-height: 64px; }
 .fpp-screen-more .more-account-copy { min-width: 0; overflow-wrap: anywhere; }
 .fpp-screen-settings .swatches { gap: var(--space-2); }
-.fpp-screen-settings .swatch:focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; }
+.fpp-screen-settings .swatch:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
 .fpp-screen-settings .swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--acc); }
 .fpp-screen-personal .personal-field-head { row-gap: var(--space-2); }
 .fpp-screen-personal .personal-field-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
@@ -278,7 +278,7 @@
 .fpp-screen-inbox .dm-inbox-row { min-width: 0; }
 .fpp-screen-inbox .dm-preview { min-width: 0; }
 .fpp-screen-conversation .dm-menu-trigger { min-width: 44px; min-height: 44px; }
-.fpp-screen-conversation .dm-menu-trigger:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.fpp-screen-conversation .dm-menu-trigger:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .fpp-screen-support .support-faq-list { min-width: 0; }
 .fpp-screen-support .support-faq-item > button { min-height: 44px; }
 .fpp-screen-tickets .support-list-actions { gap: var(--space-3); }
@@ -337,7 +337,7 @@
 .fpp-ui-lab-menus .am-toolbar-actions button { min-height: 44px; }
 .fpp-ui-lab-player :where(.wpl-page,.wpl-workbench,.wpl-catalogue,.wpl-preview) { min-width: 0; }
 .fpp-ui-lab-player button:focus-visible, .fpp-ui-lab-menus button:focus-visible {
-  outline: 2px solid var(--acc); outline-offset: 3px;
+  outline: 2px solid var(--focus-ring); outline-offset: 3px;
 }
 
 /* Shared confirmation dialogs: no inline spacer between actions. */

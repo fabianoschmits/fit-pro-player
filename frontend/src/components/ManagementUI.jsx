@@ -4,9 +4,9 @@ import AvatarImage from './AvatarImage.jsx'
 import { isAvatarId } from '../lib/avatars.js'
 import { getBrowserSupabaseClient } from '../lib/supabase-client.js'
 
-export function ManagementPanel({ title = undefined, description = undefined, action = undefined, children = undefined, className = '' }) {
+export function ManagementPanel({ title = undefined, description = undefined, action = undefined, children = undefined, className = '', surface = 'plain' }) {
   const id = useId()
-  return <section className={`management-panel ${className}`.trim()} aria-labelledby={title ? id : undefined}>
+  return <section className={`management-panel ${className}`.trim()} data-surface={surface} aria-labelledby={title ? id : undefined}>
     {(title || description || action) && <div className="management-panel-heading">
       <div>{title && <h2 id={id}>{title}</h2>}{description && <p>{description}</p>}</div>
       {action && <div className="management-panel-action">{action}</div>}

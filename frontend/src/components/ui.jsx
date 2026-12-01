@@ -14,6 +14,7 @@
 //   · focus-visible draws a ring; pointer interaction never does
 
 import { useRef, useState, useEffect, useLayoutEffect, useCallback, forwardRef, useId, Children, cloneElement, isValidElement } from 'react'
+import { createPortal } from 'react-dom'
 import Icon from './Icon.jsx'
 import FppPerformanceButton from './FppPerformanceButton.jsx'
 import { useFppActivation } from './useFppActivation.js'
@@ -67,7 +68,7 @@ export function SearchField({ value = undefined, onChange = undefined, onClear =
   return (
     <div className="searchf">
       <Icon name="magnifier" className="lead" />
-      <input className="field" value={value} onChange={onChange} aria-label={rest['aria-label'] || rest.placeholder} {...rest} />
+      <input type="search" className="field" value={value} onChange={onChange} aria-label={rest['aria-label'] || rest.placeholder} {...rest} />
       {!!value && (
         <button type="button" className="clear" onClick={onClear} aria-label={t('Clear')}>
           <Icon name="xmark" />
@@ -289,20 +290,27 @@ export function Row({ icon = undefined, iconTint = undefined, title, subtitle = 
   const trigger = useFppActivation({ onActivate: onClick, disabled: disabled || !onClick, activation })
   const controls = Children.map(children, child => isValidElement(child) && (child.type === Switch || child.type === Slider || child.type === Stepper)
     ? cloneElement(child, { ariaLabel: child.props.ariaLabel || (typeof title === 'string' ? title : undefined), ...(!child.props.ariaLabel && typeof title !== 'string' ? { 'aria-labelledby': titleId } : {}) }) : child)
-  const Tag = onClick ? 'button' : 'div'
-  return (
-    <Tag {...rest} {...(onClick ? { type: 'button', disabled: disabled || trigger.pressed, 'aria-busy': trigger.pressed || rest['aria-busy'] || undefined, 'data-visual-state': trigger.pressed ? 'pressed' : undefined } : {})} className={'lrow' + (onClick ? ' tap fpp-action-trigger' : '') + (danger ? ' danger' : '') + ' ' + className} onClick={onClick ? trigger.run : undefined}>
+  const hasControls = Children.toArray(children).some(child => isValidElement(child) &&
+    ([Switch, Slider, Stepper, Check, FppPerformanceButton].includes(child.type) ||
+      ['button', 'input', 'textarea', 'select', 'a'].includes(child.type) || child.props.onClick))
+  const split = !!onClick && hasControls
+  const Tag = onClick && !split ? 'button' : 'div'
+  const copy = <>
       {icon && <span className="lrow-i" style={iconTint ? { '--tint': iconTint } : null}><Icon name={icon} /></span>}
       {title && <span className="lrow-m">
         <span className="lrow-t" id={titleId}>{title}</span>
         {subtitle && <span className="lrow-s">{subtitle}</span>}
       </span>}
-      {controls}
+      {!split && controls}
       {value != null && <span className="lrow-v">{value}</span>}
       {accessory === 'chevron' && <Icon name="chevronRight" className="lrow-c" />}
       {accessory === 'check' && <Icon name="check" className="lrow-k" />}
-    </Tag>
-  )
+  </>
+  return <Tag {...rest} {...(onClick && !split ? { type: 'button', disabled, 'aria-busy': rest['aria-busy'] || undefined } : {})}
+    className={'lrow' + (onClick && !split ? ' tap fpp-action-trigger' : '') + (danger ? ' danger' : '') + ' ' + className}
+    onClick={onClick && !split ? trigger.run : undefined}>
+    {split ? <><button type="button" className="lrow-trigger" disabled={disabled} aria-labelledby={titleId} onClick={trigger.run}>{copy}</button>{controls}</> : copy}
+  </Tag>
 }
 
 /* ============================ picker ============================ */
@@ -354,6 +362,57 @@ export function ActionGroup({ children = undefined, layout = 'wrap', className =
 }
 
 /* ============================ buttons ============================ */
+
+/** One actions list: sheet on touch layouts, anchored keyboard menu on desktop. */
+export function ActionMenu({ label = t('Mais opções'), items }) {
+  const trigger = useRef(null), menu = useRef(null)
+  const [anchor, setAnchor] = useState(null)
+  const id = useId()
+  const close = useCallback(() => { setAnchor(null); trigger.current?.focus() }, [])
+  useEffect(() => {
+    if (!anchor) return undefined
+    menu.current?.querySelector('button:not(:disabled)')?.focus()
+    const outside = event => {
+      if (!menu.current?.contains(event.target) && !trigger.current?.contains(event.target)) close()
+    }
+    const resize = () => close()
+    document.addEventListener('pointerdown', outside)
+    window.addEventListener('resize', resize)
+    return () => { document.removeEventListener('pointerdown', outside); window.removeEventListener('resize', resize) }
+  }, [anchor, close])
+  const list = (dismiss, desktop = false) => items.map(item => <FppPerformanceButton key={item.id}
+    role={desktop ? 'menuitem' : undefined} variant={item.danger ? 'danger' : 'ghost'} icon={item.icon}
+    disabled={item.disabled} className="fpp-menu-item" onAction={async event => {
+      const result = await item.onSelect(event)
+      if (result !== false) dismiss()
+      return result
+    }}>{item.label}</FppPerformanceButton>)
+  const open = () => {
+    if (window.matchMedia('(max-width:767px)').matches) {
+      require_ui().openSheet(dismiss => <><h3>{label}</h3><div className="fpp-menu-list">{list(dismiss)}</div></>)
+    } else {
+      const box = trigger.current.getBoundingClientRect()
+      setAnchor({ left: Math.max(8, Math.min(box.right - 256, window.innerWidth - 264)), top: Math.min(box.bottom + 8, window.innerHeight - 72) })
+    }
+  }
+  const keys = event => {
+    const buttons = [...menu.current.querySelectorAll('button:not(:disabled)')]
+    const current = buttons.indexOf(document.activeElement)
+    if (event.key === 'Escape' || event.key === 'Tab') { close(); if (event.key === 'Escape') event.preventDefault(); return }
+    let index
+    if (event.key === 'ArrowDown') index = (current + 1) % buttons.length
+    if (event.key === 'ArrowUp') index = (current - 1 + buttons.length) % buttons.length
+    if (event.key === 'Home') index = 0
+    if (event.key === 'End') index = buttons.length - 1
+    if (index !== undefined) { event.preventDefault(); buttons[index]?.focus() }
+  }
+  return <>
+    <FppPerformanceButton ref={trigger} appearance="custom" className="iconbtn" aria-label={label}
+      aria-haspopup="menu" aria-expanded={!!anchor} aria-controls={anchor ? id : undefined} onClick={open}><Icon name="more" /></FppPerformanceButton>
+    {anchor && createPortal(<div ref={menu} id={id} role="menu" aria-label={label} className="fpp-menu-list fpp-context-menu"
+      style={{ left: anchor.left, top: anchor.top, maxHeight: Math.max(44, window.innerHeight - anchor.top - 8) }} onKeyDown={keys}>{list(close, true)}</div>, document.body)}
+  </>
+}
 
 export const Button = FppPerformanceButton
 export { FppPerformanceButton }

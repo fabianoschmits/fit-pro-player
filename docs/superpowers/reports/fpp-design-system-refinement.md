@@ -1,0 +1,20 @@
+# FPP — execução do refinamento de design system
+
+Branch: feat/fpp-design-system-refinement. Base: f191eadd. Execução em andamento; checklist oficial no plano.
+
+## Registro de execução
+
+- A em implementação: tokens/contraste, medidas de controles, semântica de busca/Row, ações imediatas e ActionMenu compartilhado. Não certificado visualmente ainda.
+- Teste inicial dirigido reproduziu 3 falhas esperadas (ativação, Row aninhada, search); os 3 casos passaram após correção. Nenhuma suíte integral/build executado.
+- Ruling: usar o plano como ledger e este único relatório; não gerar briefs/relatórios adicionais. Executar testes por grupo de contratos conforme pedido, sem o ciclo de suíte integral recomendado genericamente pela skill.
+- Checkout original e seus arquivos index.css/training-dto.js/output preservados. Worktree nativo separado, dependências existentes compartilhadas por junction; nenhuma instalação.
+- Oito referências visuais fornecidas na execução: preto/teal, métricas claras, timeline proporcional e hierarquia compacta, sem copiar dados ilustrativos.
+
+## Entrega e validação
+
+Ainda pendentes: etapas subsequentes, revisão visual, validação direcionada final, migrations incrementais, build Vercel único, commit final/push e prévia READY. Nenhuma migration aplicada e nenhuma alteração de produção.
+
+## Etapa A
+Tokens canônicos, accents e contraste de controles consolidados. Preload e camada de cenários operacionais desativados, preservando assets. Controles com alvos de 44px, busca semântica, Row sem botão aninhado e ManagementPanel plain/grouped. ActionMenu reutiliza Button e host existente; menu desktop usa setas/Escape/foco e altura limitada à viewport. Estados e avisos existentes foram preservados.
+
+Validação direcionada: 32 testes aprovados em controls.refinement.test.jsx, FppPerformanceButton.test.jsx e ui.test.jsx. Sete expectativas antigas foram adaptadas porque exigiam atrasos removidos por A-03; agora verificam início imediato, lock real, submit nativo e desmontagem. Ainda não há aprovação visual: a página local permaneceu no carregamento e está em diagnóstico. Sem build, migration aplicada ou produção.

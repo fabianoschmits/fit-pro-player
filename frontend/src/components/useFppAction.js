@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { waitForFppConfirmation } from './fpp-action-timing.js'
 
 const BUSY_STATES = new Set(['loading', 'processing', 'uploading', 'syncing'])
 const BUSY_VISUAL_DELAY = 220
@@ -15,7 +14,6 @@ export function useFppAction({ onAction = undefined, onSuccess = undefined, onEr
   const running = useRef(false)
   const mounted = useRef(true)
   const resetTimer = useRef(null)
-  const completion = useRef(null)
   const requestedState = controlledState ?? managedState
   const state = disabled && requestedState === 'idle' ? 'disabled' : requestedState
   const busy = isFppBusy(state) || managedState === 'loading'
@@ -23,7 +21,7 @@ export function useFppAction({ onAction = undefined, onSuccess = undefined, onEr
 
   useEffect(() => {
     mounted.current = true
-    return () => { mounted.current = false; clearTimeout(resetTimer.current); completion.current?.abort() }
+    return () => { mounted.current = false; clearTimeout(resetTimer.current) }
   }, [])
 
   useEffect(() => {
@@ -54,10 +52,6 @@ export function useFppAction({ onAction = undefined, onSuccess = undefined, onEr
     setManagedState('success')
     if (onSuccess) {
       setConfirming(true)
-      completion.current = new AbortController()
-      const confirmed = await waitForFppConfirmation(event, { signal: completion.current.signal })
-      completion.current = null
-      if (!confirmed || !mounted.current) { running.current = false; return result }
       try { await onSuccess(result) } catch { /* The operation already succeeded. */ }
       if (!mounted.current) { running.current = false; return result }
       setConfirming(false)

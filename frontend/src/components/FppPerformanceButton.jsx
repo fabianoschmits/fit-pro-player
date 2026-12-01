@@ -22,13 +22,10 @@ export const FppPerformanceButton = forwardRef(/** @param {import('./ui-types').
 }, ref) {
   const [input, setInput] = useState('pointer')
   const action = useFppAction({ onAction, onSuccess, onError, state, disabled })
-  const trigger = useFppActivation({ disabled: action.locked, intent, activation, onActivate: (event, deferred) => {
+  const trigger = useFppActivation({ disabled: action.locked, intent, activation, onActivate: event => {
     onClick?.(event)
     if (event.defaultPrevented) return
     if (onAction) void action.run(event)
-    else if (deferred && event.currentTarget.type === 'submit' && event.currentTarget.form?.isConnected) {
-      event.currentTarget.form.requestSubmit(event.currentTarget)
-    }
   } })
   const enhanced = !!onAction || state != null
   const persistenceFeedback = feedback === 'persistence'

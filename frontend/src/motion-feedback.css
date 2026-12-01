@@ -8,13 +8,13 @@
 .fpp-button.sm .fpp-button-reserve[data-symbol=true]::before{width:16px}
 .fpp-button[data-state=pressed]:disabled,.fpp-button[data-state=success]:disabled,.fpp-button[data-state=loading]:disabled,.fpp-button[data-state=processing]:disabled,.fpp-button[data-state=uploading]:disabled,.fpp-button[data-state=syncing]:disabled{opacity:1;cursor:progress}
 .fpp-button[data-visual-state=error]{box-shadow:inset 0 0 0 1px currentColor}
-.fpp-button[data-visual-state=error]:not(.primary){color:var(--red)}
-.fpp-button[data-visual-state=success]:not(.primary){color:var(--acc)}
-.fpp-button[data-visual-state=warning]:not(.primary){color:var(--orange)}
+.fpp-button[data-visual-state=error]:not(.primary){color:var(--status-error)}
+.fpp-button[data-visual-state=success]:not(.primary){color:var(--status-success)}
+.fpp-button[data-visual-state=warning]:not(.primary){color:var(--status-warning)}
 .fpp-button[data-visual-state=offline]:not(.primary){color:var(--label-2)}
 .fpp-button[data-intent=quick]{transition-duration:120ms}
-.fpp-button[data-visual-state=pressed],.fpp-action-trigger[data-visual-state=pressed]{animation:fpp-activate 320ms cubic-bezier(.2,.8,.2,1) both}
-@keyframes fpp-activate{0%{transform:scale(1)}30%,75%{transform:scale(.965)}100%{transform:scale(1)}}
+.fpp-button[data-visual-state=pressed],.fpp-action-trigger[data-visual-state=pressed]{animation:fpp-activate 100ms cubic-bezier(.2,.8,.2,1) both}
+@keyframes fpp-activate{0%{transform:scale(1)}30%,75%{transform:scale(.98)}100%{transform:scale(1)}}
 .fpp-energy-rail{position:absolute;inset:auto 0 0;height:3px;overflow:hidden;pointer-events:none;background:color-mix(in srgb,currentColor 10%,transparent)}
 .fpp-energy-rail>span{display:block;height:100%;background:currentColor;opacity:.65;transform-origin:left;transition:transform 280ms cubic-bezier(.2,.8,.2,1)}
 .fpp-energy-rail[data-indeterminate=true]>span{opacity:.3;transform:scaleX(.35);animation:fpp-energy 1.25s cubic-bezier(.45,0,.55,1) infinite}
@@ -23,7 +23,7 @@
 .fpp-button.sm .fpp-status-animation{width:16px;height:16px}
 .fpp-status-animation .icn{width:100%;height:100%;font-size:inherit}
 .work-set-overlay__done-icon > .fpp-status-animation{width:1em;height:1em}
-.fpp-status-animation[data-state=success]{animation:fpp-confirm 480ms cubic-bezier(.16,1,.3,1) both}
+.fpp-status-animation[data-state=success]{animation:fpp-confirm 160ms cubic-bezier(.16,1,.3,1) both}
 @keyframes fpp-confirm{0%{opacity:0;transform:scale(.86)}65%{opacity:1;transform:scale(1.06)}100%{opacity:1;transform:scale(1)}}
 .fpp-status-busy{height:3px;border-radius:2px;overflow:hidden;background:color-mix(in srgb,currentColor 15%,transparent)}
 .fpp-status-busy>span{height:100%;width:100%;background:currentColor;opacity:.5;transform:scaleX(.4);animation:fpp-energy 1.25s cubic-bezier(.45,0,.55,1) infinite}
@@ -38,15 +38,15 @@
 .fpp-skeleton-copy>span{display:block;height:10px;border-radius:4px;background:var(--surface-2);width:72%}
 .fpp-skeleton-copy>span+span{width:44%;height:8px}
 .fpp-action-feedback{display:flex;align-items:center;gap:8px;color:var(--label-2);font-size:13px;line-height:1.45;min-height:22px}
-.fpp-action-feedback[data-state=success]{color:var(--acc)}
-.fpp-action-feedback[data-state=error]{color:var(--red)}
-.fpp-action-feedback[data-state=warning]{color:var(--orange)}
+.fpp-action-feedback[data-state=success]{color:var(--status-success)}
+.fpp-action-feedback[data-state=error]{color:var(--status-error)}
+.fpp-action-feedback[data-state=warning]{color:var(--status-warning)}
 .fpp-spinner{display:inline-flex;width:19px;height:19px;color:var(--acc)}
 .fpp-spinner svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-dasharray:42 15;animation:fpp-spin 800ms linear infinite}
 @keyframes fpp-spin{to{transform:rotate(360deg)}}
 #toast.fpp-toast{display:flex;align-items:center;justify-content:center;gap:8px}
-#toast.fpp-toast[data-tone=error] .fpp-status-animation{color:var(--red)}
-#toast.fpp-toast[data-tone=success] .fpp-status-animation{color:var(--acc)}
+#toast.fpp-toast[data-tone=error] .fpp-status-animation{color:var(--status-error)}
+#toast.fpp-toast[data-tone=success] .fpp-status-animation{color:var(--status-success)}
 .fpp-quick-control{transition-duration:140ms}
 .fpp-quick,[data-action-intent=quick]{transition:transform 100ms cubic-bezier(.2,.8,.2,1),opacity 180ms cubic-bezier(.2,.8,.2,1)}
 .fpp-quick:active:not(:disabled),[data-action-intent=quick]:active:not(:disabled){transform:scale(.975)}

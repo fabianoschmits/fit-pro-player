@@ -11,13 +11,11 @@ import AppLaunchTransition from './components/AppLaunchTransition.jsx'
 import { installDiagnostics } from './lib/diagnostics.js'
 import { installPwaViewport } from './lib/pwa-viewport.js'
 import { pwaInstaller } from './lib/pwa-install.js'
-import { preloadPageScenery } from './lib/page-scenery-cache.js'
 import './index.css'
 import './professional.css'
 import './management-workspace.css'
 import './motion-feedback.css'
 import './fpp-ui-foundations.css'
-import './page-scenery-legibility.css'
 
 installPwaViewport({ native: MOBILE })
 // Capture the browser offer at startup, before the lazy settings page mounts.
@@ -27,10 +25,6 @@ installDiagnostics()
 createRoot(document.getElementById('root')).render(
   <StrictMode><AuthProvider><App /><AppStatus /><AppLaunchTransition /></AuthProvider></StrictMode>
 )
-
-// Backgrounds are CSS images, so request and decode them before a route first
-// needs to paint them. Waiting for the service worker/idle time caused a flash.
-void preloadPageScenery(document.documentElement.dataset.theme)
 
 // Not in the mobile build: the native shell already serves everything from disk.
 if (!MOBILE && 'serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) {
