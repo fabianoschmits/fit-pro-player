@@ -20,7 +20,7 @@ import TrainingPlanPreview from '../components/training/TrainingPlanPreview.jsx'
 import { weeklyPlanToWorkspace } from '../lib/training-workspace.js'
 import { t } from '../lib/i18n.js'
 
-function HistoricalPlan({ assignment, repo }) {
+function HistoricalPlan({ assignment, repo, onRevoke }) {
  const [version,setVersion]=useState(null),[error,setError]=useState('')
  const loading=useRef(false),alive=useRef(true)
  useEffect(()=>{alive.current=true;return()=>{alive.current=false}},[])
@@ -35,6 +35,7 @@ function HistoricalPlan({ assignment, repo }) {
   <summary>{assignment.program_title} · Plano histórico · {professionalDate(assignment.created_at)}</summary>
   {error&&<p role="alert" className="fpp-inline-notice" data-tone="error">{error}<Button onClick={load}>Tentar novamente</Button></p>}
   {!version&&!error&&<p role="status">Carregando plano…</p>}
+  {onRevoke&&assignment.status==='active'&&<Button onClick={()=>onRevoke(assignment)}>{t('Encerrar prescrição')}</Button>}
   {version&&<TrainingPlanPreview state={weeklyPlanToWorkspace(version.weekly_plan,version.workout_titles)}/>}
  </details>
 }
@@ -74,7 +75,7 @@ function StudentProfile({studentId,professionalId}) {
  {data.relationshipActive&&<Link className="management-button" to={`/professional/students/${studentId}/periodization`}>{t('Training cycles')}</Link>}
  <nav ref={sectionNavRef} className="management-section-nav fpp-scroll-tabs" aria-label="Seções do aluno">{[['summary','Resumo'],['training','Plano'],['history','Histórico'],['notes','Anotações'],['relationship','Vínculo']].map(([value,label])=><Link key={value} to={`?section=${value}`} aria-current={section===value?'page':undefined}>{label}</Link>)}</nav>
  <section className="card fpp-card-flow" hidden={section!=='training'}><h2>Plano atual</h2><p className="student-active-plan-status" role="status">{selectedPlan ? `Usando seu plano: ${selectedPlan.program_title}` : data.assignments?.length ? 'Não está usando seu plano. O aluno está usando treinos pessoais ou outro plano.' : 'Nenhum plano seu está em uso.'}</p><h3>{data.draft?.title || plan?.program_title || 'Nenhum plano criado'}</h3><p>{data.draft && data.draft.revision!==data.draft.sent_revision ? 'Alterações não enviadas' : plan ? `Plano enviado em ${professionalDate(plan.created_at)}` : 'Crie o primeiro plano para este aluno.'}</p>{data.relationshipActive&&<Link className="management-button management-button-primary" to={`/professional/students/${studentId}/plan`}>{data.draft || plan ? 'Gerenciar plano' : `Criar plano para ${data.displayName || 'aluno'}`}</Link>}{!data.relationshipActive&&data.assignments?.map(item=><p key={item.id}>{item.program_title} · Plano histórico · {professionalDate(item.created_at)}</p>)}</section>
- <section className="card" hidden={!['training','history'].includes(section)}><h2>Planos enviados</h2>{data.assignments?.map(assignment=><HistoricalPlan key={assignment.id} assignment={assignment} repo={repo}/>)}</section>
+ <section className="card" hidden={!['training','history'].includes(section)}><h2>Planos enviados</h2>{data.assignments?.map(assignment=><HistoricalPlan key={assignment.id} assignment={assignment} repo={repo} onRevoke={data.relationshipActive?item=>confirmSheet({title:t('Encerrar prescrição?'),message:t('O plano deixará de estar disponível para novos treinos. O histórico será preservado.'),confirmText:t('Encerrar prescrição'),onConfirm:async()=>{await repo.revokeAssignment(item.id);setReload(value=>value+1);return true}}):undefined}/>)}</section>
  <section className="card professional-execution-history" hidden={section!=='history'}><h2>Histórico de treinos</h2>
  {historyLoading&&<p role="status">Carregando histórico de treinos…</p>}
  {historyError&&<p role="alert">{historyError}<Button aria-label={historyPage.items.length?'Tentar carregar mais treinos':'Tentar carregar histórico'} onAction={historyPage.items.length?loadMoreHistory:()=>setHistoryRetry(value=>value+1)}>Tentar novamente</Button></p>}

@@ -10,7 +10,13 @@ export function createMessageRepository(client) {
     block: peer => rpc('community_block_user', { p_peer: peer }),
     unblock: peer => rpc('community_unblock_user', { p_peer: peer }),
     hasBlock: peer => rpc('community_has_block', { p_peer: peer }),
-    blocks: () => rpc('community_list_blocks'),
+    blocks: async () => {
+      const rows=await rpc('community_list_blocks')
+      if(!rows?.length)return []
+      const {data,error}=await client.from('profiles').select('id,display_name,avatar_ref').in('id',rows.map(row=>row.blocked_id))
+      const profiles=new Map((error?[]:data||[]).map(profile=>[profile.id,profile]))
+      return rows.map(row=>({...row,...profiles.get(row.blocked_id)}))
+    },
     inbox: (offset = 0, query = '') => rpc('community_message_inbox', { p_offset: offset, p_query: query }),
     history: (peer, before = null) => rpc('community_message_history', { p_peer: peer, p_before: before }),
     unread: () => rpc('community_message_unread_count'),

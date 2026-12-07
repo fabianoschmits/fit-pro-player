@@ -105,7 +105,7 @@ export default function ConsoleConversation() {
   } })
   const run = (event, key, perform, text) => operation.run({ key, perform, text, fppInput: fppActionInput(event) })
   const actionState = key => acting === key ? operation.state : 'idle'
-  const update = (event, key, changes) => run(event, key, () => repo.updateTicket(ticketId, { status: ticket.status, priority: ticket.priority, assignedAdminId: ticket.assignedAdminId, ...changes }), 'Chamado atualizado.')
+  const update = (event, key, changes) => run(event, key, () => repo.updateTicket(ticketId, changes), 'Chamado atualizado.')
   const back = '/console/support' + (params.size ? `?${params}` : '')
 
   const charCount = draft.length

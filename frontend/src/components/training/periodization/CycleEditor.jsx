@@ -12,12 +12,12 @@ const uid = () => crypto.randomUUID()
 const makeBlock = (weeks = 1, type = 'custom') => ({ id: uid(), name: t(TYPE_LABELS[TYPES.indexOf(type)] || 'Training block'), type, weeks, description: '', plan: { routines: [], week: {} }, progression: { mode: 'manual' }, goals: '', notes: '' })
 export function newCycle(template) {
   const blocks = template === 8 ? [makeBlock(1, 'adaptation'), makeBlock(6, 'hypertrophy'), makeBlock(1, 'deload')] : template === 12 ? [makeBlock(2, 'adaptation'), makeBlock(4, 'hypertrophy'), makeBlock(5, 'strength'), makeBlock(1, 'deload')] : [makeBlock()]
-  return normalizeTrainingCycle({ id: uid(), name: '', goal: '', description: '', startDate: today(), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, status: 'draft', blocks, pauses: [], reviews: [] })
+  return normalizeTrainingCycle({ id: uid(), name: '', goal: '', description: '', startDate: today(), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, status: 'draft', localOnly:true, blocks, pauses: [], reviews: [] })
 }
 const blockName = block => block.name || t(TYPE_LABELS[TYPES.indexOf(block.type)] || 'Training block')
 const dateText = date => date ? new Date(`${String(date).slice(0, 10)}T12:00:00`).toLocaleDateString(dateLocale()) : '—'
 
-export default function CycleEditor({draft,step,setStep,originalCycle,timeline,editable,update,updateBlock,moveBlock,busy,professional,scopeKey,online,cycle,requestStatus,persist,openBlock}){return <>
+export default function CycleEditor({draft,step,setStep,originalCycle,timeline,editable,update,updateBlock,moveBlock,busy,professional,scopeKey,online,cycle,requestStatus,persist,openBlock,studentId}){return <>
       <nav className="period-steps" aria-label={t('Cycle editor')}>{STEPS.map((label, index) => <button key={label} aria-current={step === index ? 'step' : undefined} onClick={() => setStep(index)}><span>{index + 1}</span>{t(label)}</button>)}</nav>
       {step === 0 && <section className="period-panel period-fields">
         <label>{t('Cycle name')}<input value={draft.name} onChange={event => update({ name: event.target.value })} maxLength={120} /></label>
@@ -41,6 +41,6 @@ export default function CycleEditor({draft,step,setStep,originalCycle,timeline,e
         </fieldset>{!editable(row) && <p className="period-muted">{t('Started blocks are locked. Only future blocks can change.')}</p>}
       </article>)}<Timeline rows={timeline}/><Button onClick={() => update({ blocks: [...draft.blocks, makeBlock()] })}>{t('Add block')}</Button></section>}
       {step === 2 && <section className="period-blocks">{timeline.map(row=><article className="period-panel" key={row.id}><h2>{blockName(row)}</h2><p>{row.plan?.routines?.length||0} {t('Routines')}</p><Button onClick={()=>openBlock(row.id)}>{t('Block plans')}</Button></article>)}</section>}
-      {step === 3 && <section className="period-panel"><h2>{draft.name || t('New cycle')}</h2><p>{draft.goal}</p><Timeline rows={timeline} /><p className="period-muted">{t('Review dates and prescriptions before activation.')}</p>{!professional && <Button disabled={busy || (!online && scopeKey !== 'visitor')} onClick={() => requestStatus(draft.status === 'paused' ? 'paused' : draft.startDate > today(draft?.timeZone || cycle?.timeZone) ? 'scheduled' : 'active')}>{t('Activate cycle')}</Button>}</section>}
+      {step === 3 && <section className="period-panel"><h2>{draft.name || t('New cycle')}</h2><p>{draft.goal}</p><Timeline rows={timeline} /><p className="period-muted">{t('Review dates and prescriptions before activation.')}</p>{professional&&studentId&&<Button disabled={busy||!online} onClick={()=>requestStatus(cycle?.confirmed||cycle?.confirmedVersion?cycle.status:'scheduled')}>{t('Send for review')}</Button>}{!professional && <Button disabled={busy || (!online && scopeKey !== 'visitor')} onClick={() => requestStatus(draft.status === 'paused' ? 'paused' : draft.startDate > today(draft?.timeZone || cycle?.timeZone) ? 'scheduled' : 'active')}>{t('Activate cycle')}</Button>}</section>}
       <div className="period-footer"><Button disabled={busy} onClick={() => persist(draft)}>{t(draft.status === 'draft' ? 'Save draft and close' : 'Save changes')}</Button>{step > 0 && <Button onClick={() => setStep(step - 1)}>{t('Back')}</Button>}{step < 3 && <Button onClick={() => setStep(step + 1)}>{t('Continue')}</Button>}</div>
  </>}

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getBrowserSupabaseClient } from '../../lib/supabase-client.js'
 import { createSupportRepository } from '../../lib/support.js'
@@ -23,7 +23,9 @@ export default function ConsoleMessages() {
   const [actionNotice, setActionNotice] = useState('')
 
   // Default tab order requested: pendentes primeiro, lidas, respondidas, resolvidas, todas e arquivadas
-  const activeTab = params.get('tab') || 'pending'
+  const legacyStatus=!params.has('tab')?params.get('status'):null
+  const activeTab=params.get('tab')||(legacyStatus==='answered'?'answered':legacyStatus==='unread'?'all':'pending')
+  useEffect(()=>{if(!['unread','answered'].includes(legacyStatus))return;setParams(previous=>{const next=new URLSearchParams(previous);next.set('tab',legacyStatus==='unread'?'all':'answered');if(legacyStatus==='answered')next.delete('status');return next},{replace:true})},[legacyStatus,setParams])
   const page = Math.max(0, Number.parseInt(params.get('page'), 10) || 0)
 
   // Map tab to specific status filters
@@ -124,10 +126,11 @@ export default function ConsoleMessages() {
     setActionNotice('')
     try {
       const ids = Array.from(selectedIds)
-      await Promise.all(ids.map(id => repo.updateTicket(id, { status })))
-      setSelectedIds(new Set())
-      setSelectionMode(false)
-      setActionNotice(`${ids.length} chamado(s) marcado(s) como ${label}.`)
+      const results = await Promise.allSettled(ids.map(id => repo.updateTicket(id, { status })))
+      const failed = ids.filter((_, index) => results[index].status === 'rejected')
+      setSelectedIds(new Set(failed))
+      setSelectionMode(failed.length > 0)
+      setActionNotice(`${ids.length - failed.length} chamado(s) marcado(s) como ${label}. ${failed.length} falha(s).`)
       refresh()
     } catch {
       setActionNotice('Falha ao atualizar chamados selecionados.')
@@ -143,10 +146,11 @@ export default function ConsoleMessages() {
     setBulkBusy(true)
     setActionNotice('')
     try {
-      await Promise.all(ids.map(id => repo.deleteTicket(id)))
-      setSelectedIds(new Set())
-      setSelectionMode(false)
-      setActionNotice(`${ids.length} chamado(s) excluído(s) com sucesso.`)
+      const results = await Promise.allSettled(ids.map(id => repo.deleteTicket(id)))
+      const failed = ids.filter((_, index) => results[index].status === 'rejected')
+      setSelectedIds(new Set(failed))
+      setSelectionMode(failed.length > 0)
+      setActionNotice(`${ids.length - failed.length} chamado(s) excluído(s). ${failed.length} falha(s).`)
       refresh()
     } catch {
       setActionNotice('Falha ao excluir chamados selecionados.')

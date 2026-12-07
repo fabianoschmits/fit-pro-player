@@ -23,7 +23,10 @@ export function createSupportRepository({ client = undefined } = {}) {
   const listTickets = (filters = {}) => rpc('ops_support_list_tickets', { p_query: filters.query || null, p_status: filters.status || null, p_category: filters.category || null, p_priority: filters.priority || null, p_assigned_admin_id: filters.assignedAdminId || null, p_from_date: filters.fromDate || null, p_to_date: filters.toDate || null, p_limit: filters.limit || 50, p_offset: filters.offset || 0 }).then(rows).then(items => items.map(mapTicket))
   const adminTicketDetail = ticketId => rpc('ops_support_ticket_detail', { p_ticket_id: ticketId }).then(value => ({ ...(value?.ticket ? mapTicket({ ...value.ticket, ticket_id: value.ticket.id, category_slug: value.category?.slug, category_label: value.category?.label, messages: value.messages, events: value.events, report_context: value.report_context }) : {}), messages: value?.messages || [], events: value?.events || [] }))
   const reply = (ticketId, body) => rpc('ops_support_reply', { p_ticket_id: ticketId, p_body: body })
-  const updateTicket = (ticketId, { status = null, priority = null, assignedAdminId = null } = {}) => rpc('ops_support_update_ticket', { p_ticket_id: ticketId, p_status: status, p_priority: priority, p_assigned_admin_id: assignedAdminId })
+  const updateTicket=(ticketId,patch={})=>{
+    const values={};for(const [key,column] of [['status','status'],['priority','priority'],['assignedAdminId','assigned_admin_id']])if(Object.hasOwn(patch,key)&&patch[key]!==undefined)values[column]=patch[key]
+    return rpc('ops_support_patch_ticket',{p_ticket_id:ticketId,p_patch:values})
+  }
   const markRead = ticketId => rpc('ops_support_mark_read', { p_ticket_id: ticketId })
   const listFaqAdmin = () => rpc('ops_support_list_faq').then(rows).then(items => items.map(mapFaq))
   const saveFaqArticle = ({ articleId = null, categorySlug, question, answer, sortOrder = 0, isFeatured = false, isPublished = false }) => rpc('ops_support_save_faq', { p_article_id: articleId, p_category_slug: categorySlug, p_question: question, p_answer: answer, p_sort_order: sortOrder, p_is_featured: isFeatured, p_is_published: isPublished })

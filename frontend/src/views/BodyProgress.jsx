@@ -340,15 +340,16 @@ function CheckinView({ S, checkins, selected = undefined, setSelected, period, s
     } catch (failure) { setSaveError(appErrorMessage(failure, t('Não foi possível salvar neste dispositivo. Tente novamente.'))); return }
   }
   const saveGoal = async () => {
-    if (!part) return false
+    if(!part)return false
     setGoalError('')
-    update(state => {
-      state.bodyMeasurementGoals = { ...(state.bodyMeasurementGoals || {}) }
-      if (goalDraft > 0 && goalDraft <= 400) state.bodyMeasurementGoals[selected] = Math.round(goalDraft * 10) / 10
-      else delete state.bodyMeasurementGoals[selected]
-    })
-    if (useStore.getState().persistence?.state === 'error') throw new Error('local-write-failed')
-    if (!(goalDraft > 0)) useUI.getState().toast('Meta removida', { tone: 'success' })
+    if(goalDraft==null||goalDraft===''){
+      if(goal!=null)confirmSheet({title:t('Remove goal?'),message:'O histórico de medidas será preservado.',confirmText:t('Remove goal'),danger:true,onConfirm:async()=>{update(state=>{state.bodyMeasurementGoals={...state.bodyMeasurementGoals};delete state.bodyMeasurementGoals[selected]});if(!await useStore.getState().flushPersistence())throw new Error('local-write-failed');useUI.getState().toast('Meta removida');return true}})
+      return false
+    }
+    if(!Number.isFinite(Number(goalDraft))||goalDraft<=0||goalDraft>400){setGoalError('Informe uma medida maior que zero e até 400 cm.');return false}
+    update(state=>{state.bodyMeasurementGoals={...state.bodyMeasurementGoals,[selected]:Math.round(goalDraft*10)/10}})
+    if(!await useStore.getState().flushPersistence())throw new Error('local-write-failed')
+    return true
   }
 
   const currentValue = latestValues[selected]
@@ -476,8 +477,9 @@ function EvolutionView({ S, checkins, selected = undefined, setSelected, period,
     message: 'Esta circunferência será removida do histórico corporal.',
     confirmText: t('Delete'),
     danger: true,
-    onConfirm: () => {
+    onConfirm: async () => {
       update(state => { state.bodyMeasurements = removeBodyMeasurement(state.bodyMeasurements, point.id, selected) })
+      if(!await useStore.getState().flushPersistence())throw new Error('local-write-failed')
       useUI.getState().toast('Circunferência excluída')
     },
   })
@@ -524,7 +526,7 @@ function EvolutionView({ S, checkins, selected = undefined, setSelected, period,
         {visibleHistory.length ? <div className="bp-timeline">{[...visibleHistory].reverse().map((point, index, reversed) => {
           const previous = reversed[index + 1]
           const pointDelta = previous ? Math.round((point.value - previous.value) * 10) / 10 : null
-          return <div key={point.id} className={`bp-timeline-row${point.date === sourceDate ? ' selected' : ''}`}><span className="bp-timeline-dot" /><div><strong>{fmtDate(point.date, true)}</strong><span>{pointDelta == null ? 'Primeiro registro deste período' : `${formatDelta(pointDelta)} desde a medição anterior`}</span></div><b>{formatCm(point.value)}</b><button type="button" onClick={() => remove(point)} aria-label={`Excluir circunferência de ${fmtDate(point.date)}`}><Icon name="trash" /></button></div>
+          return <div key={point.id} className={`bp-timeline-row${point.date === sourceDate ? ' selected' : ''}`}><span className="bp-timeline-dot" /><div><strong>{fmtDate(point.date, true)}</strong><span>{pointDelta == null ? 'Primeiro registro deste período' : `${formatDelta(pointDelta)} desde a medição anterior`}</span></div><b>{formatCm(point.value)}</b><button type="button" onClick={()=>useUI.getState().openSheet(close=><MeasurementCorrection point={point} partId={selected} close={close}/>)} aria-label={`Corrigir circunferência de ${fmtDate(point.date)}`}><Icon name="edit"/></button><button type="button" onClick={() => remove(point)} aria-label={`Excluir circunferência de ${fmtDate(point.date)}`}><Icon name="trash" /></button></div>
         })}</div> : <div className="bp-empty"><Icon name="chartLine" /><strong>Sem medição desta região</strong><span>Escolha outra circunferência ou volte para o check-in.</span></div>}
       </section>}
     </div>
@@ -770,4 +772,17 @@ export default function BodyProgress() {
     {mode === 'compare' && <CompareView checkins={checkins} />}
     <CheckinHistory S={S} checkins={checkins} onOpenEvolution={openHistoricalCheckin} />
   </main>
+}
+
+export function MeasurementCorrection({point,partId,close}){
+ const [value,setValue]=useState(point.value),[error,setError]=useState(''),attempt=useRef(false),owner=useRef(useStore.getState().getScopeToken())
+ const save=async()=>{
+  const store=useStore.getState()
+  if(!store.isScopeCurrent(owner.current))return false
+  if(!Number.isFinite(Number(value))||value<=0||value>400){setError('Informe uma medida maior que zero e até 400 cm.');return false}
+  if(!attempt.current){const before=store.S;store.update(state=>{state.bodyMeasurements=upsertBodyMeasurement(state.bodyMeasurements,{date:point.date,partId,value})});attempt.current=useStore.getState().S!==before;if(!attempt.current)throw new Error('local-write-failed')}
+  if(!await useStore.getState().flushPersistence())throw new Error('local-write-failed')
+  return useStore.getState().isScopeCurrent(owner.current)
+ }
+ return <section><h3>Corrigir medida · {fmtDate(point.date,true)}</h3><NumberField value={value} onChange={setValue} decimal aria-label="Medida em centímetros" disabled={attempt.current}/>{error&&<p role="alert">{error}</p>}<Button onAction={save} onSuccess={close} onError={()=>setError(t('Não foi possível salvar neste dispositivo. Tente novamente.'))}>{t('Save')}</Button></section>
 }

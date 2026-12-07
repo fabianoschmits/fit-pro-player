@@ -61,7 +61,7 @@ export default function ConsoleSprites() {
         localStorage.removeItem(CUSTOM_TEMPLATE_STORAGE_KEY)
       }
     } catch {
-      // ignore
+      // Storage cleanup is optional.
     }
   }, [])
 
@@ -118,19 +118,19 @@ export default function ConsoleSprites() {
 
   const copyTextToClipboard = text => {
     if (navigator?.clipboard?.writeText) {
-      return navigator.clipboard.writeText(text).catch(() => {})
+      return navigator.clipboard.writeText(text).then(()=>true).catch(()=>{window.prompt('Não foi possível copiar. Copie o texto manualmente:',text);return false})
     }
     const textArea = document.createElement('textarea')
     textArea.value = text
     document.body.appendChild(textArea)
     textArea.select()
     try {
-      document.execCommand('copy')
+      if(!document.execCommand('copy'))throw new Error('copy-failed')
     } catch {
-      // ignore
-    }
-    document.body.removeChild(textArea)
-    return Promise.resolve()
+      window.prompt('Não foi possível copiar. Copie o texto manualmente:',text)
+      return Promise.resolve(false)
+    } finally { textArea.remove() }
+    return Promise.resolve(true)
   }
 
   // Copy full prepared prompt directly from the official 1.324 prompts catalogue
@@ -141,7 +141,7 @@ export default function ConsoleSprites() {
       return
     }
 
-    await copyTextToClipboard(promptText)
+    if(!await copyTextToClipboard(promptText))return
     setActiveCopiedFeedback({ id: item.id, type: 'prompt' })
     setCopiedMap(prev => {
       const next = { ...prev, [item.id]: 'prompt' }
@@ -152,7 +152,7 @@ export default function ConsoleSprites() {
 
   // Copy ONLY the exercise name in Portuguese
   const handleCopyNamePt = async item => {
-    await copyTextToClipboard(item.namePt)
+    if(!await copyTextToClipboard(item.namePt))return
     setActiveCopiedFeedback({ id: item.id, type: 'name' })
     setCopiedMap(prev => {
       const next = { ...prev, [item.id]: 'name' }
@@ -184,7 +184,7 @@ export default function ConsoleSprites() {
 
   const handleCopyFromPreview = async () => {
     if (!previewPromptText) return
-    await copyTextToClipboard(previewPromptText)
+    if(!await copyTextToClipboard(previewPromptText))return
     setPreviewCopied(true)
     if (previewItem) {
       setActiveCopiedFeedback({ id: previewItem.id, type: 'prompt' })
@@ -342,7 +342,7 @@ export default function ConsoleSprites() {
 
             <div className="console-sprites-metric-card is-done-card">
               <span className="console-sprites-metric-val">{completedCount}</span>
-              <strong className="console-sprites-metric-title">Concluídos nesta aba</strong>
+              <strong className="console-sprites-metric-title">Marcados localmente nesta aba</strong>
               <small className="console-sprites-metric-sub">Marcados pelo admin</small>
             </div>
 

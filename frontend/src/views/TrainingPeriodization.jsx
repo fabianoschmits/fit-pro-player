@@ -15,7 +15,9 @@ import { useWeeklyHistory } from '../lib/use-weekly-history.js'
 import { useTrainingCheckins } from '../lib/training-checkin-state.js'
 import { completedWeeklyHistory, weeklyWorkoutMetrics } from '../lib/weekly-progress-core.js'
 import { weeklyExerciseCatalog } from '../lib/exercises.js'
-import { normalizeTrainingCycle, validateTrainingCycle, buildCycleTimeline, getEffectiveCycleState, isCycleBlockStarted, buildCycleReview, buildBlockReview } from '../lib/training-periodization.js'
+import { normalizeTrainingCycle, validateTrainingCycle, buildCycleTimeline, getEffectiveCycleState, isCycleBlockStarted, buildCycleReview, buildBlockReview, copyCyclePlan } from '../lib/training-periodization.js'
+import {useUI} from '../store/useUI.js'
+import {confirmSheet} from '../sheets.jsx'
 import { useFormDraft } from '../components/useFormDraft.js'
 import { parseCycleLocation,cycleSearch } from '../lib/training-cycle-navigation.js'
 import CycleEditor,{newCycle} from '../components/training/periodization/CycleEditor.jsx'
@@ -55,13 +57,15 @@ function PeriodizationView({ professional = false, plans = [], templates = [], a
   const reviewBlock = route.blockId
   const setReviewBlock = blockId => go({view:'review',blockId,routineId:null})
   const repository = useTrainingCycles({ studentId: professional ? params.studentId : undefined, professional })
-  const { cycles: storedCycles = [], loading, online, error, save, scopeKey } = repository
+  const { cycles: storedCycles = [], loading, online, error, save, archive, deleteDraft, refresh, scopeKey } = repository
   const cycles = professional && !params.studentId ? storedCycles.filter(item => item.status === 'draft') : storedCycles
   const S = useStore(state => state.S)
   const {draft:editor,setDraft:setEditor,clearDraft,dirty} = useFormDraft({draftKey:`cycle:${professional}:${params.studentId||''}`,initialValue:null})
   const [message, setMessage] = useState(''), [busy, setBusy] = useState(false), [confirmation, setConfirmation] = useState(null)
   const [reviewNote, setReviewNote] = useState(''), [reviewAction, setReviewAction] = useState('keep')
   const [editorScope, setEditorScope] = useState(scopeKey)
+  const [undoArchive,setUndoArchive]=useState(null)
+  useEffect(()=>setUndoArchive(null),[scopeKey])
   const [comparisonIds, setComparisonIds] = useState(['', ''])
   const cycle = cycles.find(item => item.id === selected)
   const draft = editorScope === scopeKey && ['edit','block'].includes(route.view) && (selected === 'new' || editor?.id === selected) ? editor : null
@@ -88,7 +92,7 @@ function PeriodizationView({ professional = false, plans = [], templates = [], a
   }) }))
   const begin = value => { if (dirty && editor?.id !== value.id) { setMessage(t('Continue your unsaved cycle before editing another.')); return } setEditor(clone(value)); setEditorScope(scopeKey); go({cycleId:cycles.some(item=>item.id===value.id)?value.id:'new',view:'edit',step:'info',blockId:null,routineId:null}); setMessage(''); setConfirmation(null) }
   function duplicateCycle(source, clearPlans = false) {
-    begin(normalizeTrainingCycle({ id: uid(), name: source.name, goal: source.goal, description: source.description, startDate: today(), timeZone: source.timeZone, status: 'draft', revision: 0, blocks: source.blocks.map(block => ({ id: uid(), name: block.name, type: block.type, weeks: block.weeks, description: block.description, progression: clone(block.progression || { mode: 'manual' }), goals: clone(block.goals || ''), notes: block.notes || '', plan: clearPlans ? { routines: [], week: {} } : clone(block.plan) })), pauses: [], reviews: [] }))
+    begin(normalizeTrainingCycle({ id: uid(), name: source.name, goal: source.goal, description: source.description, startDate: today(), timeZone: source.timeZone, status: 'draft', localOnly:true, revision: 0, blocks: source.blocks.map(block => ({ id: uid(), name: block.name, type: block.type, weeks: block.weeks, description: block.description, progression: clone(block.progression || { mode: 'manual' }), goals: clone(block.goals || ''), notes: block.notes || '', plan: clearPlans ? { routines: [], week: {} } : copyCyclePlan(block.plan,{retainReferences:professional&&Boolean(params.studentId)}) })), pauses: [], reviews: [] }))
   }
   async function persist(value, close = true) {
     if (professional && !params.studentId) value = { ...value, status: 'draft' }
@@ -139,7 +143,8 @@ function PeriodizationView({ professional = false, plans = [], templates = [], a
   const comparableExercises=comparisonDetails.length===2?(comparisonDetails[0].performance.exerciseMetrics||[]).filter(metric=>comparisonDetails[1].performance.exerciseMetrics?.some(other=>other.key===metric.key)):[]
   return <div className="periodization-view fpp-ui-view">
     <AppHeader title={t('Training cycles')} subtitle={t('Plan blocks. Review real training.')} backTo={draft ? undefined : professional ? (params.studentId ? `/professional/students/${params.studentId}` : '/professional') : '/plan'} action={!draft && <Button onClick={() => begin(newCycle(8))}>{t('New cycle')}</Button>} />
-    {(error || message) && <p className="period-notice" role="alert">{message || t('Unable to save cycle')}</p>}
+    {(error || message) && <p className="period-notice" role="alert">{message || t(error?.code==='40001'?'Cycle changed. Reload before trying again.':'Unable to save cycle')}<Button onClick={refresh}>{t('Reload')}</Button></p>}
+    {undoArchive&&<div role="status">{t('Cycle archived')}<Button onAction={async()=>{await archive(undoArchive,false);setUndoArchive(null)}}>{t('Undo')}</Button></div>}
     {!online && <p className="period-notice">{t('Offline changes are saved as drafts.')}</p>}
     {professional && <p className="period-notice">{t('Activation requires the student to select this cycle. Private training history is not shown here.')}</p>}
     {professional && params.studentId && !draft && templates.length > 0 && <section className="period-panel period-fields"><label>{t('Cycle templates')}<select value="" onChange={event => { const template = templates.find(item => item.id === event.target.value); if (template) duplicateCycle(template, true) }}><option value="">{t('Select template')}</option>{templates.map(template => <option key={template.id} value={template.id}>{template.name}</option>)}</select></label><p className="period-muted">{t('Choose the authorized student plan again for every block.')}</p></section>}
@@ -151,9 +156,9 @@ function PeriodizationView({ professional = false, plans = [], templates = [], a
     {route.view==='review' && <Button onClick={()=>go({view:'detail',blockId:null})}>{t('Back')}</Button>}
     {draft && <Button onClick={()=>go({cycleId:null,view:'list',blockId:null,routineId:null})}>{t('All cycles')}</Button>}
     {draft ? <>
-      {route.view==='block'?<CycleBlockEditor row={timeline.find(row=>row.id===route.blockId)} S={S} professional={professional} sources={sources} updateBlock={updateBlock} editable={editable} busy={busy} openRoutine={openRoutine} routineId={route.routineId} onBack={()=>route.routineId?go({routineId:null}):go({view:'edit',step:'plans',blockId:null})}/>:<CycleEditor draft={draft} step={step} setStep={setStep} originalCycle={originalCycle} timeline={timeline} editable={editable} update={update} updateBlock={updateBlock} moveBlock={moveBlock} busy={busy} professional={professional} scopeKey={scopeKey} online={online} cycle={cycle} requestStatus={requestStatus} persist={persist} openBlock={id=>go({view:"block",blockId:id,routineId:null})}/>}
+      {route.view==='block'?<CycleBlockEditor retainReferences={professional&&Boolean(params.studentId)} row={timeline.find(row=>row.id===route.blockId)} S={S} professional={professional} retainReferences={professional&&Boolean(params.studentId)} sources={sources} updateBlock={updateBlock} editable={editable} busy={busy} openRoutine={openRoutine} routineId={route.routineId} onBack={()=>route.routineId?go({routineId:null}):go({view:'edit',step:'plans',blockId:null})}/>:<CycleEditor draft={draft} step={step} setStep={setStep} originalCycle={originalCycle} timeline={timeline} editable={editable} update={update} updateBlock={updateBlock} moveBlock={moveBlock} busy={busy} professional={professional} scopeKey={scopeKey} online={online} studentId={params.studentId} cycle={cycle} requestStatus={requestStatus} persist={persist} openBlock={id=>go({view:"block",blockId:id,routineId:null})}/>}
     </> : cycle ? <>
-      {route.view==='review'?<CycleReview review={review} reviewBlock={reviewBlock} setReviewBlock={setReviewBlock} timeline={timeline} coverage={coverage} professional={professional} history={history} S={S} begin={begin} cycle={cycle} setStep={setStep} reviewAction={reviewAction} setReviewAction={setReviewAction} reviewNote={reviewNote} setReviewNote={setReviewNote} busy={busy} persist={persist} scopeKey={scopeKey}/>:<CycleDetail cycle={cycle} effectiveState={effectiveState} timeline={timeline} professional={professional} params={params} begin={begin} setStep={setStep} duplicateCycle={duplicateCycle} online={online} scopeKey={scopeKey} busy={busy} requestStatus={requestStatus} setConfirmation={setConfirmation} setSelected={setSelected} setReviewBlock={setReviewBlock}/>}
+      {route.view==='review'?<CycleReview review={review} reviewBlock={reviewBlock} setReviewBlock={setReviewBlock} timeline={timeline} coverage={coverage} professional={professional} history={history} S={S} begin={begin} cycle={cycle} setStep={setStep} reviewAction={reviewAction} setReviewAction={setReviewAction} reviewNote={reviewNote} setReviewNote={setReviewNote} busy={busy} persist={persist} scopeKey={scopeKey}/>:<CycleDetail canManageDraft={cycle.authorId===scopeKey||cycle.localOnly===true} onArchive={async()=>{const result=await archive(cycle,!cycle.archivedAt);if(result.archivedAt)setUndoArchive({...cycle,archivedAt:result.archivedAt,actorStateRevision:result.actorStateRevision});useUI.getState().toast(t(result.archivedAt?'Cycle archived':'Cycle restored'))}} onDelete={()=>confirmSheet({title:t('Delete cycle draft?'),message:cycle.name,confirmText:t('Delete'),danger:true,onConfirm:async()=>{await deleteDraft(cycle);setSelected(null);return true}})} cycle={cycle} effectiveState={effectiveState} timeline={timeline} professional={professional} params={params} begin={begin} setStep={setStep} duplicateCycle={duplicateCycle} online={online} scopeKey={scopeKey} busy={busy} requestStatus={requestStatus} setConfirmation={setConfirmation} setSelected={setSelected} setReviewBlock={setReviewBlock}/>}
     </> : <>
       {!loading && !cycles.length && <section className="period-panel period-empty"><Icon name="calendar" /><h2>{t('Build your next training cycle')}</h2><p>{t('Choose a starting structure and adjust each block.')}</p><div className="period-actions">{[8, 12, 0].map(template => <Button key={template} onClick={() => begin(newCycle(template))}>{template ? `${template} ${t('weeks')}` : t('Custom cycle')}</Button>)}</div></section>}
       <div className="period-fields"><SearchField aria-label={t('Search cycles')} value={route.q} onChange={event=>go({q:event.target.value})} onClear={()=>go({q:''})}/><label>{t('Status')}<select value={route.status} onChange={event=>go({status:event.target.value})}>{['','current','scheduled','draft','previous','archived'].map(value=><option key={value} value={value}>{t(value||'All')}</option>)}</select></label></div>

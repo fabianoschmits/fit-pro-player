@@ -13,6 +13,9 @@ try {
   try { await db.exec(readFileSync('supabase/migrations/'+file,'utf8').replace(/^\uFEFF/, '')) }
   catch(error) { throw new Error(file+': '+error.message,{cause:error}) }
  }
- const results=await db.exec(readFileSync('supabase/tests/202612010001_training_periodization.sql','utf8'))
- console.log('PASS targeted periodization database authorization and migration scenario',results.length,'statements')
-} finally { await db.close() }
+ const targets=process.argv.slice(2)
+ for(const target of targets.length?targets:['supabase/tests/202612010001_training_periodization.sql']){
+ const results=await db.exec(readFileSync(target,'utf8'))
+ console.log('PASS targeted periodization database authorization and migration scenario',results.length,'statements',target)
+ }
+} catch(error) { console.error('FAIL',error.message,error.code||'',error.where||error.cause?.message||'');process.exitCode=1 } finally { await db.close() }

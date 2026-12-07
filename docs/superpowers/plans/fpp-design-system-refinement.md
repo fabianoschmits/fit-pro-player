@@ -435,7 +435,7 @@ Esta etapa especifica mutações; não substitui repositórios por gravações a
 
 ### I-01 — fechar proteção de rotinas e CRUD customizado
 
-- [ ] Pendente.
+- [x] Implementado; provas automatizadas direcionadas na etapa I, revisão integrada em K.
 - **Objetivo/alteração:** corrigir AddToRoutine contornando readOnly e padronizar fluxos de mutação pessoal.
 - **Arquivos:** `frontend/src/sheets.jsx` (`AddToRoutine`, `CustomExForm`, `deleteCustomEx`, `ExercisePicker`), `frontend/src/views/RoutineEdit.jsx`, `frontend/src/views/Library.jsx`.
 - **Reuso/contrato:** useStore.update/flushPersistence; domínio plan→repository.savePlan→`save_athlete_plan`; customEx em preferences→savePreferences→`save_account_preferences`. Sem migration.
@@ -445,7 +445,7 @@ Esta etapa especifica mutações; não substitui repositórios por gravações a
 
 ### I-02 — corrigir metas e permitir correção corporal por data
 
-- [ ] Pendente.
+- [x] Implementado; provas automatizadas direcionadas na etapa I, revisão integrada em K.
 - **Objetivo/alteração:** valor inválido não pode remover meta; remoção e edição corporal têm consequência/durabilidade explícitas.
 - **Arquivos:** `frontend/src/views/BodyProgress.jsx`, `frontend/src/views/WeightProgress.jsx`, `frontend/src/sheets.jsx` (`BwSheet`, `GoalSheet`), `frontend/src/lib/body-measurements.js` apenas se for necessário expor helper atual.
 - **Reuso/contrato:** upsertBodyMeasurement/removeBodyMeasurement, syncProfileWeightFromBodyweight, useLocalSheetSave/flushPersistence; body→saveBody→`save_athlete_body`; metas→savePreferences→`save_account_preferences`. Sem migration.
@@ -455,7 +455,7 @@ Esta etapa especifica mutações; não substitui repositórios por gravações a
 
 ### I-03 — alinhar conclusão, importação e exclusão ao resultado durável
 
-- [ ] Pendente.
+- [x] Implementado; provas automatizadas direcionadas na etapa I, revisão integrada em K.
 - **Objetivo/alteração:** corrigir feedback/fechamento antecipado nos caminhos comprovados de sheets, sem refazer motores.
 - **Arquivos:** `frontend/src/sheets.jsx` (`WorkoutFinishNote`, `doFinishWorkout`, `PlanImport`, `ImportSummary`, `WorkoutDetail`), `frontend/src/store/useStore.js` somente retorno/orquestração de operação se necessário; `frontend/src/lib/finish-workout.js` somente contrato de retorno se a orquestração atual não o expuser.
 - **Reuso/contrato:** completeSessionRecovery/queueSessionOperation, journal de execução, useLocalSheetSave/flushPersistence e `_pendingWorkoutDeletes`; RPCs atuais start/append/complete/abandon_workout_session e `delete_completed_workout`. Sem migration.
@@ -465,7 +465,7 @@ Esta etapa especifica mutações; não substitui repositórios por gravações a
 
 ### I-04 — corrigir fontes de ciclo e envio profissional
 
-- [ ] Pendente.
+- [x] Implementado; provas automatizadas direcionadas na etapa I, revisão integrada em K.
 - **Objetivo/alteração:** remover referências inválidas do template próprio e enviar proposta pelo contrato já disponível.
 - **Arquivos:** `frontend/src/views/ProfessionalTrainingPeriodization.jsx`, `frontend/src/views/TrainingPeriodization.jsx`, componentes CycleEditor/CycleBlockEditor de F-02; `frontend/src/lib/training-periodization.js` somente helper de cópia específico se necessário.
 - **Reuso/contrato:** repository.save(cycle,studentId)→`save_training_cycle(p_cycle jsonb,p_expected_revision bigint,p_operation_id uuid,p_student_id uuid default null)`. Sem migration.
@@ -475,7 +475,7 @@ Esta etapa especifica mutações; não substitui repositórios por gravações a
 
 ### I-05 — completar arquivo/restauração e exclusão de draft de ciclo
 
-- [ ] Pendente.
+- [x] Implementado; provas automatizadas direcionadas na etapa I, revisão integrada em K.
 - **Objetivo/alteração:** lifecycle explícito sem apagar versões/execuções nem confundir arquivo com cancelamento.
 - **Arquivos futuros:** `supabase/migrations/202612010003_training_cycle_lifecycle.sql`; `frontend/src/lib/training-periodization-repository.js`, `frontend/src/lib/use-training-cycles.js`, `frontend/src/lib/training-periodization-core.js`, `frontend/src/lib/persisted-state.js` somente normalização compatível de campos; CycleList/CycleDetail de F-02.
 - **Reuso:** autorização, revision, journal `training_cycle_operations`, loaded cycles e locks por ator/ciclo existentes. Os novos comandos e retorno são fechados abaixo.
@@ -496,7 +496,7 @@ Os dois comandos verificam conta/ator, propriedade ou vínculo autorizado pelo c
 
 ### I-06 — corrigir administração de chamados e completar FAQ
 
-- [ ] Pendente.
+- [x] Implementado; provas automatizadas direcionadas na etapa I, revisão integrada em K.
 - **Objetivo/alteração:** status não pode apagar responsável implicitamente; links de filas devem funcionar; excluir FAQ deve ser real.
 - **Arquivos futuros:** `supabase/migrations/202612010004_ops_support_patch_ticket.sql`; `frontend/src/lib/support.js`, `frontend/src/features/console/ConsoleOverview.jsx`, `ConsoleMessages.jsx`, `ConsoleConversation.jsx`, `ConsoleFaq.jsx` no mesmo diretório.
 - **Reuso:** createSupportRepository, updateTicket, deleteFaqArticle→`ops_support_delete_faq`, confirmação e recursos atuais. Só patch exige migration; FAQ e paginação de tickets não exigem.
@@ -508,7 +508,7 @@ Os dois comandos verificam conta/ator, propriedade ou vínculo autorizado pelo c
 
 ### I-07 — fechar gerenciamento de pedidos, assignments e rascunhos
 
-- [ ] Pendente.
+- [x] Implementado; provas automatizadas direcionadas na etapa I, revisão integrada em K.
 - **Objetivo/alteração:** expor operações corretas já suportadas e adicionar cancelamento do próprio pedido pendente.
 - **Arquivos futuros:** `supabase/migrations/202612010005_cancel_professional_link_request.sql`; `frontend/src/lib/professional-workflow.js`, `frontend/src/views/StudentProfessionals.jsx`, `StudentProfessionalDetail.jsx`, `ProfessionalStudentPage.jsx`, `ProfessionalStudentPlan.jsx`, `ProfessionalPrograms.jsx`, `ProfessionalInvites.jsx` em `frontend/src/views/`; `frontend/src/components/StudentProfessionalInvite.jsx`.
 - **Reuso/contratos existentes:** revokeAssignment→`revoke_program_assignment`; programPage({archived}), updateProgramMetadata, deleteProgram; revokeInvite/deleteInvite; savePlanDraft/studentPlanDraft/sendPlan e leitura da versão já enviada.
@@ -520,7 +520,7 @@ Os dois comandos verificam conta/ator, propriedade ou vínculo autorizado pelo c
 
 ### I-08 — tornar ações sociais e operacionais honestas
 
-- [ ] Pendente.
+- [ ] UI implementada e testes direcionados aprovados; certificação de cleanup pendente: CLI autenticada sem acesso ao projeto FPP (403). Verificação remota será retomada em K; não certificar exclusão de mídia enquanto isso.
 - **Objetivo/alteração:** confirmar exclusões/ocultação, resolver identidades autorizadas e não anunciar clipboard falho.
 - **Arquivos:** `frontend/src/views/Community.jsx`, `frontend/src/views/CommunityMessages.jsx`, `frontend/src/components/community/CommunityComments.jsx`, `UserBlockActions.jsx` no mesmo diretório; `frontend/src/features/console/ConsoleSprites.jsx`.
 - **Reuso/contratos:** posts próprios/cleanup atual; community_comments C/R/U/D; repository de mensagens update/delete/hide/block; `profiles.select('id,display_name,avatar_ref').in('id',blockedIds)` em lote; clipboard atual. Sem migration.

@@ -27,7 +27,7 @@ export default function ConsoleOverview() {
       <section aria-label="Atendimento"><SectionTitle>Atendimento</SectionTitle>
         {!messages && <Alert onRetry={refresh}>Não foi possível carregar o resumo de mensagens.</Alert>}
         <SectionBody className="console-attention"><WorkspaceLink to="/console/support" icon="list" title="Mensagens dos usuários" description="Leia, responda e organize os chamados enviados à equipe." count={messages?.pendingCount} />
-          {messages && <div className="console-summary-strip"><Link to="/console/support?status=unread"><strong>{messages.unreadCount}</strong> Não lidas</Link><Link to="/console/support?status=pending"><strong>{messages.pendingCount}</strong> Pendentes</Link><Link to="/console/support?status=answered"><strong>{messages.answeredCount}</strong> Respondidas</Link></div>}
+          {messages && <div className="console-summary-strip"><Link to="/console/support?tab=all&status=unread"><strong>{messages.unreadCount}</strong> Não lidas</Link><Link to="/console/support?tab=pending"><strong>{messages.pendingCount}</strong> Pendentes</Link><Link to="/console/support?tab=answered"><strong>{messages.answeredCount}</strong> Respondidas</Link></div>}
         </SectionBody>
         <SectionBody><WorkspaceLink to="/console/faq" icon="clipboard" title="Perguntas frequentes" description="Organize as respostas disponíveis em Ajuda e suporte." /></SectionBody>
       </section>

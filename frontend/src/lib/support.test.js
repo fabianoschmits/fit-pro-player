@@ -6,6 +6,14 @@ function clientWith(data) {
 }
 
 describe('support repository', () => {
+  it('preserves absent patch fields and sends explicit null only for unassignment', async () => {
+    const client=clientWith({id:'ticket-1'}),repo=createSupportRepository({client})
+    await repo.updateTicket('ticket-1',{status:'read'})
+    expect(client.rpc).toHaveBeenLastCalledWith('ops_support_patch_ticket',{p_ticket_id:'ticket-1',p_patch:{status:'read'}})
+    await repo.updateTicket('ticket-1',{assignedAdminId:null})
+    expect(client.rpc).toHaveBeenLastCalledWith('ops_support_patch_ticket',{p_ticket_id:'ticket-1',p_patch:{assigned_admin_id:null}})
+  })
+
   it('maps user ticket creation to the protected RPC', async () => {
     const client = clientWith('ticket-1')
     const repo = createSupportRepository({ client })

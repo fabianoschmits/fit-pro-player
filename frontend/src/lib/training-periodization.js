@@ -42,3 +42,11 @@ export function buildProgressionSuggestions(blocks,workouts,catalog=EXIDX) {
  }
  return result
 }
+
+// Detach only new personal/template copies; never normalize historical payloads this way.
+export function copyCyclePlan(source,{retainReferences=false}={}){
+ const plan=structuredClone({routines:source.routines||[],week:source.week||{},...(source.rest?{rest:true}:{})})
+ if(retainReferences){plan.programVersionId=source.programVersionId;plan.programAssignmentId=source.programAssignmentId;return plan}
+ plan.routines=plan.routines.map(routine=>{const copy={...routine};for(const key of ['assigned','assignedDayKey','assignmentId','programVersionId','programAssignmentId','professionalId','relationshipId'])delete copy[key];return copy})
+ return plan
+}

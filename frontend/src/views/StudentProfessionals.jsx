@@ -10,6 +10,7 @@ import { FppSkeleton } from '../components/FppFeedback.jsx'
 import { professionalDate } from '../lib/professional-ux.js'
 
 
+import { confirmSheet } from '../sheets.jsx'
 import { Button } from '../components/ui.jsx'
 import ManagementLayout from '../components/ManagementLayout.jsx'
 import { ManagementPanel, ManagementEmpty, ManagementAvatar, ManagementStatus } from '../components/ManagementUI.jsx'
@@ -40,7 +41,7 @@ function ProfessionalsOverview() {
     {error && <p role="alert" className="management-error">{error} <Button onClick={refresh}>{t('Tentar novamente')}</Button></p>}
     {busy ? <FppSkeleton label={t('Carregando…')} /> : data && <>
       <Link className="management-shortcut" to="/plan">Planos recebidos · Abrir biblioteca</Link>
-      {data.requests.some(request=>request.status==='pending')&&<ManagementPanel title="Solicitações pendentes"><RequestRows requests={data.requests.filter(request=>request.status==='pending')}/></ManagementPanel>}
+      {data.requests.some(request=>request.status==='pending')&&<ManagementPanel title="Solicitações pendentes"><RequestRows requests={data.requests.filter(request=>request.status==='pending')} onCancel={request => confirmSheet({ title: t('Cancelar solicitação?'), message: request.professionalName, confirmText: t('Cancelar solicitação'), onConfirm: async () => { await repo.cancelLinkRequest(request.id); refresh(); return true } })}/></ManagementPanel>}
       {data.requests.some(request=>request.status!=='pending')&&<details className="fpp-details-flow"><summary>Histórico de solicitações</summary><RequestRows requests={data.requests.filter(request=>request.status!=='pending')}/></details>}
 
       <ManagementPanel title={t('Profissionais vinculados ({0})', data.professionals.length)}>{data.professionals.length ? <div className="management-person-list">{data.professionals.map(person => <Link className="management-person-link" to={`/student/professionals/${person.professionalId}`} key={person.professionalId}>
@@ -51,4 +52,4 @@ function ProfessionalsOverview() {
   </ManagementLayout>
 }
 
-function RequestRows({requests}) {return requests.map(request=><article key={request.id} className="fpp-request-row"><h3>{request.professionalName}</h3><ManagementStatus>{request.status==='pending'?'Aguardando resposta':request.status==='accepted'?'Aceito':request.status==='rejected'?'Recusado':'Cancelado'}</ManagementStatus><p>{request.status==='pending'?'Solicitação enviada':request.status==='accepted'?'Solicitação aceita':request.status==='rejected'?'Solicitação recusada':'Solicitação cancelada'}</p><time>{professionalDate(request.createdAt)}</time></article>)}
+function RequestRows({requests,onCancel}) {return requests.map(request=><article key={request.id} className="fpp-request-row"><h3>{request.professionalName}</h3><ManagementStatus>{request.status==='pending'?'Aguardando resposta':request.status==='accepted'?'Aceito':request.status==='rejected'?'Recusado':'Cancelado'}</ManagementStatus><p>{request.status==='pending'?'Solicitação enviada':request.status==='accepted'?'Solicitação aceita':request.status==='rejected'?'Solicitação recusada':'Solicitação cancelada'}</p><time>{professionalDate(request.createdAt)}</time>{request.status==='pending'&&onCancel&&<Button onClick={()=>onCancel(request)}>{t('Cancelar solicitação')}</Button>}</article>)}

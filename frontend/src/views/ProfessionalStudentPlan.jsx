@@ -54,6 +54,24 @@ function StudentPlan({ studentId, routineId = undefined }) {
      finally { if (alive.current) setBusy(false) }
    } })
  }
+ const restoreSent = () => confirmSheet({title:t('Restaurar última versão enviada?'),message:t('As alterações atuais do rascunho serão substituídas. O plano enviado e o histórico serão preservados.'),confirmText:t('Restaurar'),onConfirm:async()=>{
+   if(pending.current)return false
+   pending.current=true;setBusy(true);setError('')
+   try {
+     const current=await repo.studentPlanDraft(studentId)
+     if(!current||current.revision!==draft?.revision)throw Object.assign(new Error('draft-conflict'),{code:'40001'})
+     const assignments=await repo.assignments()
+     const sent=assignments.filter(item=>item.program_id===current.program_id&&item.student_user_id===studentId&&item.relationship_id===current.relationship_id).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at))[0]
+     if(!sent)throw new Error('sent-version-unavailable')
+     const version=await repo.version(sent.version_id)
+     if(!version?.weekly_plan)throw new Error('sent-version-unavailable')
+     const workspace=weeklyPlanToWorkspace(version.weekly_plan,version.workout_titles)
+     const saved=await repo.savePlanDraft(studentId,current.title,workspace,current.revision)
+     if(alive.current){memory.setDraft({saved,title:saved.title,workspace:saved.workspace});memory.clearDraft()}
+     return true
+   }catch(failure){if(alive.current)setError(failure.code==='40001'?t('O plano mudou em outro dispositivo. Reabra antes de salvar.'):t('Não foi possível restaurar a versão enviada.'));return false}
+   finally{pending.current=false;if(alive.current)setBusy(false)}
+ }})
  const create = workspace => { setState(workspace || weeklyPlanToWorkspace()); setDirty(true) }
  const chooseTemplate = async item => { try { const versions = await repo.versions(item.id); if (!alive.current) return; const version = versions[0]; if (!version?.weekly_plan) throw new Error('model-without-version'); create(weeklyPlanToWorkspace(version.weekly_plan, version.workout_titles)); setTitle(item.title); setTemplates(null); setError('') } catch (cause) { if (alive.current) setError(appErrorMessage(cause, 'Não foi possível abrir este modelo.')); throw cause } }
  if (routineId && state) return <fieldset disabled={busy} style={{ display: 'contents' }}><RoutineEditor mode="professional" studentProfile={student?.profile || {}} state={{ ...prefs, ...state, onboardingDone: true }} onUpdate={update} routineId={routineId} basePath={base} onSave={save} /></fieldset>
@@ -83,6 +101,7 @@ function StudentPlan({ studentId, routineId = undefined }) {
      <div className="card management-plan-status" data-pending={dirty || draft?.sent_revision !== draft?.revision} role="status"><strong>{dirty || draft?.sent_revision !== draft?.revision ? 'Alterações não enviadas' : 'Plano enviado ao aluno'}</strong>{draft && !dirty && <p>Rascunho salvo · {new Date(draft.updated_at).toLocaleString('pt-BR')}</p>}</div>
 
      <TrainingPlanWorkspace renderRoutineDetails={routine=><ProfessionalWorkoutDuration routine={routine} studentProfile={student.profile||{}} context={{...prefs,...routine}} onApply={busy?undefined:exercises=>update(next=>{const item=next.routines.find(value=>value.id===routine.id);if(item)item.ex=exercises.map(entry=>({...entry}))})}/>} state={{ ...prefs, ...state }} onOpen={id => nav(`${base}/r/${id}`)} onAdd={() => { const id = crypto.randomUUID(); update(next => { next.routines.push({ id, name: `Treino ${String.fromCharCode(65 + next.routines.length)}`, ex: [] }) }); nav(`${base}/r/${id}`) }} />
+     {draft?.sent_revision>0&&<Button disabled={busy} onClick={restoreSent}>{t('Restaurar última versão enviada')}</Button>}
      <ActionGroup layout="equal" className="management-plan-actions"><Button feedback="persistence" disabled={busy || !title.trim()} onAction={save}>Salvar para depois</Button><Button variant="primary" disabled={busy || !title.trim()} onClick={send}>{draft?.sent_revision ? 'Enviar atualização' : 'Enviar ao aluno'}</Button></ActionGroup>
    </>}
  </ManagementLayout>

@@ -94,6 +94,7 @@ export default function CommunityComments({ post, client, userId = undefined, ow
   }
   const remove = async comment => {
     if (sendingRef.current || pending.current.has(comment.id)) return
+    if(!window.confirm('Excluir este comentário e suas respostas? Esta ação não pode ser desfeita.'))return
     pending.current.add(comment.id); setMenu(null); setError('')
     try {
       const result = await client.from('community_comments').delete().eq('id', comment.id).eq('author_id', userId)

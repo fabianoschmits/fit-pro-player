@@ -337,3 +337,12 @@ describe('body progress page', () => {
     expect(document.activeElement?.id).toBe('bp-evolution-map')
   })
 })
+
+it('does not remove an existing goal when 401 cm is entered',async()=>{
+ mocks.S={body:'female',bodyMeasurements:[],bodyMeasurementGoals:{'right-arm':32}}
+ await render();await click(container.querySelector('[data-map-body] button'))
+ const input=container.querySelector('.bp-goal-control input')
+ await act(async()=>{Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set.call(input,'401');input.dispatchEvent(new Event('input',{bubbles:true}))})
+ mocks.update.mockClear();await click(container.querySelector('.bp-goal-control button'))
+ expect(mocks.update).not.toHaveBeenCalled();expect(mocks.S.bodyMeasurementGoals['right-arm']).toBe(32);expect(container.textContent).toContain('400 cm')
+})

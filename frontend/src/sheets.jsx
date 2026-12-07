@@ -300,10 +300,7 @@ function BwSheet({ required = undefined, onDone = undefined, close, date = undef
     onDone?.(n)
   })
   const recent = [...st.bodyweight].reverse().slice(0, 3)
-  const delEntry = d => update(s => {
-    s.bodyweight = s.bodyweight.filter(b => b.d !== d)
-    syncProfileWeightFromBodyweight(s)
-  })
+  const delEntry = d => confirmSheet({title:t('Delete body weight?'),message:`${fmtDate(d,true)} · ${fmtNum(toDisplayMass(S().bodyweight.find(item=>item.d===d)?.w||0,unit))} ${unit}`,confirmText:t('Delete'),danger:true,onConfirm:async()=>{update(s=>{s.bodyweight=s.bodyweight.filter(item=>item.d!==d);syncProfileWeightFromBodyweight(s)});await flushLocalSave();return true}})
   return <>
     <fieldset disabled={action.needsPersistence} style={{ display: 'contents' }}>
     <h3>{required ? t('Quick check-in') : existingForDate ? t('Edit body weight') : t('Log body weight')}</h3>
@@ -352,7 +349,8 @@ export function bwSheet(opts = {}) {
 // the one action where "just try it" is expensive — it's someone's entire training
 // history — so the numbers, the unit conversion and the exercises we couldn't recognise
 // are all on screen before the confirm button.
-function ImportSummary({ parsed, close }) {
+function ImportSummary({ parsed, close, sheetId }) {
+  const action=useLocalSheetSave(sheetId)
   const st = useStore(s => s.S)
   const isBW = parsed.kind === 'bodyweight'
   const have = isBW
@@ -360,14 +358,7 @@ function ImportSummary({ parsed, close }) {
     : parsed.workouts.filter(w => st.workouts.some(x => x.d === w.d)).length
   const fresh = (isBW ? parsed.bodyweight.length : parsed.workouts.length) - have
 
-  const doImport = () => {
-    let res = { added: 0 }
-    update(s => { res = mergeImport(s, parsed) })
-    close()
-    toast(isBW
-      ? t('{0} weigh-ins imported', res?.added)
-      : t('{0} workouts imported', res?.added))
-  }
+  const doImport=()=>action.run(()=>{let result;update(state=>{result=mergeImport(state,parsed)});return result},result=>{close();toast(isBW?t('{0} weigh-ins imported',result?.added):t('{0} workouts imported',result?.added))})
 
   return <>
     <h3>{parsed.source ? t('Import from {0}', parsed.source) : t('Import history')}</h3>
@@ -414,7 +405,7 @@ function ImportSummary({ parsed, close }) {
       </div>
     </>}
 
-    <Button variant="primary" onClick={doImport} disabled={!fresh}>
+    <>{action.error&&<FppActionFeedback state="error">{action.error}</FppActionFeedback>}</><Button feedback="persistence" variant="primary" onAction={action.needsPersistence?action.retry:doImport} onSuccess={action.complete} onError={action.onError} disabled={!fresh&&!action.needsPersistence}>
       {fresh ? t('Import') : t('Nothing new to import')}
     </Button>
     <div style={{ height: 8 }} />
@@ -434,7 +425,7 @@ export function importFromApp(file, onDone) {
     if (parsed.kind === 'bodyweight' ? !parsed.bodyweight.length : !parsed.workouts.length) {
       toast(t('Nothing to import from that file')); return
     }
-    ui().openSheet(close => <ImportSummary parsed={parsed} close={close} />)
+    ui().openSheet((close,context) => <ImportSummary parsed={parsed} close={close} sheetId={context.id} />)
     onDone && onDone()
   }
   rd.onerror = () => toast(t('Could not read that file'))
@@ -470,7 +461,7 @@ function GoalSheet({ close, sheetId }) {
     <div style={{ height: 14 }} />
     {action.error && <FppActionFeedback state="error">{action.error}</FppActionFeedback>}
     <Button feedback="persistence" variant="primary" onAction={action.needsPersistence ? action.retry : save} onSuccess={action.complete} onError={action.onError} loadingLabel={t('Salvando…')} successLabel={t('Saved')}>{action.needsPersistence ? t('Tentar novamente') : t('Save goal')}</Button>
-    {st.targetW && <><div style={{ height: 8 }} /><Button variant="danger" disabled={action.needsPersistence} onClick={() => { update(s => { s.targetW = null }); close(); toast(t('Goal removed')) }}>{t('Remove goal')}</Button></>}
+    {st.targetW && <><div style={{ height: 8 }} /><Button variant="danger" disabled={action.needsPersistence} onClick={() => confirmSheet({title:t('Remove goal?'),message:t('Your body weight history will be preserved.'),confirmText:t('Remove goal'),danger:true,onConfirm:async()=>{update(s=>{s.targetW=null});await flushLocalSave();close();toast(t('Goal removed'));return true}})}>{t('Remove goal')}</Button></>}
   </>
 }
 export const goalSheet = () => { let sheetId; const h = ui().openSheet((close, context) => <GoalSheet sheetId={context?.id || sheetId} close={close} />); sheetId = h.id; return h }
@@ -640,26 +631,33 @@ export const exerciseDetailSheet = (ex, neighbors) => ui().openSheet(close => <E
 
 /* ============================ add to routine ============================ */
 function AddToRoutine({ ex, close }) {
+  const owner=useRef(useStore.getState().getScopeToken())
   const st = useStore(s => s.S)
   const pick = rid => {
     close()
     const isNew = rid === '_new'
     exConfigSheet(ex, null, cfg => {
+      if(!useStore.getState().isScopeCurrent(owner.current))throw new Error('account-scope-changed')
+      const destination=S().routines.find(item=>item.id===rid)
+      if(!isNew&&(!destination||destination.assigned))throw new Error(t('This routine is read-only'))
+      let saved
       update(s => {
         let r = isNew ? { id: routineId(), name: t('New routine'), emoji: DEFAULT_GLYPH, ex: [] } : s.routines.find(x => x.id === rid)
         if (isNew) s.routines.push(r)
-        if (r) r.ex.push({ id: ex.id, ...cfg })
+        if(!r||r.assigned)throw new Error(t('This routine is read-only'))
+        r.ex.push({id:ex.id,...cfg});saved=r
       })
-      const r = isNew ? S().routines[S().routines.length - 1] : st.routines.find(x => x.id === rid)
+      return saved
+    }, null, isNew ? null : st.routines.find(x => x.id === rid),undefined,undefined,r=>{
       toast(t('“{0}” added to {1}', exerciseName(ex), r ? r.name : t('routine')))
       if (isNew && r) { beginPersonalRoutineJourney(r.id,{hasName:Boolean(r.name),hasExercises:r.ex.length>0}); nav('/plan/r/' + r.id) }
-    }, null, isNew ? null : st.routines.find(x => x.id === rid))
+    })
   }
   return <>
     <h3 className="capitalize">{t('Add “{0}”', exerciseName(ex))}</h3>
     <div className="muted small" style={{ marginBottom: 12 }}>{t('Pick a routine — sets, reps & weight come next.')}</div>
     <div className="list">
-      {st.routines.map(r => <button type="button" key={r.id} className="item" onClick={() => pick(r.id)}>
+      {st.routines.filter(r=>!r.assigned).map(r => <button type="button" key={r.id} className="item" onClick={() => pick(r.id)}>
         <span className="lrow-i"><RoutineMuscleThumb routine={r} body={st.body} /></span>
         <div className="grow"><div className="tt">{r.name}</div><div className="ss">{exCount(r.ex.length)}</div></div>
         {r.ex.some(e => e.id === ex.id) && <span className="tag">{t('already in')}</span>}<Icon name="plus" className="chev" />
@@ -719,12 +717,14 @@ function CustomExForm({ existing, prefill, onDone = undefined, close, sheetId })
 export const customExSheet = (existing, onDone, prefill) => { let sheetId; const h = ui().openSheet((close, context) => <CustomExForm existing={existing} prefill={prefill} onDone={onDone} sheetId={context?.id || sheetId} close={close} />); sheetId = h.id; return h }
 
 export function deleteCustomEx(ex, afterDelete) {
+  if(!(S().customEx||[]).some(item=>item.id===ex.id))return
   if (S().active?.entries.some(e => e.id === ex.id)) { toast(t('Finish your current workout first')); return }
   confirmSheet({
     title: t('Delete “{0}”?', exerciseName(ex)),
     message: t('It will be removed from your routines. Already-logged workouts keep their sets.'),
     confirmText: t('Delete'), danger: true,
-    onConfirm: () => {
+    onConfirm: async () => {
+      if(!(S().customEx||[]).some(item=>item.id===ex.id)||S().active?.entries.some(item=>item.id===ex.id))throw new Error(t('Finish your current workout first'))
       update(s => {
         // Keep display and muscle metadata in history before the custom catalogue row disappears.
         const snapshot = exerciseMuscleSnapshot(ex)
@@ -734,9 +734,10 @@ export function deleteCustomEx(ex, afterDelete) {
           if (!e.muscleSnapshot || !Object.keys(e.muscleSnapshot).length) e.muscleSnapshot = snapshot
         }))
         s.customEx = (s.customEx || []).filter(x => x.id !== ex.id)
-        s.routines.forEach(r => { r.ex = r.ex.filter(e => e.id !== ex.id); cleanupSg(r.ex) })
+        s.routines.filter(r=>!r.assigned).forEach(r => { r.ex = r.ex.filter(e => e.id !== ex.id); cleanupSg(r.ex) })
         delete s.exWeights[ex.id]
       })
+      await flushLocalSave()
       toast(t('Exercise deleted'))
       afterDelete && afterDelete()
     }
@@ -886,7 +887,7 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit = undefined }) {
   </>
 }
 
-function ExConfig({ ex, existing, onSave = undefined, onDelete, close, routine, initial, saveLabel, sheetId }) {
+function ExConfig({ ex, existing, onSave = undefined, onDelete, close, routine, initial, saveLabel, sheetId, onSaved = undefined }) {
   const st = useStore(s => s.S)
   const displayUnit = st.displayUnit || 'kg'
   const action = useLocalSheetSave(sheetId)
@@ -923,8 +924,9 @@ function ExConfig({ ex, existing, onSave = undefined, onDelete, close, routine, 
     // rather than carrying a flag nothing downstream can read.
     const flags = {}
     if (bw !== isBodyweightEq(ex.id)) flags.bodyweight = bw
-    if (cardio) onSave({ sets, min: Math.max(1, Math.round(c.min) || 20), speed: Math.max(0, c.speed || 8) })
-    else if (mode === 'time') onSave({ sets, mode: 'time', sec: Math.max(1, Math.round(c.sec) || 45), weight: Math.max(0, c.weight || 0), ...flags, ...prog })
+    let savedResult
+    if (cardio) savedResult=onSave({ sets, min: Math.max(1, Math.round(c.min) || 20), speed: Math.max(0, c.speed || 8) })
+    else if (mode === 'time') savedResult=onSave({ sets, mode: 'time', sec: Math.max(1, Math.round(c.sec) || 45), weight: Math.max(0, c.weight || 0), ...flags, ...prog })
     else {
       // A unilateral target is stored even: the split has to divide, and a typed 15 would
       // otherwise plan seven reps on one side and eight on the other, every session.
@@ -934,9 +936,10 @@ function ExConfig({ ex, existing, onSave = undefined, onDelete, close, routine, 
       if (policyFor({ ...c, id: ex.id }, routine, 'reps') === 'double') Object.assign(out, {repsMin: Math.min(reps, Math.max(1, Math.round(c.repsMin) || Math.max(1, reps - 2)))})
       // A ceiling below the working reps would tell you to add a set on day one.
       if (bw && !(out.weight > 0) && c.repsMax > 0) Object.assign(out, {repsMax: Math.max(reps, Math.round(c.repsMax))})
-      onSave(out)
+      savedResult=onSave(out)
     }
-  }, close)
+    return savedResult
+  }, result=>{close();onSaved?.(result)})
   return <>
     <fieldset disabled={localSavePending} style={{ display: 'contents' }}>
     <h3 className="capitalize">{exerciseName(ex)}</h3>
@@ -1023,9 +1026,9 @@ function ExConfig({ ex, existing, onSave = undefined, onDelete, close, routine, 
     {onDelete && <><div style={{ height: 8 }} /><Button variant="danger" disabled={localSavePending} onClick={() => { close(); onDelete() }}>{t('Remove from routine')}</Button></>}
   </>
 }
-export const exConfigSheet = (ex, existing, onSave, onDelete, routine, initial, saveLabel) => {
+export const exConfigSheet = (ex, existing, onSave, onDelete, routine, initial, saveLabel, onSaved = undefined) => {
   let sheetId
-  const handle = ui().openSheet((close, context) => <ExConfig ex={ex} existing={existing} initial={initial} onSave={onSave} onDelete={onDelete} routine={routine} saveLabel={saveLabel} close={close} sheetId={context?.id || sheetId} />)
+  const handle = ui().openSheet((close, context) => <ExConfig onSaved={onSaved} ex={ex} existing={existing} initial={initial} onSave={onSave} onDelete={onDelete} routine={routine} saveLabel={saveLabel} close={close} sheetId={context?.id || sheetId} />)
   sheetId = handle.id
   return handle
 }
@@ -1287,6 +1290,7 @@ function WorkoutDetail({ w, close }) {
           s.workouts = s.workouts.filter(x => x.id !== w.id)
           if (account) s._pendingWorkoutDeletes = [...new Set([...(s._pendingWorkoutDeletes || []), w.id])]
         })
+        await flushLocalSave()
         close()
         toast(t('Workout deleted'))
       } })}>{t('Delete workout')}</Button>

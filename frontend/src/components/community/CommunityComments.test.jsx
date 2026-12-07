@@ -10,7 +10,7 @@ const comment = (id, body, author = otherIdentity, parent = null) => ({ id, post
 const deferred = () => { let resolve; const promise = new Promise(yes => { resolve = yes }); return { promise, resolve } }
 const Avatar = ({ profile }) => <img src={`/avatars/${profile.avatar_ref}.png`} alt={profile.display_name} />
 let root, container, currentPost, changePost
-beforeEach(() => { globalThis.IS_REACT_ACT_ENVIRONMENT = true })
+beforeEach(() => { globalThis.IS_REACT_ACT_ENVIRONMENT = true; window.confirm=vi.fn(()=>true) })
 afterEach(async () => { await act(async () => root?.unmount()); container?.remove(); vi.restoreAllMocks() })
 
 function mockClient(result = { error: null }) {
@@ -249,4 +249,11 @@ it('moves focus into the sheet and restores it to the trigger when closed', asyn
   await click(container.querySelector('[aria-label="Fechar comentários"]'))
   expect(document.activeElement).toBe(trigger)
   trigger.remove()
+})
+
+it('cancelling deletion preserves the comment and performs no backend write',async()=>{
+ const client=mockClient();await mount({comments:[comment('root','Preservado',ownIdentity)],client})
+ window.confirm.mockReturnValue(false)
+ await click(row('root').querySelector('[aria-label="Opções do comentário"]'));await click(byText('Excluir'))
+ expect(client.writes).toHaveLength(0);expect(currentPost.comments).toHaveLength(1)
 })
