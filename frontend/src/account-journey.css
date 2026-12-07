@@ -146,3 +146,12 @@
 .account-restore h1, .account-restore p { margin: 0; }
 .account-restore p { color: var(--label-2); line-height: 1.6; }
 .account-restore .btn { justify-self: start; min-height: 44px; }
+
+/* Account surfaces consume the same semantic tokens as the application. */
+.fpp-journey{--journey-bg:var(--bg);--journey-surface:var(--surface);--journey-input:var(--surface);--journey-line:var(--surface-border);--journey-text:var(--label);--journey-muted:var(--label-2);--journey-accent:var(--acc);--journey-focus:var(--focus-ring)}
+.fpp-journey .fpp-journey__aside{border-radius:12px}
+.fpp-journey .fpp-journey__heading h1{font-size:28px;line-height:1.2;letter-spacing:-.02em}
+.fpp-journey .journey-choice>svg{color:var(--acc-text)}
+.fpp-journey .input,.fpp-journey .auth-form .input,.fpp-journey textarea,.fpp-journey select{font-size:16px;border-radius:10px}
+.fpp-journey .journey-choice small{font-size:12px}
+@media(max-width:760px){.fpp-journey{padding-inline:16px}.fpp-journey .fpp-journey__aside{display:none}.fpp-journey .fpp-journey__body{padding-block:16px;gap:16px;min-height:0}.fpp-journey .fpp-journey__heading{margin-bottom:20px}.fpp-journey .fpp-journey__heading h1{font-size:26px}.fpp-journey .fpp-journey__footer a{min-height:44px;display:inline-flex;align-items:center}}

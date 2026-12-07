@@ -22,3 +22,12 @@
 .community-profile-actions{display:flex;align-items:center;gap:8px;flex:none;margin-left:auto}
 .community-profile-actions .community-profile-back,.community-profile-actions .dm-profile-message{flex:none;margin-left:0;min-height:40px}
 .community-comments-sheet{overflow:hidden;overscroll-behavior:none}.community-comments-scroll{overscroll-behavior-y:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}.community-comments-more{display:block;width:100%;min-height:44px;margin:10px 0;padding:10px 14px;border:1px solid var(--community-line);border-radius:12px;background:var(--surface-2);color:var(--acc);font:inherit;font-weight:700;cursor:pointer}.community-comments-empty{padding:16px;color:var(--label-2);text-align:center}
+
+.community-topbar{min-height:56px;gap:12px;padding-block:12px}
+.community-topbar .community-kicker,.community-topbar .community-intro{display:none}
+.community-topbar h1{font-size:26px;line-height:1.2;margin:0}
+.community-topbar-actions{gap:8px;flex-wrap:wrap}
+.community-topbar :is(button,a),.community-comments :is(button,a){min-width:44px;min-height:44px}
+.community-primary-action{border-radius:10px;background:var(--acc);color:var(--on-acc)}
+.community-feed-heading{margin-block:20px 12px}
+@media(max-width:360px){.community-topbar-publish span{display:none}.community-topbar-publish{width:44px;padding:0}.community-topbar{align-items:center}}

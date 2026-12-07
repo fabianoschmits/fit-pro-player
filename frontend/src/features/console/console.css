@@ -802,3 +802,20 @@
 /* Community moderation follows the existing console surfaces and fields. */
 .cx-community-message { white-space: pre-wrap; overflow-wrap: anywhere; }
 .cx-community-history { border-top: 1px solid var(--border, #ddd); padding-top: 12px; margin-top: 12px; }
+
+/* One presentation contract for all administrative resources. */
+.console-workspace .cx-field,.console-workspace :is(input,select,textarea){font-size:16px;min-height:44px;border-radius:10px}
+.console-workspace :is(.cx-pill-btn,.cx-filter-btn,.console-return,summary){min-height:44px}
+.console-workspace :is(.cx-section-body,.console-chat-column,.console-notification-dialog){border-radius:12px}
+.console-workspace :is(.cx-user-row,.console-message-row,.console-faq-row){min-width:0;overflow-wrap:anywhere}
+.console-workspace :is(.cx-user-info,.console-message-copy,.console-faq-row>span){min-width:0}
+.console-workspace .cx-metric-value{font-variant-numeric:tabular-nums}
+@media(max-width:760px){.console-topbar{min-height:52px;padding:4px 16px}.console-brand small{display:none}.console-brand-mark{display:none}.console-topbar-actions{gap:8px}.console-topbar-actions>.console-return span{display:none}.console-main{padding:16px}.console-workspace .cx-page-title{font-size:24px}.console-workspace .cx-page-body{padding:0}.console-message-badges{display:flex;flex-wrap:wrap;justify-content:flex-start}.console-message-row,.console-faq-row{flex-wrap:wrap}.console-conversation-sidebar{position:static;grid-template-columns:minmax(0,1fr)}.console-chat-column{min-height:0;max-height:75dvh}.console-workspace .cx-grid-2{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.console-workspace *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.cx-desktop-table table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}
+.cx-desktop-table th,.cx-desktop-table td{padding:12px;border-bottom:1px solid var(--sep);vertical-align:top}
+.cx-desktop-table td a{display:grid;gap:4px;min-height:44px;color:var(--label)}
+.cx-desktop-table small{color:var(--label-2)}
+@media(min-width:960px){.cx-mobile-user-list{display:none}.cx-pro-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px}.cx-pro-actions{margin:0;flex-wrap:wrap;justify-content:flex-end}.console-faq-row{display:grid;grid-template-columns:minmax(0,1fr) auto}}
+@media(max-width:959px){.cx-desktop-table{display:none}}

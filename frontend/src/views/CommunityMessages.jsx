@@ -9,6 +9,7 @@ import { avatarSrc, isAvatarId } from '../lib/avatars.js'
 import { acquireUpdateBlocker } from '../lib/reload-safety.js'
 import { useStore } from '../store/useStore.js'
 import { t } from '../lib/i18n.js'
+import useChatViewport from '../components/useChatViewport.js'
 import AppHeader from '../components/AppHeader.jsx'
 import Icon from '../components/Icon.jsx'
 import '../support.css'
@@ -96,6 +97,7 @@ function Inbox({ repo, userId = undefined }) {
 }
 
 function Conversation({ repo, client, userId = undefined, peerId }) {
+  const viewportRoot=useChatViewport()
   const activeWorkout = useStore(state => !!state.S.active)
   const navigate = useNavigate()
   const [profile, setProfile] = useState(null), [profileError, setProfileError] = useState(''), [messages, setMessages] = useState([]), [body, setBody] = useState(''), [editing, setEditing] = useState(null)
@@ -198,7 +200,7 @@ function Conversation({ repo, client, userId = undefined, peerId }) {
   }
   const beginEdit = message => { setMenu(null); nonce.current = null; setEditing(message); setBody(message.body) }
   const cancelEdit = () => { setEditing(null); setBody(''); nonce.current = null }
-  return <div className="chat-page dm-conversation fpp-ui-chat fpp-screen-conversation"><div className="chat-header"><AppHeader title={profile?.display_name || 'Conversa'} subtitle="Mensagem privada" backTo="/community/messages" identity={<Avatar profile={profile} className="dm-header-avatar" />} action={<>{activeWorkout && <a className="btn ghost" href="#/workout">{t('Resume')}</a>}<ActionMenu label="Ações da conversa" open={menu === 'conversation'} onToggle={() => setMenu(menu === 'conversation' ? null : 'conversation')} className="dm-conversation-menu"><button role="menuitem" onClick={() => void actOnConversation('profile')}>Ver perfil</button><button role="menuitem" onClick={() => void actOnConversation('block')}>Bloquear</button><button role="menuitem" onClick={() => void actOnConversation('unblock')}>Desbloquear</button><button role="menuitem" onClick={() => void actOnConversation('unread')}>Marcar como não lida</button><button role="menuitem" className="dm-danger" onClick={() => void actOnConversation('hide')}>Apagar conversa</button></ActionMenu></>} /></div>
+  return <div ref={viewportRoot} className="chat-page dm-conversation fpp-ui-chat fpp-screen-conversation"><div className="chat-header"><AppHeader title={profile?.display_name || 'Conversa'} subtitle="Mensagem privada" backTo="/community/messages" identity={<Avatar profile={profile} className="dm-header-avatar" />} action={<>{activeWorkout && <a className="btn ghost" href="#/workout">{t('Resume')}</a>}<ActionMenu label="Ações da conversa" open={menu === 'conversation'} onToggle={() => setMenu(menu === 'conversation' ? null : 'conversation')} className="dm-conversation-menu"><button role="menuitem" onClick={() => void actOnConversation('profile')}>Ver perfil</button><button role="menuitem" onClick={() => void actOnConversation('block')}>Bloquear</button><button role="menuitem" onClick={() => void actOnConversation('unblock')}>Desbloquear</button><button role="menuitem" onClick={() => void actOnConversation('unread')}>Marcar como não lida</button><button role="menuitem" className="dm-danger" onClick={() => void actOnConversation('hide')}>Apagar conversa</button></ActionMenu></>} /></div>
     <div className="chat-thread" ref={thread} aria-label="Conversa" aria-live="polite" onScroll={() => { const el = thread.current; atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80 }}>
       {!validPeer && <p role="alert">Este destinatário não está disponível.</p>}
       {loading && <p role="status">Carregando conversa…</p>}

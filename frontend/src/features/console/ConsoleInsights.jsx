@@ -14,7 +14,7 @@ import InsightsPerformance from './insights/InsightsPerformance.jsx'
 import InsightsSupport from './insights/InsightsSupport.jsx'
 import InsightsAlerts from './insights/InsightsAlerts.jsx'
 import './insights/insights.css'
-const tabs = [['overview','Visão geral'],['friction','Dificuldades'],['funnels','Funis'],['workouts','Treinos'],['retention','Retenção'],['performance','Desempenho'],['support','Suporte']]
+const tabs = [['overview','Visão geral'],['friction','Dificuldades'],['funnels','Funis'],['workouts','Treinos'],['retention','Retenção'],['performance','Desempenho'],['support','Suporte'],['alerts','Alertas']]
 const sections = { overview:InsightsOverview,friction:InsightsFriction,funnels:InsightsFunnels,workouts:InsightsWorkouts,retention:InsightsRetention,performance:InsightsPerformance,support:InsightsSupport,alerts:InsightsAlerts }
 function InsightsBody() {
   const [params,setParams] = useSearchParams()

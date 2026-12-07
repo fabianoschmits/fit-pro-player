@@ -81,3 +81,8 @@
 }
 @media (prefers-reduced-motion: reduce) { .am-page *, .am-page *::before, .am-page *::after { transition: none !important; animation: none !important; } }
 @media (prefers-contrast: more) { .am-demo .am-button { border: 1px solid currentColor; } .am-demo .am-label { font-weight: 800; } }
+
+.am-page :is(button,a,summary){min-height:44px}
+.am-page :is(input,select,textarea){font-size:16px}
+.am-page :focus-visible{outline:2px solid var(--focus-ring);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.am-page *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

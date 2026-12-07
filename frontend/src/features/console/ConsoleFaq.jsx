@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { getBrowserSupabaseClient } from '../../lib/supabase-client.js'
 import { createSupportRepository } from '../../lib/support.js'
 import ConsoleShell from './ConsoleLayout.jsx'
@@ -11,7 +11,9 @@ import { useFppAction } from '../../components/useFppAction.js'
 export default function ConsoleFaq() {
   const { userId, allowed } = useConsoleAccess()
   const repo = useMemo(() => createSupportRepository({ client: getBrowserSupabaseClient() }), [])
-  const [query, setQuery] = useState(''), [visibility, setVisibility] = useState('all')
+  const [params,setParams]=useSearchParams(),query=params.get('q')||'',visibility=params.get('visibility')||'all'
+  const filter=(key,value)=>setParams(previous=>{const next=new URLSearchParams(previous);value?next.set(key,value):next.delete(key);return next},{replace:true})
+  const setQuery=value=>filter('q',value),setVisibility=value=>filter('visibility',value)
   const { data, busy, error, refresh } = useConsoleResource({ userId, allowed, resourceKey: 'faq', load: () => repo.listFaqAdmin() })
   const articles = (data || []).filter(article => (visibility === 'all' || article.isPublished === (visibility === 'published')) && `${article.question} ${article.answer} ${article.categoryLabel}`.toLocaleLowerCase('pt-BR').includes(query.toLocaleLowerCase('pt-BR')))
   return <AccessGate allowed={allowed}><ConsoleShell userId={userId} allowed={allowed}><div className="cx-page-body fpp-console-page fpp-console-page--faq">

@@ -392,3 +392,10 @@
   font-size: .85rem;
 }
 
+
+@media(max-width:767px){.chat-page{top:var(--chat-viewport-top,0px);bottom:auto;height:var(--chat-viewport-height,100dvh);max-height:var(--chat-viewport-height,100dvh)}}
+.chat-page :is(button,summary){min-width:44px;min-height:44px}
+.chat-page :is(input,textarea){font-size:16px}
+.chat-header .app-header{min-height:52px}
+.support-form :is(input,select,textarea){font-size:16px;border-radius:10px}
+.support-ticket-list{border-radius:12px;overflow:hidden}

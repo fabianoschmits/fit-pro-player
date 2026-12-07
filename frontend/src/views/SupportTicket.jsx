@@ -1,11 +1,12 @@
 import { appErrorMessage } from '../lib/app-errors.js'
 import { CommunityImage } from '../components/community/CommunityPostMedia.jsx'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { getBrowserSupabaseClient } from '../lib/supabase-client.js'
 import { createSupportRepository } from '../lib/support.js'
 import { FppSkeleton } from '../components/FppFeedback.jsx'
 import { useFppAction } from '../components/useFppAction.js'
+import useChatViewport from '../components/useChatViewport.js'
 import AppHeader from '../components/AppHeader.jsx'
 import Icon from '../components/Icon.jsx'
 import '../support.css'
@@ -48,6 +49,7 @@ function getCooldownSeconds(sendTimestamps) {
 }
 
 export default function SupportTicket() {
+  const viewportRoot=useChatViewport(),location=useLocation()
   const { ticketId } = useParams()
   const repo = useMemo(() => createSupportRepository({ client: getBrowserSupabaseClient() }), [])
   const [ticket, setTicket]   = useState(null)
@@ -208,10 +210,10 @@ export default function SupportTicket() {
   const sendsLeft = RATE_MAX_SENDS - recentSends
 
   return (
-    <div className="chat-page fpp-ui-chat fpp-screen-ticket-chat">
+    <div ref={viewportRoot} className="chat-page fpp-ui-chat fpp-screen-ticket-chat">
       {/* Header — Fixed on top */}
       <div className="chat-header">
-        <AppHeader title={ticket?.subject || 'Chamado'} subtitle={ticket?.categoryLabel} backTo="/support/tickets" />
+        <AppHeader title={ticket?.subject || 'Chamado'} subtitle={ticket?.categoryLabel} backTo={location.state?.ticketsBackTo?.startsWith('/support/tickets?')?location.state.ticketsBackTo:'/support/tickets'} backState={{ticketsScroll:location.state?.ticketsScroll||0,ticketsOffset:location.state?.ticketsOffset||0}} />
         {ticket && (
           <span className={`support-status support-status--${ticket.status} chat-status-badge`}>
             {STATUS_LABELS[ticket.status]}

@@ -361,7 +361,7 @@ Estados de ciclo desconhecidos caem na lista com aviso, nunca criam cópia/vers�
 
 ### H-01 — padronizar entrada, onboarding e páginas legais
 
-- [ ] Pendente.
+- [x] Implementado; gates funcionais I, movimento J e revisão visual K pendentes.
 - **Objetivo/alteração:** DS nos controles e fluxo de entrada, preservando estados e propriedade dos drafts.
 - **Arquivos:** `frontend/src/views/Landing.jsx`, `AccountOnboarding.jsx`, `PrivacyPages.jsx`, `PrivacySettings.jsx` em `frontend/src/views/`; `frontend/src/components/AuthSheet.jsx`, `AccountAssociationSheet.jsx`, `JourneyLayout.jsx`, `PrivacyConsentModal.jsx`, `PrivacyControls.jsx` em `frontend/src/components/`; `frontend/src/components/onboarding/TrainingOnboarding.jsx`, `ProfessionalOnboarding.jsx`, `training-onboarding.css`, `professional-onboarding.css` no mesmo diretório; `frontend/src/landing.css`, `frontend/src/account-journey.css`.
 - **Reuso:** jornadas atuais, AuthProvider, onboardingOwner/saveTrainingDraft/completeTrainingOnboarding, consentimentos e associação existentes.
@@ -371,7 +371,7 @@ Estados de ciclo desconhecidos caem na lista com aviso, nunca criam cópia/vers�
 
 ### H-02 — organizar conta, preferências e suporte ao app
 
-- [ ] Pendente.
+- [x] Implementado; gates funcionais I, movimento J e revisão visual K pendentes.
 - **Objetivo/alteração:** grupos Conta/Preferências/Treino/Notificações/Dados e privacidade/Suporte/Profissional; âncoras navegáveis.
 - **Arquivos:** `frontend/src/views/More.jsx`, `Settings.jsx`, `PersonalData.jsx`, `PrivacySettings.jsx` em `frontend/src/views/`; `frontend/src/components/NotificationSettings.jsx`, `AccountPhone.jsx`, `PhoneField.jsx`, `DiagnosticsControls.jsx`, `PwaInstallPrompt.jsx`, `PwaInstallGuide.jsx`, `phone-contact.css`, `pwa-install-prompt.css`, `pwa-install-guide.css` em `frontend/src/components/`; `frontend/src/index.css`.
 - **Reuso:** Section/Row/Switch/SelectRow, controles e repositórios atuais.
@@ -381,7 +381,7 @@ Estados de ciclo desconhecidos caem na lista com aviso, nunca criam cópia/vers�
 
 ### H-03 — alinhar feed, perfis e superfícies sociais
 
-- [ ] Pendente.
+- [x] Implementado; gates funcionais I, movimento J e revisão visual K pendentes.
 - **Objetivo/alteração:** header compacto e organização de posts/comentários/notifications/menus por DS, mantendo mídia do usuário.
 - **Arquivos:** `frontend/src/views/Community.jsx`, `frontend/src/components/community/CommunityComments.jsx`, `CommunityReportDialog.jsx`, `UserBlockActions.jsx`, `CommunityComposerMedia.jsx`, `CommunityPostMedia.jsx` no mesmo diretório; `frontend/src/views/community.css`, `frontend/src/components/community/community-media.css`.
 - **Reuso:** cursor/ranking/feed, crop, CRUD, report, block e CommunityAccess existentes.
@@ -391,7 +391,7 @@ Estados de ciclo desconhecidos caem na lista com aviso, nunca criam cópia/vers�
 
 ### H-04 — preservar o chat em seu próprio viewport
 
-- [ ] Pendente.
+- [x] Implementado; gates funcionais I, movimento J e revisão visual K pendentes.
 - **Objetivo/alteração:** inbox em lista e thread com header/scroll/compositor próprios, sem dock cobrindo entrada.
 - **Arquivos:** `frontend/src/views/CommunityMessages.jsx`, `frontend/src/components/community/MessageButton.jsx`, `frontend/src/views/direct-messages.css`, `frontend/src/App.jsx` somente gate do dock; `frontend/src/lib/direct-messages.js` apenas para integrar retornos existentes.
 - **Reuso:** createMessageRepository, páginas50, polling5s atual, nonce, receipts/read, edição/delete/hide e draft atual.
@@ -401,7 +401,7 @@ Estados de ciclo desconhecidos caem na lista com aviso, nunca criam cópia/vers�
 
 ### H-05 — concluir a navegação de ajuda e chamados
 
-- [ ] Pendente.
+- [x] Implementado; gates funcionais I, movimento J e revisão visual K pendentes.
 - **Objetivo/alteração:** FAQ compacto, formulário de página e lista/conversa consistente.
 - **Arquivos:** `frontend/src/views/Support.jsx`, `SupportTickets.jsx`, `SupportTicket.jsx` em `frontend/src/views/`; `frontend/src/support.css`, `frontend/src/lib/support.js`.
 - **Reuso:** FAQ/categorias, SupportComposer, createSupportRepository e diagnósticos opcionais.
@@ -411,7 +411,7 @@ Estados de ciclo desconhecidos caem na lista com aviso, nunca criam cópia/vers�
 
 ### H-06 — aplicar o DS a todo o Console
 
-- [ ] Pendente.
+- [x] Implementado; gates funcionais I, movimento J e revisão visual K pendentes.
 - **Objetivo/alteração:** manter experiência administrativa desktop e tornar mobile lista→detalhe, cobrindo R50–61 e S64–70.
 - **Arquivos:** em `frontend/src/features/console/`: `ConsoleLayout.jsx`, `ConsoleUI.jsx`, `ConsoleOverview.jsx`, `ConsoleUsers.jsx`, `ConsoleUserPage.jsx`, `ConsoleProfessionals.jsx`, `ConsoleCommunity.jsx`, `CommunityModerationPanel.jsx`, `ConsoleMessages.jsx`, `ConsoleConversation.jsx`, `ConsoleFaq.jsx`, `ConsoleNotifications.jsx`, `ConsoleSystem.jsx`, `ConsoleSprites.jsx`, `ConsoleInsights.jsx`, `console-base.css`, `console.css`, `console-sprites.css`. Em `frontend/src/features/console/insights/`, somente apresentação: `InsightsFunnel.jsx`, `InsightsFriction.jsx`, `InsightsFilters.jsx`, `InsightsEmptyState.jsx`, `InsightsDonutChart.jsx`, `InsightsBarChart.jsx`, `InsightsAlerts.jsx`, `InsightsPanel.jsx`, `InsightsOverview.jsx`, `InsightsKpis.jsx`, `InsightsFunnels.jsx`, `InsightsSupport.jsx`, `InsightsRetention.jsx`, `InsightsPerformance.jsx`, `InsightsTrendChart.jsx`, `InsightsUserExperience.jsx`, `InsightsWorkouts.jsx`, `insights-labels.js`, `insights.css`; `useInsightsResource.js` mantém sua coleta/contrato.
 - **Reuso:** ConsoleAccess/Layout/resources, operações administrativas e componentes de gráfico existentes, Button/ActionMenu.
@@ -421,7 +421,7 @@ Estados de ciclo desconhecidos caem na lista com aviso, nunca criam cópia/vers�
 
 ### H-07 — manter experimentos isolados e exemplos atuais
 
-- [ ] Pendente.
+- [x] Implementado; gates funcionais I, movimento J e revisão visual K pendentes.
 - **Objetivo/alteração:** padronizar chrome, controles e acessibilidade do laboratório sem transformar temas experimentais no DS de produção.
 - **Arquivos:** `frontend/src/features/console/ConsoleLaboratory.jsx`, `frontend/src/views/MotionFeedback.jsx`, `frontend/src/motion-showcase.css`, `frontend/src/experiments/home-glass/HomeGlass.jsx` e `home-glass.css`; `frontend/src/experiments/alternative-menus/AlternativeMenus.jsx`, `alternative-menus.css`, `themes-expression.css`, `themes-materials.css`; `frontend/src/experiments/workout-players/WorkoutPlayers.jsx`, `PlayerParts.jsx`, `DesignsA.jsx`, `DesignsB.jsx`, `ExerciseDemo.jsx`, `workout-players.css`, `player-parts.css`, `designs-a.css`, `designs-b.css` no respectivo diretório.
 - **Reuso:** demos/10menus/10players, sessão demonstrativa e Home real existentes.

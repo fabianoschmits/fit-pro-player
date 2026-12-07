@@ -9,10 +9,12 @@ import { Avatar, Chip, SectionBody, Loading, Empty, Alert, SPRING, fmtDate } fro
 
 export function ConsoleUsers() {
   const { userId, repo, allowed } = useConsoleAccess()
-  const [params] = useSearchParams()
+  const [params,setParams] = useSearchParams()
   const [rows, setRows] = useState([])
-  const [query, setQuery] = useState('')
-  const [kind, setKind] = useState(params.get('kind') || '')
+  const query=params.get('q')||''
+  const setQuery=value=>setParams(previous=>{const next=new URLSearchParams(previous);value?next.set('q',value):next.delete('q');return next},{replace:true})
+  const kind=params.get('kind')||''
+  const setKind=value=>setParams(previous=>{const next=new URLSearchParams(previous);value?next.set('kind',value):next.delete('kind');return next},{replace:true})
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState('')
   const [limit, setLimit] = useState(50)
@@ -85,12 +87,13 @@ export function ConsoleUsers() {
               : (
                 <>
                   <div className="cx-count-label">{rows.length} usuário{rows.length !== 1 ? 's' : ''}</div>
-                  <SectionBody>
+                  <div className="cx-desktop-table"><table><caption className="sr-only">Usuários e permissões</caption><thead><tr><th scope="col">Usuário</th><th scope="col">Papéis</th><th scope="col">Estado</th><th scope="col">Cadastro</th></tr></thead><tbody>{rows.map(user=><tr key={user.userId}><td><Link state={{usersBackTo:`/console/users?${params}`}} to={`/console/users/${user.userId}`}><strong>{user.displayName||user.email||'Sem nome'}</strong><small>{user.email||'Sem e-mail'}</small></Link></td><td>{(user.roles||[]).join(' · ')}</td><td>{user.suspendedAt?'Suspenso':user.accountKind==='local'?'Local':'Conta'}</td><td>{fmtDate(user.createdAt)}</td></tr>)}</tbody></table></div>
+                  <SectionBody className="cx-mobile-user-list">
                     {rows.map((user, i) => (
                       <motion.div key={user.userId} whileTap={{ scale: 0.985 }} transition={SPRING}>
                         <Link
                           className={`cx-user-row${i === rows.length - 1 ? ' cx-user-row--last' : ''}`}
-                          to={`/console/users/${user.userId}`}
+                          state={{usersBackTo:`/console/users?${params}`}} to={`/console/users/${user.userId}`}
                         >
                           <Avatar name={user.displayName || user.email || 'Local'} />
                           <div className="cx-user-info">

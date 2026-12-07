@@ -1,6 +1,6 @@
 import { appErrorMessage } from '../lib/app-errors.js'
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useAuth } from '../auth/AuthProvider.jsx'
 import { useUI } from '../store/useUI.js'
@@ -25,6 +25,8 @@ import { useFppAction } from '../components/useFppAction.js'
 
 export default function Settings() {
   const nav = useNavigate()
+  const [params]=useSearchParams(),section=params.get('section')||''
+  useEffect(()=>{if(!section)return;const frame=requestAnimationFrame(()=>{const target=document.getElementById('settings-'+section);target?.scrollIntoView?.({block:'start'});target?.querySelector('button,h2')?.focus({preventScroll:true})});return()=>cancelAnimationFrame(frame)},[section])
   const auth = useAuth()
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
@@ -90,7 +92,7 @@ export default function Settings() {
   return <div className="narrow settings-page fpp-ui-view fpp-screen-settings">
     <AppHeader title={t('Settings')} backTo="/more" />
 
-    <Section collapsible defaultOpen={false} title={STANDALONE ? t('Your data') : DEMO ? t('Demo') : t('Account')}>
+    <Section id="settings-account" collapsible defaultOpen={section==='account'} title={STANDALONE ? t('Your data') : DEMO ? t('Demo') : t('Account')}>
       {STANDALONE ? <>
         <Row icon="lock" iconTint="var(--acc)" title={t('Guest mode — data lives only in this browser.')} subtitle={t('Guest data stays on this device — export a backup now and then!')} />
       </> : DEMO ? <>
@@ -98,16 +100,7 @@ export default function Settings() {
         <Row icon="reset" iconTint="var(--blue)" title={t('Reset demo data')} accessory="chevron"
           onClick={() => confirmSheet({ title: t('Reset demo data?'), message: t('Puts the example plan, workouts and weigh-ins back the way they started.'), confirmText: t('Reset'), onConfirm: () => { resetDemo(); nav('/home'); toast(t('Demo data reset')) } })} />
       </> : auth.status === 'authenticated' ? <>
-        <Row icon="personCircle" iconTint="var(--grey)" title={auth.user?.email || t('Account')} subtitle={t('Account is up to date')} />
-        <Row icon="signOut" iconTint="var(--red)" title={t('Sign out')} danger onClick={() => confirmSheet({
-          title: t('Sign out?'), message: t('Guest data stays on this device — export a backup now and then!'),
-          confirmText: t('Sign out'), danger: true,
-          onConfirm: async () => {
-            const result = await auth.signOut()
-            if (result.kind === 'success') nav('/home')
-            else { toast(t('Could not sync your data — you are still signed in.'), { tone: 'error' }); return false }
-          },
-        })} />
+        <Row icon="personCircle" iconTint="var(--grey)" title={auth.user?.email || t('Account')} subtitle={t('Account is up to date')} /><Row icon="shield" title={t('Data and privacy')} accessory="chevron" onClick={()=>nav('/settings?section=data')}/>
       </> : supabaseConfigured ? <>
         <Row icon="lock" iconTint="var(--teal)" title={t('Protect your training')} subtitle={t('Create an account to sign in on another device. Your training stays on this device.')}
           accessory="chevron" onClick={() => openAuthSheet('entry')} />
@@ -116,7 +109,7 @@ export default function Settings() {
     {!auth.user && !DEMO && !MOBILE && !STANDALONE && <p className="sect-f" style={{ marginTop: -18, marginBottom: 22 }}>{t('Guest mode — data lives only in this browser.')}</p>}
 
     {/* ---------- general ---------- */}
-    <Section collapsible defaultOpen={false} title={t('General')} footer={t('Weights are stored safely in kilograms and converted for display.')}>
+    <Section id="settings-preferences" collapsible defaultOpen={section==='preferences'} title={t('General')} footer={t('Weights are stored safely in kilograms and converted for display.')}>
       <SelectRow
         icon="globe" iconTint="var(--blue)" title={t('Language')}
         value={S.lang || DEFAULT_LANG} onChange={v => update(s => { s.lang = v })}
@@ -136,7 +129,7 @@ export default function Settings() {
     </Section>
 
     {/* ---------- during a workout ---------- */}
-    <Section collapsible defaultOpen={false} title={t('During a workout')} footer={wakeOK ? t('The screen stays on while a workout is running, so you don’t have to unlock your phone between sets.') : null}>
+    <Section id="settings-training" collapsible defaultOpen={section==='training'} title={t('During a workout')} footer={wakeOK ? t('The screen stays on while a workout is running, so you don’t have to unlock your phone between sets.') : null}>
       <TipOnce id="effort-tip">
         <span>{t('RIR counts reps left in the tank; RPE rates effort from 1–10. Both are optional — turn them on only if you use them.')}</span>
       </TipOnce>
@@ -171,10 +164,10 @@ export default function Settings() {
       </Row>
     </Section>
 
-    <NotificationSettings S={S} update={update} toast={toast} />
+    <div id="settings-notifications"><NotificationSettings defaultOpen={section==='notifications'} S={S} update={update} toast={toast} /></div>
 
     {/* ---------- appearance ---------- */}
-    <Section collapsible defaultOpen={false} title={t('Appearance')}>
+    <Section id="settings-appearance" collapsible defaultOpen={section==='appearance'} title={t('Appearance')}>
       <Row icon="moon" iconTint="var(--indigo)" title={t('Theme')}>
         <Segmented
           className="seg-inline"
@@ -204,7 +197,7 @@ export default function Settings() {
     </Section>
 
     {/* ---------- data: fill it, bring things over, back it up, wipe it ---------- */}
-    <Section collapsible defaultOpen={false} title={t('Data')}>
+    <Section id="settings-data" collapsible defaultOpen={section==='data'} title={t('Data and privacy')}>
       <Row icon="dumbbell" iconTint="var(--acc)" title={t('Load starter plan (PPL)')} accessory="chevron" onClick={loadStarterPlan} />
       <Row icon="shuffle" iconTint="var(--teal)" title={t('Import from another app')}
         subtitle={t('FitNotes, Strong, Hevy — or body weight from Apple Health')}
@@ -245,7 +238,7 @@ export default function Settings() {
         },
       })} />}
     </Section>
-    <Section collapsible defaultOpen={false} title={t('Diagnostics')}><DiagnosticsControls /></Section>
+    <Section id="settings-diagnostics" collapsible defaultOpen={section==='diagnostics'} title={t('Diagnostics')}><DiagnosticsControls /></Section>
     <input ref={fileRef} type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={doImport} />
     {/* Reset after reading so picking the same file twice still fires onChange. */}
     <input ref={importRef} type="file" accept=".csv,.xml,text/csv,text/xml" style={{ display: 'none' }}

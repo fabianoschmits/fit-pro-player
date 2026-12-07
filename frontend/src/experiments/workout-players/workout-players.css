@@ -16,3 +16,8 @@
 @media(max-width:800px){.wpl-workbench{grid-template-columns:minmax(0,1fr)}.wpl-preview{padding:24px 16px}.wpl-test-controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}.wpl-reset{grid-column:1/-1}.wpl-choice-copy strong{font-size:12px}.wpl-page-head{gap:10px}.wpl-edition{font-size:42px}}
 @media(max-width:520px){.wpl-catalogue{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-bottom:24px}.wpl-choice{padding:5px;border-radius:9px;min-height:75px}.wpl-choice-art{height:37px}.wpl-choice-copy{justify-content:center;margin-top:6px}.wpl-choice-copy strong{font-size:9px}.wpl-choice[aria-pressed=true]{box-shadow:0 0 0 1px var(--choice-accent) inset}.wpl-page-head{align-items:flex-start}.wpl-edition{font-size:32px}.wpl-edition small{font-size:8px;max-width:60px;white-space:normal;line-height:1.5}.wpl-eyebrow{font-size:10px}.wpl-page-head .cx-page-sub{font-size:12px}.wpl-demo-note{font-size:10px;align-items:flex-start}.wpl-preview{padding:18px 10px;border-radius:15px}.wpl-test-controls{grid-template-columns:minmax(0,1fr)}.wpl-preview-caption h2{font-size:17px}.wpl-design-note{margin-bottom:6px}}
 @media(prefers-reduced-motion:reduce){.wpl-page *{transition:none!important;animation:none!important}}
+
+.wpl-page :is(button,a,summary){min-height:44px}
+.wpl-page :is(input,select,textarea){font-size:16px}
+.wpl-page :focus-visible{outline:2px solid var(--focus-ring);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.wpl-page *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

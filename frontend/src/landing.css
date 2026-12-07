@@ -564,3 +564,8 @@ body.landing-mode #tabbar {
     transition: none !important;
   }
 }
+
+.landing-page :is(button,a){min-height:44px}
+.landing-page :is(input,select,textarea){font-size:16px}
+.landing-page :focus-visible{outline:2px solid var(--focus-ring);outline-offset:3px}
+@media(max-width:360px){.landing-page :is(h1,h2){overflow-wrap:anywhere}.landing-page .landing-hero-actions{flex-wrap:wrap}}

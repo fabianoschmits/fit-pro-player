@@ -2401,3 +2401,9 @@ body:not(:has(#tabbar)){--timer-dock-offset:0px}
 .auth-form .management-accordion-toggle{background:rgba(255,255,255,.07);border-color:rgba(226,239,235,.14);color:#f4faf8}
 .auth-form .management-accordion-toggle .management-toggle-badge{background:rgba(255,255,255,.1);border-color:rgba(226,239,235,.14);color:#45d9b7}
 .auth-form .management-scroll-panel{background:rgba(10,25,23,.75);border-color:rgba(226,239,235,.14)}
+
+/* Account fields and secondary help actions share the 44px interaction target. */
+.personal-field :is(button,summary),.privacy-controls :is(button,a),.pwa-install-guide :is(button,a){min-height:44px}
+.personal-field :is(input,select,textarea){font-size:16px}
+.settings-page [id^="settings-"],.settings-page .sect{scroll-margin-top:16px}
+@media(max-width:360px){.personal-field-actions{flex-wrap:wrap;gap:4px}.privacy-controls .btn-row{flex-wrap:wrap}.more-account-card{min-width:0;overflow-wrap:anywhere}}

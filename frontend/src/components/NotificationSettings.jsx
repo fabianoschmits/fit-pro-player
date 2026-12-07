@@ -8,7 +8,7 @@ import { normalizeNotificationPreferences } from '../lib/notification-preference
 import { useNotificationStatus, enableBackgroundNotifications, disableBackgroundNotifications } from '../lib/notification-client.js'
 import { Button, Section, Row, SelectRow, Switch } from './ui.jsx'
 
-export default function NotificationSettings({ S, update, toast }) {
+export default function NotificationSettings({ S, update, toast, defaultOpen = false }) {
   const auth = useAuth()
   const [timerCapabilities, setTimerCapabilities] = useState(null)
   useEffect(() => { let alive = true; void getLiveTimerCapabilities().then(value => { if (alive) setTimerCapabilities(value) }); return () => { alive = false } }, [])
@@ -45,7 +45,7 @@ export default function NotificationSettings({ S, update, toast }) {
 
   return <div className="notification-settings" role="group" aria-label={t('Notifications')}>
     <div role="group" aria-label={t('Local timer alerts')}>
-      <Section collapsible defaultOpen={false} title={t('Local timer alerts')} footer={MOBILE ? t('In the Android app, local timer alerts can arrive while minimized. Notification permission and system settings apply.') : t('Timer alerts require the browser to keep running. On iPhone, they may wait until you return to the app.')}>
+      <Section collapsible defaultOpen={defaultOpen} title={t('Local timer alerts')} footer={MOBILE ? t('In the Android app, local timer alerts can arrive while minimized. Notification permission and system settings apply.') : t('Timer alerts require the browser to keep running. On iPhone, they may wait until you return to the app.')}>
         <Row icon="timer" iconTint="var(--orange)" title={t('Rest completed')}>
           <Switch ariaLabel={t('Rest completed')} checked={preferences.rest} onChange={value => setPreference('rest', value)} />
         </Row>
@@ -61,7 +61,7 @@ export default function NotificationSettings({ S, update, toast }) {
       </Section>
     </div>
     <div role="group" aria-label={t('Background reminders and updates')}>
-    <Section collapsible defaultOpen={false} title={t('Background reminders and updates')} footer={t('Background delivery depends on your connection and device.')}>
+    <Section collapsible defaultOpen={defaultOpen} title={t('Background reminders and updates')} footer={t('Background delivery depends on your connection and device.')}>
       <div className="notification-delivery">
         <Row icon="bell" iconTint="var(--pink)" title={t('Background notifications')} subtitle={deliveryStatus} />
         {signedIn && status.supported && <Button variant="" activation="immediate" className="notification-device-action" state={status.busy ? 'processing' : undefined} disabled={!status.enabled && (status.ready === false || status.permission === 'denied')} onAction={changeBackground} loadingLabel={t('Updating…')} successLabel={t('Done')}>

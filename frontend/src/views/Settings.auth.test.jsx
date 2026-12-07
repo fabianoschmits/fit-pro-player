@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({ authSignOut: vi.fn().mockResolvedValue({ kind:
 
 vi.mock('../auth/AuthProvider.jsx', () => ({ useAuth: () => mocks.auth }));
 vi.mock('../lib/supabase-client.js', () => ({ getBrowserSupabaseClient: () => null }));
-vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.navigate }));
+vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.navigate, useSearchParams:()=>[new URLSearchParams()] }));
 vi.mock('../store/useStore.js', async () => {
   const actual = await vi.importActual('../store/useStore.js');
   const state = { S: actual.DEF, update: vi.fn(), replaceState: vi.fn(), leaveApp: vi.fn(), clearAnonymousState: vi.fn(), clearLocalScope: vi.fn(), resetDemo: vi.fn() };
@@ -71,7 +71,10 @@ describe('Settings Supabase logout', () => {
     await renderSettings();
     expect(container.textContent).toContain('ana@example.com');
     expect(container.textContent).toContain('A conta está atualizada')
-    const signOut = [...container.querySelectorAll('button')].find(button => button.textContent.includes('Terminar sessão'));
+    expect(container.textContent).not.toContain('Terminar sessão');
+    await act(async()=>root.render(<More/>));
+    await act(async()=>container.querySelectorAll('.sect-toggle').forEach(toggle=>{if(!toggle.classList.contains('open'))toggle.click()}));
+    const signOut = [...container.querySelectorAll('button')].find(button => button.textContent.includes('Sair da conta'));
     await act(async () => signOut.click());
     await act(async () => mocks.confirm.onConfirm());
     expect(mocks.authSignOut).toHaveBeenCalledTimes(1);
@@ -80,12 +83,13 @@ describe('Settings Supabase logout', () => {
   it('keeps the user on the account when Supabase sign-out fails', async () => {
     mocks.authSignOut.mockResolvedValue({ kind: 'error' });
     await renderSettings();
-    const signOut = [...container.querySelectorAll('button')].find(button => button.textContent.includes('Terminar sessão'));
+    expect(container.textContent).not.toContain('Terminar sessão');
+    await act(async()=>root.render(<More/>));
+    await act(async()=>container.querySelectorAll('.sect-toggle').forEach(toggle=>{if(!toggle.classList.contains('open'))toggle.click()}));
+    const signOut = [...container.querySelectorAll('button')].find(button => button.textContent.includes('Sair da conta'));
     await act(async () => signOut.click());
-    await act(async () => mocks.confirm.onConfirm());
-
+    await expect(mocks.confirm.onConfirm()).rejects.toThrow('sign_out_failed');
     expect(mocks.navigate).not.toHaveBeenCalled();
-    expect(mocks.toast).toHaveBeenCalled();
   });
 
   it('uses the Supabase email as the account identity without exposing legacy admin UI', async () => {

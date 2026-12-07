@@ -15,7 +15,7 @@ beforeEach(() => { globalThis.IS_REACT_ACT_ENVIRONMENT = true; mocks.list.mockRe
 afterEach(async () => { await act(async () => root.unmount()); container.remove(); vi.useRealTimers() })
 const render = allowed => act(async () => root.render(<MemoryRouter initialEntries={['/console']}><ConsoleNotifications allowed={allowed} userId="admin-1" /><Location /></MemoryRouter>))
 
-it('keeps the notification result and feed visible before the pointer success refresh', async () => {
+it('refreshes notification state immediately after the write and keeps the feed visible', async () => {
   vi.useFakeTimers()
   await render(true)
   await act(async () => container.querySelector('button').click())
@@ -25,12 +25,9 @@ it('keeps the notification result and feed visible before the pointer success re
   await act(async () => vi.advanceTimersByTimeAsync(320))
 
   expect(mocks.markRead).toHaveBeenCalledExactlyOnceWith(null)
-  expect(mocks.list).toHaveBeenCalledTimes(reads)
+  expect(mocks.list).toHaveBeenCalledTimes(reads + 1)
   expect(action.getAttribute('data-state')).toBe('success')
   expect(document.querySelector('.console-notification-item')).not.toBeNull()
-  await act(async () => vi.advanceTimersByTimeAsync(519))
-  expect(mocks.list).toHaveBeenCalledTimes(reads)
-  await act(async () => vi.advanceTimersByTimeAsync(1))
   expect(mocks.list).toHaveBeenCalledTimes(reads + 1)
 })
 

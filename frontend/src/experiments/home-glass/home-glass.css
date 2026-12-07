@@ -357,3 +357,8 @@ body:has(.home-glass-experiment) :is(button, a, input, select, textarea, [tabind
   :root:has(.home-glass-experiment) { --glass-fill: var(--bg-el); --glass-sheet: var(--bg-el); }
   body:has(.home-glass-experiment)::before { display: none; }
 }
+
+.home-glass-experiment :is(button,a,summary){min-height:44px}
+.home-glass-experiment :is(input,select,textarea){font-size:16px}
+.home-glass-experiment :focus-visible{outline:2px solid var(--focus-ring);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.home-glass-experiment *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

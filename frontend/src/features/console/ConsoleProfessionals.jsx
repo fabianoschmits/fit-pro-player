@@ -11,10 +11,12 @@ import { fppActionInput } from '../../components/fpp-action-timing.js'
 
 export function ConsoleProfessionals() {
   const { userId, repo, allowed } = useConsoleAccess()
-  const [params] = useSearchParams()
+  const [params,setParams] = useSearchParams()
   const [rows, setRows] = useState([])
-  const [query, setQuery] = useState('')
-  const [status, setStatus] = useState(params.get('status') || '')
+  const query=params.get('q')||''
+  const setQuery=value=>setParams(previous=>{const next=new URLSearchParams(previous);value?next.set('q',value):next.delete('q');return next},{replace:true})
+  const status=params.get('status')||''
+  const setStatus=value=>setParams(previous=>{const next=new URLSearchParams(previous);value?next.set('status',value):next.delete('status');return next},{replace:true})
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState('')
   const [limit, setLimit] = useState(50)

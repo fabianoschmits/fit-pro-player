@@ -24,3 +24,8 @@
 .motion-showcase-workout-stage{display:grid;gap:4px;padding:14px;border:1px solid var(--surface-border);border-radius:var(--r);background:var(--surface-2);animation:motion-showcase-stage .2s cubic-bezier(.2,.8,.2,1) both}.motion-showcase-workout-stage span{font-size:13px;color:var(--label-2)}@keyframes motion-showcase-stage{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 #showcase-toast.fpp-toast{position:static;left:auto;bottom:auto;max-width:none;justify-self:start;transform:translateY(6px)}#showcase-toast.fpp-toast.show{transform:translateY(0)}
 @media (prefers-reduced-motion:reduce){.motion-showcase-tabs [role=tab]{transition:none}}
+
+.motion-showcase :is(button,a,summary){min-height:44px}
+.motion-showcase :is(input,select,textarea){font-size:16px}
+.motion-showcase :focus-visible{outline:2px solid var(--focus-ring);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.motion-showcase *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

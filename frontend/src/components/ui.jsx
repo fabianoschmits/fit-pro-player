@@ -251,12 +251,13 @@ export function Check({ checked, onChange = undefined, className = '', size = un
 // The inset-grouped list is the app's main structural primitive: a titled
 // section holding rows separated by hairlines that stop short of the leading
 // edge, so the icon column reads as a continuous rail.
-export function Section({ title, footer = undefined, children = undefined, className = '', collapsible = false, defaultOpen = true }) {
+export function Section({ title, footer = undefined, children = undefined, className = '', collapsible = false, defaultOpen = true, id = undefined }) {
   const [open, setOpen] = useState(defaultOpen)
   const [rendered, setRendered] = useState(defaultOpen)
   const [expanded, setExpanded] = useState(defaultOpen)
   const closeTimer = useRef(null)
   const expandFrame = useRef(null)
+  useEffect(()=>{if(defaultOpen){clearTimeout(closeTimer.current);setOpen(true);setRendered(true);setExpanded(true)}},[defaultOpen])
   useEffect(() => () => {
     clearTimeout(closeTimer.current)
     if (expandFrame.current != null) cancelAnimationFrame(expandFrame.current)
@@ -278,7 +279,7 @@ export function Section({ title, footer = undefined, children = undefined, class
   }
   const content = <><div className="sect-b">{children}</div>{footer && <p className="sect-f">{footer}</p>}</>
   return (
-    <section className={'sect ' + className}>
+    <section id={id} className={'sect ' + className}>
       {title && (collapsible ? <button type="button" className={'sect-t sect-toggle' + (open ? ' open' : '')} aria-expanded={open} onClick={toggle}><span>{title}</span><Icon name="chevronDown" /></button> : <h2 className="sect-t">{title}</h2>)}
       {!collapsible ? content : rendered && <div className={'sect-motion' + (expanded ? ' open' : '')}><div className="sect-motion-inner">{content}</div></div>}
     </section>

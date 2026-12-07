@@ -139,7 +139,7 @@ it('discards private composer state when the authenticated account changes', asy
   mocks.user = { id: 'bob' }; mocks.profile = { name: 'Bruno', avatarId: 'avatar-05' }
   await act(async () => root.render(render()))
   expect(container.querySelector('[aria-label="Nova postagem"]')).toBeNull()
-  expect(container.querySelector('.community-profile-tools img').src).toContain('avatar-05')
+  expect(container.querySelector('[data-community-profile-summary] img').src).toContain('avatar-05')
 })
 
 it('exposes truthful interaction states', async () => {
@@ -170,7 +170,7 @@ it('presents a social feed header, composer invitation and own profile summary',
   await mount()
   expect(container.querySelector('h1')?.textContent).toBe('Comunidade')
   expect(container.querySelector('[data-community-composer]')?.textContent).toContain('Compartilhe seu treino')
-  expect(container.querySelector('[data-community-feed-context]')?.textContent).toBe('Recentes')
+  expect(container.querySelector('[data-community-feed-context]')?.textContent).toBe('Para você')
   expect(container.querySelector('[data-community-profile-summary]')?.textContent).toContain('Suas postagens')
   expect(container.querySelector('[data-community-profile-summary]')?.textContent).toContain('Mensagens')
 })

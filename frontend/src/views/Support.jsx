@@ -9,6 +9,7 @@ import { Button, Section, TextArea, TextField } from '../components/ui.jsx'
 import AppHeader from '../components/AppHeader.jsx'
 import Icon from '../components/Icon.jsx'
 import { FppSkeleton } from '../components/FppFeedback.jsx'
+import {useFormDraft} from '../components/useFormDraft.js'
 import { useFppAction } from '../components/useFppAction.js'
 import '../support.css'
 
@@ -49,7 +50,7 @@ export default function Support() {
 export function SupportComposer() {
   const nav = useNavigate(); const repo = useMemo(repoFor, [])
   const [shareDiagnostics,setShareDiagnostics] = useState(false)
-  const [form, setForm] = useState({ category: '', subject: '', body: '' }); const [errors, setErrors] = useState(/** @type {Record<string,string>} */ ({})); const [success, setSuccess] = useState(false)
+  const memory=useFormDraft({draftKey:'support-new',initialValue:{category:'',subject:'',body:''}}),form=memory.draft,setForm=memory.setDraft; const [errors, setErrors] = useState(/** @type {Record<string,string>} */ ({})); const [success, setSuccess] = useState(false)
   const action = useFppAction({
     onAction: () => {
       const next = validateSupportForm(form); setErrors(next)
@@ -60,7 +61,7 @@ export function SupportComposer() {
       if (shareDiagnostics) {
         try { await getBrowserSupabaseClient()?.rpc('support_share_diagnostics',{p_ticket_id:id,p_diagnostics:readDiagnostics().slice(-20).map(({type,duration,count})=>({type,duration,count}))}) } catch { /* ticket remains available even when optional sharing fails */ }
       }
-      setSuccess(true); nav(`/support/tickets/${id}`)
+      setForm({category:'',subject:'',body:''});memory.clearDraft();setSuccess(true); nav(`/support/tickets/${id}`)
     },
     onError: err => setErrors({ form: appErrorMessage(err, 'Não foi possível enviar. Tente novamente.') }),
   })

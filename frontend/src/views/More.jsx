@@ -81,11 +81,12 @@ export default function More() {
       {account && !professional && <MenuRow icon="clipboard" tint="var(--purple)" title={t('Tornar-se profissional')} subtitle={t('Create your profile to coach students')} onClick={() => nav('/professional/profile')} />}
     </Section>}
 
-    <Section title="Sobre o Fit Pro Player" className="more-section" collapsible defaultOpen={false}>
+    <Section title="Conta, privacidade e suporte" className="more-section" collapsible defaultOpen={false}>
       <MenuRow icon="info" tint="var(--blue)" title="Ajuda e suporte" subtitle="Dúvidas, críticas e sugestões" onClick={() => nav('/support')} />
-      <MenuRow icon="info" tint="var(--blue)" title="Sobre o Fit Pro Player" subtitle="Informações do aplicativo" onClick={() => nav('/privacy')} />
+      <MenuRow icon="info" tint="var(--blue)" title="Aviso de Privacidade" subtitle="Tratamento dos dados pessoais" onClick={() => nav('/privacy')} />
       <MenuRow icon="shield" tint="var(--teal)" title="Termos e privacidade" subtitle="Privacidade, cookies e direitos LGPD" onClick={() => nav('/privacy-settings')} />
       {account && <MenuRow icon="signOut" tint="var(--red)" title="Sair da conta" subtitle="Encerrar a sessão neste dispositivo" danger onClick={signOut} />}
     </Section>
+    <p className="small dim">Fit Pro Player · {import.meta.env.VITE_APP_VERSION}</p>
   </div>
 }

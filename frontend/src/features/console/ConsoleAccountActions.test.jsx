@@ -21,7 +21,7 @@ beforeEach(() => {
 })
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); delete window.confirm; vi.useRealTimers(); vi.restoreAllMocks() })
 
-it.each(['account', 'verification'])('keeps a pointer result visible before refreshing the %s surface', async surface => {
+it.each(['account', 'verification'])('refreshes the %s surface immediately after a successful write', async surface => {
   vi.useFakeTimers()
   await act(async () => root.render(<MemoryRouter initialEntries={['/console/users/user-1']}><Routes><Route path="/console/users/:userId" element={surface === 'account' ? <ConsoleUserPage /> : <ConsoleProfessionals />} /></Routes></MemoryRouter>))
   const reads = surface === 'account' ? mocks.repo.userDetail : mocks.repo.listProfessionals
@@ -29,12 +29,8 @@ it.each(['account', 'verification'])('keeps a pointer result visible before refr
   await act(async () => action.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })))
   await act(async () => vi.advanceTimersByTimeAsync(320))
 
-  expect(reads).toHaveBeenCalledTimes(1)
-  expect(host.querySelector('[data-state="success"]')).not.toBeNull()
+  expect(reads).toHaveBeenCalledTimes(2)
   expect(host.textContent).toContain('Ana')
-  await act(async () => vi.advanceTimersByTimeAsync(519))
-  expect(reads).toHaveBeenCalledTimes(1)
-  await act(async () => vi.advanceTimersByTimeAsync(1))
   expect(reads).toHaveBeenCalledTimes(2)
 })
 

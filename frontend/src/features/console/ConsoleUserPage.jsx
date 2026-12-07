@@ -13,7 +13,7 @@ import CommunityModerationPanel from './CommunityModerationPanel.jsx'
 
 export function ConsoleUserPage() {
   const { userId: targetId } = useParams()
-  const { key: navigationKey } = useLocation()
+  const { key: navigationKey, state: navigationState } = useLocation()
   const [params] = useSearchParams()
   const section = ['account', 'training', 'professional', 'experience'].includes(params.get('section')) ? params.get('section') : 'account'
   const navigate = useNavigate()
@@ -88,7 +88,7 @@ export function ConsoleUserPage() {
 
   return (
     <AccessGate allowed={allowed}>
-      <ConsoleShell userId={userId} allowed={allowed} back="/console/users" backLabel="Usuários">
+      <ConsoleShell userId={userId} allowed={allowed} back={navigationState?.usersBackTo?.startsWith('/console/users?')?navigationState.usersBackTo:'/console/users'} backLabel="Usuários">
         <div className="cx-page-body fpp-console-page fpp-console-page--user-detail">
 
           {error && <Alert>{error}</Alert>}
