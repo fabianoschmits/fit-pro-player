@@ -9,7 +9,8 @@ import { useAuth } from '../auth/AuthProvider.jsx'
 import { getBrowserSupabaseClient } from '../lib/supabase-client.js'
 import { createProfessionalWorkflowRepository } from '../lib/professional-workflow.js'
 import { inviteLink, normalizeInviteCode, professionalDate, statusLabel, professionalInviteState } from '../lib/professional-ux.js'
-import { Button, TextField } from '../components/ui.jsx'
+import { Button, TextField, ActionMenu } from '../components/ui.jsx'
+import { useUI } from '../store/useUI.js'
 import ManagementLayout from '../components/ManagementLayout.jsx'
 import { ManagementPanel, ManagementEmpty, ManagementStatus } from '../components/ManagementUI.jsx'
 import { FppActionFeedback, FppSkeleton } from '../components/FppFeedback.jsx'
@@ -191,13 +192,14 @@ function InvitesWorkspace({ userId = undefined }) {
     }
   }
 
+  const showQr=code=>useUI.getState().openSheet(close=><section><h3>{t('Código do convite')}</h3><InviteQrCode value={inviteLink(window.location.origin,code)}/><Button onClick={close}>{t('Fechar')}</Button></section>,{title:t('Código do convite')})
   const personal = invites.find(item => item.is_personal)
   const generated = invites.filter(item => !item.is_personal)
   const pending = generated.filter(item => professionalInviteState(item) === 'active')
   const used = generated.filter(item => professionalInviteState(item) === 'used')
   const revokedInvites = generated.filter(item => professionalInviteState(item) === 'revoked')
   const selected = selectedCode ? generated.find(item => normalizeInviteCode(item.code) === normalizeInviteCode(selectedCode)) : null
-  const visible = selectedCode ? selected ? [selected] : [] : generated
+  const visible = selectedCode ? selected ? [selected] : [] : [...pending,...used,...revokedInvites]
 
   return <ManagementLayout className="professional-page fpp-management-invites" title={creating ? t('Convidar aluno') : t('Convites')} subtitle={t('Convide alunos para criar um vínculo')} backTo={creating || selectedCode ? '/professional/invites' : '/professional'} action={!creating && !selectedCode && <Link className="management-button management-button-primary" to="/professional/invites?section=create">{t('Convidar aluno')}</Link>}>
     {error && <p role="alert" className="management-error">{error} <Button intent="quick" onClick={refresh}>{t('Tentar novamente')}</Button></p>}
@@ -219,7 +221,7 @@ function InvitesWorkspace({ userId = undefined }) {
                   <ManagementStatus tone="success">{t('Reutilizável')}</ManagementStatus>
                   <p className="muted small">{personal.is_custom ? t('Código personalizado') : t('Acompanha seu nome profissional')}</p>
                 </div>
-                <InviteQrCode value={inviteLink(window.location.origin, personal.code)} />
+
                 {editingPersonal ? <div className="management-personal-invite-edit">
                   <label htmlFor="professional-personal-code">{t('Código pessoal')}</label>
                   <TextField id="professional-personal-code" aria-label={t('Código pessoal')} autoComplete="off" maxLength={120} value={personalDraft} onChange={event => setPersonalDraft(event.target.value)} />
@@ -233,7 +235,7 @@ function InvitesWorkspace({ userId = undefined }) {
                     <Button intent="quick" onAction={() => share(normalizeInviteCode(personal.code), 'code')} successLabel={t('Código copiado.')} errorLabel={t('Tentar novamente')}>{t('Copiar código')}</Button>
                     <Button variant="primary" icon="link" intent="quick" onAction={() => share(normalizeInviteCode(personal.code), 'link')} successLabel={t('Link copiado.')} errorLabel={t('Tentar novamente')}>{t('Copiar link')}</Button>
                     {navigator.share && <Button intent="quick" onAction={() => share(normalizeInviteCode(personal.code), 'share')} errorLabel={t('Tentar novamente')}>{t('Compartilhar')}</Button>}
-                    <Button variant="ghost" onClick={() => { setPersonalDraft(personal.code); setEditingPersonal(true); setError('') }}>{t('Editar código')}</Button>
+                    <ActionMenu label={t('Mais opções')} items={[{id:'qr',label:t('QR Code'),onSelect:()=>showQr(personal.code)},{id:'edit',label:t('Editar código'),onSelect:()=>{setPersonalDraft(personal.code);setEditingPersonal(true);setError('')}}]}/>
                   </div>
                 </div>}
               </div> : <p className="muted">{t('Seu código pessoal ainda não está disponível. Atualize a página para tentar novamente.')}</p>}
@@ -258,14 +260,14 @@ function InvitesWorkspace({ userId = undefined }) {
                     <div className="management-invite-options-body">
                       {isUsed && <div className="management-invite-recipient"><strong>{t('Utilizado por')}: {item.used_by_name || t('Usuário indisponível')}</strong>{(item.used_at || item.accepted_at) && <p className="muted small">{t('Aceito em {0}', professionalDate(item.used_at || item.accepted_at))}</p>}</div>}
                       {isPending && <>
-                        <InviteQrCode value={inviteLink(window.location.origin, code)} />
+
                         <div className="row-actions fpp-spaced-actions">
                           <Button intent="quick" onAction={() => share(code, 'code')} successLabel={t('Código copiado.')} errorLabel={t('Tentar novamente')}>{t('Copiar código')}</Button>
                           <Button variant="primary" icon="link" intent="quick" onAction={() => share(code, 'link')} successLabel={t('Link copiado.')} errorLabel={t('Tentar novamente')}>{t('Copiar link')}</Button>
                           {navigator.share && <Button intent="quick" onAction={() => share(code, 'share')} errorLabel={t('Tentar novamente')}>{t('Compartilhar')}</Button>}
                         </div>
                         {confirmId === item.id ? <div className="danger-confirm"><span>{t('Revogar este convite?')}</span><Button variant="danger" intent="critical" disabled={saving} onAction={() => revoke(item.id)} onSuccess={revoked} successLabel={t('Convite revogado.')} errorLabel={t('Tentar novamente')}>{t('Confirmar')}</Button><Button activation="immediate" disabled={saving} onClick={() => setConfirmId('')}>{t('Cancelar')}</Button></div>
-                          : item.id && <Button variant="ghost" onClick={() => setConfirmId(item.id)}>{t('Revogar')}</Button>}
+                          : item.id && <ActionMenu label={t('Mais opções')} items={[{id:'qr',label:t('QR Code'),onSelect:()=>showQr(code)},{id:'revoke',label:t('Revogar'),danger:true,onSelect:()=>setConfirmId(item.id)}]}/>}
                       </>}
                       {state === 'revoked' && <>
                         <p className="muted small">{t('Convite revogado.')}</p>

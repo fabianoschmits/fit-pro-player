@@ -446,3 +446,12 @@ body:has(.app-status-global) #app{padding-bottom:170px}
 .routine-assigned-days.count-5 { font-size: 8.5px; }
 .routine-assigned-days.count-6 { font-size: 8px; }
 .routine-assigned-days.count-7 { font-size: 7.5px; }
+
+/* Shared workspace rhythm, including long translations and mobile actions. */
+.management-record.lrow{margin:0;border-radius:0;background:transparent;min-height:64px;border-bottom:1px solid var(--sep)}
+.professional-insights-preview{margin-block:24px}
+.management-invite-list,.management-material-list,.management-person-list{display:grid;gap:0}
+.management-invite,.fpp-material-entry,.management-person-link{border-radius:0;border-bottom:1px solid var(--sep)}
+.management-personal-invite-actions .row-actions{flex-wrap:wrap;gap:8px}
+.management-plan-actions,.fpp-editor-actions{position:sticky;bottom:calc(var(--primary-menu-height,64px) + var(--sab,0px));padding-block:12px;background:var(--bg);z-index:2}
+@media(min-width:960px){.management-plan-actions,.fpp-editor-actions{bottom:0}}

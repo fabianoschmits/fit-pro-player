@@ -6,7 +6,7 @@ import { t } from '../../lib/i18n.js'
 import RoutineMuscleThumb from '../RoutineMuscleThumb.jsx'
 import Icon from '../Icon.jsx'
 import { Button } from '../ui.jsx'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 const WEEK = [1, 2, 3, 4, 5, 6, 0]
 export function PlanWeek({ state = undefined, onDay = undefined, updates = {} }) {
   return <section aria-label={t('Week schedule')}><h4 className="sec">{t('Week schedule')}</h4><div className="plan-week-card"><div className="plan-week-grid">
@@ -19,13 +19,13 @@ export function PlanWeek({ state = undefined, onDay = undefined, updates = {} })
     </div> })}
   </div></div></section>
 }
-export function RoutineList({ state = undefined, onOpen = undefined, onAdd = undefined, routines = state.routines, title = t('Routines'), className = '', pageSize = 5 }) {
+export function RoutineList({ state = undefined, onOpen = undefined, onAdd = undefined, routines = state.routines, title = t('Routines'), className = '', pageSize = 5, renderRoutineDetails = undefined }) {
   const [visible, setVisible] = useState(pageSize)
   const shown = routines.slice(0, visible)
   return <section className={className} aria-label={title}><div className="row between plan-section-head"><h4 className="sec">{title}</h4>{onAdd && <Button size="sm" variant="tinted" icon="plus" onClick={onAdd}>{t('New')}</Button>}</div>
     <div className="list plan-routine-list">{shown.map(routine => {
       const assignedDays = WEEK.filter(day => state?.week?.[day] === routine.id);
-      return <button key={routine.id} className="item" onClick={() => onOpen(routine.id)}>
+      return <Fragment key={routine.id}><button className="item" onClick={() => onOpen(routine.id)}>
         <span className="lrow-i"><RoutineMuscleThumb routine={routine} body={state.body} /></span>
         <span className="grow">
           <span className="tt">{routineName(routine)}</span>
@@ -37,11 +37,11 @@ export function RoutineList({ state = undefined, onOpen = undefined, onAdd = und
           </span>
         )}
         <Icon name="chevronRight" />
-      </button>
+      </button>{renderRoutineDetails?.(routine)}</Fragment>
     })}</div>
     {routines.length > shown.length && <Button className="plan-show-more" variant="ghost" onClick={() => setVisible(count => count + pageSize)}>Mostrar mais</Button>}
   </section>
 }
-export default function TrainingPlanWorkspace({ state = undefined, onDay = undefined, onOpen = undefined, onAdd = undefined, routines = undefined, routineTitle = undefined, children = undefined }) {
- return <div className="training-plan-workspace"><div className="cols plan-cols"><PlanWeek state={state} onDay={onDay} /><RoutineList state={state} onOpen={onOpen} onAdd={onAdd} routines={routines} title={routineTitle} className="created-workouts" /></div>{children}</div>
+export default function TrainingPlanWorkspace({ state = undefined, onDay = undefined, onOpen = undefined, onAdd = undefined, routines = undefined, routineTitle = undefined, children = undefined, renderRoutineDetails = undefined }) {
+ return <div className="training-plan-workspace"><div className="cols plan-cols"><PlanWeek state={state} onDay={onDay} /><RoutineList state={state} onOpen={onOpen} onAdd={onAdd} routines={routines} renderRoutineDetails={renderRoutineDetails} title={routineTitle} className="created-workouts" /></div>{children}</div>
 }

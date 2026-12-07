@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useFormDraft } from './useFormDraft.js'
 import { useStore } from '../store/useStore.js'
 import { RoutineEditor } from '../views/RoutineEdit.jsx'
 import TrainingPlanWorkspace from './training/TrainingPlanWorkspace.jsx'
@@ -7,10 +8,14 @@ import { validateAvailableWeeklyPlan as validateWeeklyPlan } from '../lib/profes
 import { UNAVAILABLE_EXERCISE_MESSAGE } from '../lib/exercises.js'
 import { t } from '../lib/i18n.js'
 import { ActionGroup, Button, TextField, TextArea } from './ui.jsx'
-/** @param {{initialPlan?: object, initialMetadata?: {title?:string, description?:string, workoutTitles?:object}, onCancel?: (...args: any[])=>any, onPublish?: Function, onSaveMetadata?: (...args: any[])=>any, onPublished?: (...args: any[])=>any}} props */
-export default function ProfessionalProgramEditor({ initialPlan = {}, initialMetadata = {}, onPublish, onPublished = undefined, onSaveMetadata = undefined, onCancel = undefined }) {
+/** @param {{initialPlan?: object, initialMetadata?: {title?:string, description?:string, workoutTitles?:object}, onCancel?: (...args: any[])=>any, onPublish?: Function, onSaveMetadata?: (...args: any[])=>any, onPublished?: (...args: any[])=>any, draftKey?: string}} props */
+export default function ProfessionalProgramEditor({ initialPlan = {}, initialMetadata = {}, onPublish, onPublished = undefined, onSaveMetadata = undefined, onCancel = undefined, draftKey = 'professional-model' }) {
  const prefs = useStore(s => s.S)
- const [state, setState] = useState(() => weeklyPlanToWorkspace(initialPlan, initialMetadata.workoutTitles)), [routineId, setRoutineId] = useState(null), [metadata, setMetadata] = useState(initialMetadata), [error, setError] = useState('')
+ const memory=useFormDraft({draftKey,initialValue:{workspace:weeklyPlanToWorkspace(initialPlan,initialMetadata.workoutTitles),metadata:initialMetadata}})
+ const state=memory.draft.workspace,metadata=memory.draft.metadata
+ const setState=value=>memory.setDraft(current=>({...current,workspace:typeof value==='function'?value(current.workspace):value}))
+ const setMetadata=value=>memory.setDraft(current=>({...current,metadata:value}))
+ const [routineId,setRoutineId]=useState(null),[error,setError]=useState('')
  const update = fn => setState(old => { const next = structuredClone(old); fn(next); return next })
  if (routineId) return <RoutineEditor state={{ ...prefs, ...state }} onUpdate={update} routineId={routineId} mode="professional" onOpen={setRoutineId} onSave={async () => true} onBack={() => setRoutineId(null)} />
  const save = async () => {
@@ -19,6 +24,7 @@ export default function ProfessionalProgramEditor({ initialPlan = {}, initialMet
    const validation = validateWeeklyPlan(weeklyPlan)
    if (!validation.ok) { setError(validation.error === 'weekly-plan-exercise-unavailable' ? t(UNAVAILABLE_EXERCISE_MESSAGE) : 'Adicione exercícios e organize os dias antes de salvar.'); throw new Error(validation.error) }
    const id = await onPublish(weeklyPlan, metadata, workoutTitles)
+   memory.clearDraft()
    onPublished?.(id)
  }
  return <div className="training-plan-workspace">

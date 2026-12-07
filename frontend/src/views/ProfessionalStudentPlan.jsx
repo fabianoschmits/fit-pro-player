@@ -1,6 +1,7 @@
 import { appErrorMessage } from '../lib/app-errors.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { useFormDraft } from '../components/useFormDraft.js'
 import { useAuth } from '../auth/AuthProvider.jsx'
 import { useStore } from '../store/useStore.js'
 import { getBrowserSupabaseClient } from '../lib/supabase-client.js'
@@ -25,10 +26,17 @@ function StudentPlan({ studentId, routineId = undefined }) {
  const nav = useNavigate(), prefs = useStore(s => s.S)
  const repo = useMemo(() => createProfessionalWorkflowRepository({ client: getBrowserSupabaseClient() }), [])
  const [loading, setLoading] = useState(true)
- const [draft, setDraft] = useState(null), [state, setState] = useState(null), [title, setTitle] = useState('Plano de treino'), [student, setStudent] = useState(null), [error, setError] = useState(''), [busy, setBusy] = useState(false), [dirty, setDirty] = useState(false), [templates, setTemplates] = useState(null)
+ const memory=useFormDraft({draftKey:`student-plan:${studentId}`,initialValue:null})
+ const cached=memory.draft,dirty=memory.dirty,draft=cached?.saved||null,state=cached?.workspace||null,title=cached?.title??'Plano de treino'
+ const setState=value=>memory.setDraft(current=>({...current,workspace:typeof value==='function'?value(current?.workspace):value}))
+ const setTitle=value=>memory.setDraft(current=>({...current,title:value}))
+ const setDraft=value=>memory.setDraft(current=>({...current,saved:value}))
+ const setDirty=value=>{if(!value)memory.clearDraft()}
+ const [student,setStudent]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[templates,setTemplates]=useState(null)
+ const initialMemory=useRef({cached,memory,dirty})
  const alive = useRef(true), pending = useRef(false)
  const base = `/professional/students/${studentId}/plan`
- useEffect(() => { alive.current = true; Promise.all([repo.studentPlanDraft(studentId), repo.clientDetail(studentId)]).then(([value, person]) => { if (!alive.current) return; setLoading(false); setStudent(person); setDraft(value); if (value) { setTitle(value.title); setState(value.workspace) } }).catch((failure) => { if (alive.current) { setLoading(false); setError(appErrorMessage(failure, 'Não foi possível carregar o plano.')) } }); return () => { alive.current = false } }, [repo, studentId])
+ useEffect(() => { alive.current = true; Promise.all([repo.studentPlanDraft(studentId), repo.clientDetail(studentId)]).then(([value, person]) => { if (!alive.current) return; setLoading(false); setStudent(person); if(!initialMemory.current.dirty&&value){initialMemory.current.memory.setDraft({saved:value,title:value.title,workspace:value.workspace});initialMemory.current.memory.clearDraft()} }).catch((failure) => { if (alive.current) { setLoading(false); setError(appErrorMessage(failure, 'Não foi possível carregar o plano.')) } }); return () => { alive.current = false } }, [repo, studentId])
  const update = fn => { setState(old => { const next = structuredClone(old); fn(next); return next }); setDirty(true) }
  const save = async () => {
    if (pending.current) throw new Error('pending')
@@ -51,7 +59,6 @@ function StudentPlan({ studentId, routineId = undefined }) {
  if (routineId && state) return <fieldset disabled={busy} style={{ display: 'contents' }}><RoutineEditor mode="professional" studentProfile={student?.profile || {}} state={{ ...prefs, ...state, onboardingDone: true }} onUpdate={update} routineId={routineId} basePath={base} onSave={save} /></fieldset>
  return <ManagementLayout title="Plano de treino" subtitle={student?.displayName || 'Aluno'} backTo={`/professional/students/${studentId}`}>
    {student && <Button onClick={() => nav(`/professional/students/${studentId}/periodization`)}>{t('Training cycles')}</Button>}
-   {student && <Button onClick={() => nav('/professional/periodization')}>{t('Cycle templates')}</Button>}
    {student && <p className="small dim">Tempo habitual do aluno: {getPreferredWorkoutMinutes(student.profile)} min</p>}
    {error && <p role="alert" className="fpp-inline-notice" data-tone="error">{error}</p>}
    {loading ? <p role="status">Carregando plano…</p> : !student ? (!error && <p>Aluno indisponível.</p>) : !state ? (
@@ -74,8 +81,8 @@ function StudentPlan({ studentId, routineId = undefined }) {
    ) : <>
      <label className="fpp-form-field" htmlFor="student-plan-title"><span>Nome do plano</span><TextField id="student-plan-title" maxLength={160} value={title} onChange={e => { setTitle(e.target.value); setDirty(true) }} /></label>
      <div className="card management-plan-status" data-pending={dirty || draft?.sent_revision !== draft?.revision} role="status"><strong>{dirty || draft?.sent_revision !== draft?.revision ? 'Alterações não enviadas' : 'Plano enviado ao aluno'}</strong>{draft && !dirty && <p>Rascunho salvo · {new Date(draft.updated_at).toLocaleString('pt-BR')}</p>}</div>
-     <div className="fpp-panel-flow" aria-label="Duração dos treinos">{state.routines.map(routine => <ProfessionalWorkoutDuration key={routine.id} routine={routine} studentProfile={student.profile || {}} context={{ ...prefs, ...routine }} onApply={busy ? undefined : exercises => update(next => { const item = next.routines.find(value => value.id === routine.id); if (item) item.ex = exercises.map(entry => ({ ...entry })) })} />)}</div>
-     <TrainingPlanWorkspace state={{ ...prefs, ...state }} onOpen={id => nav(`${base}/r/${id}`)} onAdd={() => { const id = crypto.randomUUID(); update(next => { next.routines.push({ id, name: `Treino ${String.fromCharCode(65 + next.routines.length)}`, ex: [] }) }); nav(`${base}/r/${id}`) }} />
+
+     <TrainingPlanWorkspace renderRoutineDetails={routine=><ProfessionalWorkoutDuration routine={routine} studentProfile={student.profile||{}} context={{...prefs,...routine}} onApply={busy?undefined:exercises=>update(next=>{const item=next.routines.find(value=>value.id===routine.id);if(item)item.ex=exercises.map(entry=>({...entry}))})}/>} state={{ ...prefs, ...state }} onOpen={id => nav(`${base}/r/${id}`)} onAdd={() => { const id = crypto.randomUUID(); update(next => { next.routines.push({ id, name: `Treino ${String.fromCharCode(65 + next.routines.length)}`, ex: [] }) }); nav(`${base}/r/${id}`) }} />
      <ActionGroup layout="equal" className="management-plan-actions"><Button feedback="persistence" disabled={busy || !title.trim()} onAction={save}>Salvar para depois</Button><Button variant="primary" disabled={busy || !title.trim()} onClick={send}>{draft?.sent_revision ? 'Enviar atualização' : 'Enviar ao aluno'}</Button></ActionGroup>
    </>}
  </ManagementLayout>

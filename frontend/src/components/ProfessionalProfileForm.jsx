@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { BRAZILIAN_STATES, composeCityRegion, fetchBrazilianCities, fetchBrazilianStates } from '../lib/brazil-locations.js'
 import { t } from '../lib/i18n.js'
 import { combineProfessionalSpecialties, MAX_PROFESSIONAL_SPECIALTIES, MAX_SPECIALTY_LENGTH, PRACTICE_SPECIALTIES, splitProfessionalSpecialties } from '../lib/professional-specialties.js'
+import { useFormDraft } from './useFormDraft.js'
 import { Button, TextArea, TextField } from './ui.jsx'
 
 function emptyDraft(profile) {
@@ -31,10 +32,14 @@ export default function ProfessionalProfileForm({
   provisioning = false,
   submitLabel = undefined,
   cancelLabel = undefined,
+  draftKey = 'professional-profile',
 }) {
   const id = useId()
   const nameRef = useRef(null)
-  const [draft, setDraft] = useState(() => emptyDraft(profile))
+  const memory=useFormDraft({draftKey,initialValue:emptyDraft(profile)})
+  const draft=memory.draft,setDraft=memory.setDraft
+  const initial=useRef({profile,memory})
+  useEffect(()=>{const {profile,memory}=initial.current;if(!memory.dirty){memory.setDraft(emptyDraft(profile));memory.clearDraft()}},[])
   const [nameError, setNameError] = useState(false)
   const [states, setStates] = useState(() => BRAZILIAN_STATES)
   const [cities, setCities] = useState([])
@@ -68,7 +73,7 @@ export default function ProfessionalProfileForm({
     if (!value || draft.custom.includes(value) || atLimit) return
     setDraft(current => ({ ...current, custom: [...current.custom, value], customDraft: '' }))
   }
-  const submit = event => {
+  const submit = async event => {
     event.preventDefault()
     if (saving) return
     if (!draft.professionalName.trim()) { setNameError(true); nameRef.current?.focus(); return }
@@ -77,7 +82,7 @@ export default function ProfessionalProfileForm({
     const custom = pending && !draft.custom.includes(pending) && !atLimit ? [...draft.custom, pending] : draft.custom
     const specialties = combineProfessionalSpecialties({ ...draft, custom })
     const cityRegion = composeCityRegion(draft)
-    onSave({
+    const result=await onSave({
       ...draft,
       professionalName: draft.professionalName.trim(),
       bio: draft.bio,
@@ -89,6 +94,7 @@ export default function ProfessionalProfileForm({
       registrationType: draft.registrationType,
       registrationNumber: draft.registrationNumber,
     }, event)
+    if(result!==false)memory.clearDraft()
   }
   const chips = (group, items, prefix = '') => (
     <div className="management-choice-chips" role="group">
@@ -227,7 +233,7 @@ export default function ProfessionalProfileForm({
     </fieldset>
     <div className="management-form-actions fpp-spaced-actions">
       <Button feedback="persistence" type="submit" variant="primary" intent="primary" state={state === 'success' ? state : saving ? 'loading' : state} loadingLabel={provisioning ? t('Criando…') : t('Salvando…')} successLabel={t('Perfil salvo.')} errorLabel={t('Tentar novamente')} disabled={saving}>{submitLabel || (provisioning ? t('Criar perfil profissional') : t('Salvar perfil'))}</Button>
-      <Button type="button" activation="immediate" disabled={saving} onClick={onCancel}>{cancelLabel || t('Cancelar')}</Button>
+      <Button type="button" activation="immediate" disabled={saving} onClick={()=>{memory.discardDraft();onCancel?.()}}>{cancelLabel || t('Cancelar')}</Button>
     </div>
   </form>
 }

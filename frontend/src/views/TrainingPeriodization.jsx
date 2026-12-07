@@ -164,4 +164,3 @@ function PeriodizationView({ professional = false, plans = [], templates = [], a
     {confirmation && <section className="period-panel period-confirm" role="alertdialog" aria-label={t('Confirm cycle change')}><h2>{t('Confirm cycle change')}</h2><p>{t(confirmation.status)}</p><Timeline rows={buildCycleTimeline(confirmation.value)} /><p>{t('Existing active cycles will not be replaced silently.')}</p><div className="period-actions"><Button disabled={busy} onClick={() => persist(confirmation.value)}>{t('Confirm')}</Button><Button disabled={busy} onClick={() => setConfirmation(null)}>{t('Cancel')}</Button></div></section>}
   </div>
 }
-

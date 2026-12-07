@@ -18,6 +18,19 @@ let dom, root, container
 beforeEach(() => { vi.clearAllMocks(); mocks.auth.user = { id: 'pro-1' }; dom = new Window({ url: 'https://app.example/#/professional/invites' }); globalThis.window = dom; globalThis.document = dom.document; globalThis.IS_REACT_ACT_ENVIRONMENT = true; container = document.createElement('div'); document.body.append(container); root = createRoot(container) })
 afterEach(async () => { await act(async () => root.unmount()); vi.unstubAllGlobals(); dom.close() })
 
+async function revealMenu(label){
+ const existing=[...document.querySelectorAll('[role="menuitem"]')].find(node=>node.textContent===label)
+ if(existing)return existing
+ for(const trigger of container.querySelectorAll('[aria-haspopup="menu"]')){
+  await act(async()=>trigger.click())
+  const item=[...document.querySelectorAll('[role="menuitem"]')].find(node=>node.textContent===label)
+  if(item)return item
+  await act(async()=>document.querySelector('[role="menu"]')?.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Escape',bubbles:true})))
+ }
+ throw new Error('Missing menu item: '+label)
+}
+async function chooseMenu(label){const item=await revealMenu(label);await act(async()=>item.click())}
+
 describe('professional invites page', () => {
   it('does not confirm a failed copy and clears the failure after a successful retry', async () => {
     vi.stubGlobal('navigator', { clipboard: null })
@@ -77,7 +90,7 @@ describe('professional invites page', () => {
     await act(async () => root.unmount()); root = createRoot(container)
     await act(async () => root.render(view('/professional/invites?section=result&code=AB12CD34')))
     expect(container.textContent).toContain('AB12CD34')
-    await act(async () => [...container.querySelectorAll('button')].find(button => button.textContent === 'Revogar').click())
+    await chooseMenu('Revogar')
     expect(mocks.repo.revokeInvite).not.toHaveBeenCalled()
     await act(async () => [...container.querySelectorAll('button')].find(button => button.textContent === 'Confirmar').click())
     expect(mocks.repo.revokeInvite).toHaveBeenCalledWith('i1')
@@ -108,7 +121,7 @@ describe('professional invites page', () => {
     expect(container.textContent).toContain('ANASOUZA')
     expect(container.querySelector('.management-personal-invite-panel').textContent).not.toContain('Ativo')
     expect(container.textContent).toContain('INDIVIDUAL1')
-    const edit = [...container.querySelectorAll('button')].find(button => button.textContent === 'Editar código')
+    const edit = await revealMenu('Editar código')
     await act(async () => edit.click())
     const input = container.querySelector('input[aria-label="Código pessoal"]')
     const setter = Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set
@@ -117,7 +130,7 @@ describe('professional invites page', () => {
     await act(async () => [...container.querySelectorAll('button')].find(button => button.textContent === 'Cancelar').click())
     expect(mocks.repo.savePersonalInviteCode).not.toHaveBeenCalled()
 
-    await act(async () => [...container.querySelectorAll('button')].find(button => button.textContent === 'Editar código').click())
+    await chooseMenu('Editar código')
     const secondInput = container.querySelector('input[aria-label="Código pessoal"]')
     setter.call(secondInput, 'Codigo Atualizado')
     await act(async () => secondInput.dispatchEvent(new dom.window.Event('input', { bubbles: true })))
@@ -142,8 +155,8 @@ describe('professional invites page', () => {
     expect(container.textContent).toContain('Ativo')
     expect(container.textContent).toContain('REVOKED01')
     expect(container.textContent).toContain('Revogado')
-    expect([...container.querySelectorAll('button')].filter(button => button.textContent === 'Revogar')).toHaveLength(1)
-    await act(async () => [...container.querySelectorAll('button')].find(button => button.textContent === 'Revogar').click())
+    expect(container.querySelectorAll('.management-invite [aria-haspopup="menu"]')).toHaveLength(1)
+    await chooseMenu('Revogar')
     await act(async () => [...container.querySelectorAll('button')].find(button => button.textContent === 'Confirmar').click())
     expect(mocks.repo.revokeInvite).toHaveBeenCalledExactlyOnceWith('pending')
   })
@@ -153,7 +166,7 @@ describe('professional invites page', () => {
     mocks.repo.savePersonalInviteCode.mockRejectedValueOnce(new Error('professional-invite-code-taken'))
     await act(async () => root.render(<MemoryRouter initialEntries={['/professional/invites']}><ProfessionalInvites /></MemoryRouter>))
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)) })
-    await act(async () => [...container.querySelectorAll('button')].find(button => button.textContent === 'Editar código').click())
+    await chooseMenu('Editar código')
     const input = container.querySelector('input[aria-label="Código pessoal"]')
     const setter = Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set
     setter.call(input, 'ANASOUZA')

@@ -3,7 +3,7 @@ import AccountPhone from '../components/AccountPhone.jsx'
 import useRelationshipRefresh from '../components/useRelationshipRefresh.js'
 import Link from '../components/ManagementLink.jsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useParams, useSearchParams } from 'react-router-dom'
+import { useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { createProfessionalWorkflowRepository } from '../lib/professional-workflow.js'
 import { getBrowserSupabaseClient } from '../lib/supabase-client.js'
 import ManagementLayout from '../components/ManagementLayout.jsx'
@@ -43,6 +43,7 @@ export default function ProfessionalStudentPage() {
  return <StudentProfile key={`${user?.id}:${studentId}`} studentId={studentId} professionalId={user?.id}/>
 }
 function StudentProfile({studentId,professionalId}) {
+ const location=useLocation()
  const [params,setParams] = useSearchParams()
  const requestedExecution=params.get('execution')
  const selectExecution=(id,open)=>setParams(previous=>{const next=new URLSearchParams(previous);next.set('section','history');if(open)next.set('execution',id);else if(next.get('execution')===id)next.delete('execution');return next},{replace:true})
@@ -66,15 +67,15 @@ function StudentProfile({studentId,professionalId}) {
  useEffect(()=>{const refresh=()=>setReload(value=>value+1);window.addEventListener('professional-plan-selection-changed',refresh);return()=>window.removeEventListener('professional-plan-selection-changed',refresh)},[])
  const plan=data?.assignments?.find(item=>item.status==='active')
  const selectedPlan=data?.assignments?.find(item=>item.is_selected===true)
- return <ManagementLayout title="Perfil do aluno" backTo="/professional/students">
+ return <ManagementLayout title="Perfil do aluno" action={data?.relationshipActive&&<Link className="management-button" to={`/professional/students/${studentId}/plan`}>Gerenciar plano</Link>} backTo={location.state?.studentsBackTo?.startsWith('/professional/students?')?location.state.studentsBackTo:'/professional/students'} backState={{studentsScroll:location.state?.studentsScroll||0}}>
  {error&&<p role="alert" className="fpp-inline-notice" data-tone="error">{error}<Button onClick={()=>setReload(x=>x+1)}>Tentar novamente</Button></p>}
  {data&&<><ProfessionalStudentIdentity data={data} action={data.relationshipActive ? <AccountPhone userId={studentId} iconOnly contactLabel="Conversar"/> : undefined}/>{!data.relationshipActive&&<p role="status">Vínculo encerrado · {professionalDate(data.cycles[0]?.revoked_at)}</p>}
  {data.relationshipActive&&<ProfessionalInsightsPreview studentId={studentId}/>}
  {data.relationshipActive&&<Link className="management-button" to={`/professional/students/${studentId}/periodization`}>{t('Training cycles')}</Link>}
  <nav ref={sectionNavRef} className="management-section-nav fpp-scroll-tabs" aria-label="Seções do aluno">{[['summary','Resumo'],['training','Plano'],['history','Histórico'],['notes','Anotações'],['relationship','Vínculo']].map(([value,label])=><Link key={value} to={`?section=${value}`} aria-current={section===value?'page':undefined}>{label}</Link>)}</nav>
- <section className="card fpp-card-flow" hidden={!['summary','training'].includes(section)}><h2>Plano atual</h2><p className="student-active-plan-status" role="status">{selectedPlan ? `Usando seu plano: ${selectedPlan.program_title}` : data.assignments?.length ? 'Não está usando seu plano. O aluno está usando treinos pessoais ou outro plano.' : 'Nenhum plano seu está em uso.'}</p><h3>{data.draft?.title || plan?.program_title || 'Nenhum plano criado'}</h3><p>{data.draft && data.draft.revision!==data.draft.sent_revision ? 'Alterações não enviadas' : plan ? `Plano enviado em ${professionalDate(plan.created_at)}` : 'Crie o primeiro plano para este aluno.'}</p>{data.relationshipActive&&<Link className="management-button management-button-primary" to={`/professional/students/${studentId}/plan`}>{data.draft || plan ? 'Gerenciar plano' : `Criar plano para ${data.displayName || 'aluno'}`}</Link>}{!data.relationshipActive&&data.assignments?.map(item=><p key={item.id}>{item.program_title} · Plano histórico · {professionalDate(item.created_at)}</p>)}</section>
+ <section className="card fpp-card-flow" hidden={section!=='training'}><h2>Plano atual</h2><p className="student-active-plan-status" role="status">{selectedPlan ? `Usando seu plano: ${selectedPlan.program_title}` : data.assignments?.length ? 'Não está usando seu plano. O aluno está usando treinos pessoais ou outro plano.' : 'Nenhum plano seu está em uso.'}</p><h3>{data.draft?.title || plan?.program_title || 'Nenhum plano criado'}</h3><p>{data.draft && data.draft.revision!==data.draft.sent_revision ? 'Alterações não enviadas' : plan ? `Plano enviado em ${professionalDate(plan.created_at)}` : 'Crie o primeiro plano para este aluno.'}</p>{data.relationshipActive&&<Link className="management-button management-button-primary" to={`/professional/students/${studentId}/plan`}>{data.draft || plan ? 'Gerenciar plano' : `Criar plano para ${data.displayName || 'aluno'}`}</Link>}{!data.relationshipActive&&data.assignments?.map(item=><p key={item.id}>{item.program_title} · Plano histórico · {professionalDate(item.created_at)}</p>)}</section>
  <section className="card" hidden={!['training','history'].includes(section)}><h2>Planos enviados</h2>{data.assignments?.map(assignment=><HistoricalPlan key={assignment.id} assignment={assignment} repo={repo}/>)}</section>
- <section className="card professional-execution-history" hidden={!['summary','history'].includes(section)}><h2>Histórico de treinos</h2>
+ <section className="card professional-execution-history" hidden={section!=='history'}><h2>Histórico de treinos</h2>
  {historyLoading&&<p role="status">Carregando histórico de treinos…</p>}
  {historyError&&<p role="alert">{historyError}<Button aria-label={historyPage.items.length?'Tentar carregar mais treinos':'Tentar carregar histórico'} onAction={historyPage.items.length?loadMoreHistory:()=>setHistoryRetry(value=>value+1)}>Tentar novamente</Button></p>}
  {!historyLoading&&!historyError&&!historyPage.items.length&&<p>Nenhum treino registrado.</p>}

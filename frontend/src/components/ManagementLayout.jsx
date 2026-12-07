@@ -29,7 +29,7 @@ function getSceneryClass(pathname) {
   return ''
 }
 
-export default function ManagementLayout({ title, subtitle = undefined, backTo = undefined, action = undefined, audience = 'professional', children = undefined, className = '', nav = undefined }) {
+export default function ManagementLayout({ title, subtitle = undefined, backTo = undefined, backState = undefined, action = undefined, audience = 'professional', children = undefined, className = '', nav = undefined }) {
   const { pathname } = useLocation()
   const active = useStore(state => !!state.S.active)
   const sceneryClass = getSceneryClass(pathname)
@@ -44,7 +44,7 @@ export default function ManagementLayout({ title, subtitle = undefined, backTo =
     <div className={`management-workspace${navigation ? '' : ' management-workspace-solo'}`}>
       {navigation && <aside className="management-sidebar">{navigation}</aside>}
       <main className="management-main">
-        <AppHeader title={title} subtitle={subtitle} backTo={backTo || '/home'} action={action} className="management-header" />
+        <AppHeader title={title} subtitle={subtitle} backTo={backTo || '/home'} backState={backState} action={action} className="management-header" />
         <div className="management-content">{children}</div>
       </main>
     </div>

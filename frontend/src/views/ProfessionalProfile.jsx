@@ -106,7 +106,7 @@ function ProfileWorkspace({ auth }) {
     nav={capability ? undefined : false}
   >
     {error && <p role="alert" className="management-error fpp-inline-notice">{error}</p>}
-    <ProfessionalProfileForm key={pathname} profile={profile} saving={saving} state={saveState} provisioning={!capability} onSave={persist} onCancel={() => navigate(capability ? '/professional/profile' : '/settings')} />
+    <ProfessionalProfileForm draftKey={`professional-profile:${auth.user?.id}`} key={pathname} profile={profile} saving={saving} state={saveState} provisioning={!capability} onSave={persist} onCancel={() => navigate(capability ? '/professional/profile' : '/settings')} />
   </ManagementLayout>
 
   const status = profile.verificationStatus === 'verified' ? t('Verificado') : profile.verificationStatus === 'pending' ? t('Em análise') : profile.verificationStatus === 'rejected' ? t('Não aprovado') : t('Não verificado')

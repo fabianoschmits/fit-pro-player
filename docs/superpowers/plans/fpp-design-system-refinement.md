@@ -329,7 +329,7 @@ Estados de ciclo desconhecidos caem na lista com aviso, nunca criam cópia/vers�
 
 ### G-01 — ordenar dashboard, alunos e acompanhamento
 
-- [ ] Pendente.
+- [x] Implementado; revisão integrada K e operações I-07 pendentes.
 - **Objetivo/alteração:** Hoje/solicitações primeiro, listas consistentes e detalhe de aluno sem repetir métricas.
 - **Arquivos:** `frontend/src/views/ProfessionalDashboard.jsx`, `frontend/src/views/ProfessionalStudents.jsx`, `frontend/src/views/ProfessionalStudentPage.jsx`, `frontend/src/components/ProfessionalStudentIdentity.jsx`, `frontend/src/components/ManagementUI.jsx`, `frontend/src/professional.css`, `frontend/src/management-workspace.css`.
 - **Reuso:** hooks de recursos/listas profissionais, identidade, ManagementPanel/Row/Status e InsightsPreview.
@@ -339,7 +339,7 @@ Estados de ciclo desconhecidos caem na lista com aviso, nunca criam cópia/vers�
 
 ### G-02 — explicitar versões, rascunhos e planos em uso
 
-- [ ] Pendente.
+- [x] Implementado; revisão integrada K e operações I-07 pendentes.
 - **Objetivo/alteração:** padronizar plano do aluno e modelos/programas, distinguindo todos estados do ciclo de entrega.
 - **Arquivos:** `frontend/src/views/ProfessionalStudentPlan.jsx`, `frontend/src/views/ProfessionalPrograms.jsx`, `frontend/src/components/ProfessionalProgramEditor.jsx`, `frontend/src/components/ProfessionalPrescription.jsx`, `frontend/src/components/training/TrainingPlanWorkspace.jsx`, `frontend/src/components/training/TrainingPlanPreview.jsx`, `frontend/src/components/training/ProfessionalPlanApplyButton.jsx`, `frontend/src/professional.css`.
 - **Reuso:** workspace/RoutineEditor, studentPlanDraft/savePlanDraft/sendPlan, versões/diff/aplicação existentes.
@@ -349,7 +349,7 @@ Estados de ciclo desconhecidos caem na lista com aviso, nunca criam cópia/vers�
 
 ### G-03 — unificar perfil, convites, vínculos e materiais
 
-- [ ] Pendente.
+- [x] Implementado; revisão integrada K e operações I-07 pendentes.
 - **Objetivo/alteração:** entrada contínua código→profissional→pedido e gestão com ações compactas.
 - **Arquivos:** `frontend/src/views/ProfessionalProfile.jsx`, `ProfessionalInvites.jsx`, `ProfessionalLinkRequestPage.jsx`, `StudentProfessionals.jsx`, `StudentProfessionalDetail.jsx`, `StudentProfessionalMaterials.jsx`, `InviteLanding.jsx` em `frontend/src/views/`; `frontend/src/components/ProfessionalProfileForm.jsx`, `StudentProfessionalInvite.jsx`, `StudentProgramOverview.jsx`, `StudentProfessionalVerification.jsx`, `InviteQrCode.jsx` em `frontend/src/components/`; `frontend/src/professional.css`.
 - **Reuso:** request/accept/reject/revoke/invite existentes, perfil e códigos atuais, ProfessionalPlanApplyButton.

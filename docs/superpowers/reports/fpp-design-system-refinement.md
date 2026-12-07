@@ -53,3 +53,12 @@ Periodização dividida em seis componentes, com query para ciclo/etapa/bloco/ro
 Insights carrega páginas cumulativas de 20 alunos, conserva lista ao visitar detalhe individual autorizado, explicita escopo carregado e mantém filtros na URL. Links de treino usam execution exato; preview usa listStudent. Nenhuma regra ou permissão foi alterada.
 
 Verificação: 46 testes de check-in/periodização; 18 de navegação/regras de Insights; três novos casos de timeline, editor isolado e paginação/detalhe; nove casos de draft/navegação na rodada final (inclui seis já contados). ESLint direcionado aprovado. Teste de timeline usa tolerância para serialização CSS com seis casas. Textos novos normalizados para UTF-8. Navegador e traduções ficam em K/J; nenhum build ou migration aplicada.
+
+## Etapa G
+Dashboard prioriza solicitações/Hoje, com acompanhamento resumido depois. Alunos usam q/status/offset na URL e retorno com filtros/posição. Páginas recuperam lotes de 20 sem ultrapassar o limite por consulta; plano e histórico deixam de repetir conteúdo no resumo. Gerenciar plano permanece ação principal.
+
+Editores de plano/modelo e perfil reutilizam draft privado por conta; cancelar perfil descarta explicitamente, navegação conserva alterações. Modelos distinguem detalhe/publicado/rascunho/arquivo e edição, com Ativos/Arquivados, preservando a família programs ou templates. Duração aparece junto à rotina. Uma entrada de ciclo no plano do aluno. Publicar/enviar continuam usando contratos existentes, sem aplicar plano automaticamente.
+
+Convites ativos vêm primeiro; QR e ações secundárias passam ao menu, com confirmações existentes. Solicitações encerradas ficam no histórico separado das pendentes. Materiais conservam links individuais e o fluxo de aplicação autorizado; nenhum upload adicionado.
+
+Validação: 32 casos iniciais de alunos/modelos/dashboard/perfil de aluno/editor (três expectativas antigas ajustadas para limit20 e alias); 17 casos de convites/vínculos aprovados; 31 de vínculos/editor/detalhe/workspace; rodada final de alunos/modelos/editor com12 casos; perfil/onboarding com12 aprovados. Totais de rodadas sobrepõem arquivos e não representam testes únicos. Testes de perfil usavam atraso artificial, substituído por Promise real pendente e troca de conta. Bloqueio de SVG externo pela junction foi resolvido com config temporária local de fs.allow, sem mudar configuração entregue. Happy-dom registrou abort de fetch de localização no teardown, sem falha de asserção. ESLint direcionado aprovado. Navegador continua pendente K.
