@@ -42,5 +42,5 @@ export function useFormDraft({ draftKey, initialValue }) {
     drafts.set(entry.key, { ...current, draft, initial: baseline, dirty, release })
     watch(); emit()
   }, [entry])
-  return { draft: entry.draft, dirty: entry.dirty, setDraft: value => change(value), clearDraft: () => change(entry.draft, 'save'), discardDraft: () => change(undefined, 'discard') }
+  return { draft: entry.draft, dirty: entry.dirty, setDraft: value => change(value), clearDraft: () => change(value => value, 'save'), discardDraft: () => change(undefined, 'discard') }
 }

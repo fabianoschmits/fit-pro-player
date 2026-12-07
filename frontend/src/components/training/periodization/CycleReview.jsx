@@ -1,0 +1,25 @@
+import { t,dateLocale } from '../../../lib/i18n.js'
+import { Button } from '../../ui.jsx'
+import BodyMap,{BodyMapLegend} from '../../BodyMap.jsx'
+import WeeklyPerformanceSummary from '../weekly/WeeklyPerformanceSummary.jsx'
+import { CHECKIN_REASON_LABELS } from '../../../lib/training-checkin-data.js'
+import { fmtNum } from '../../../lib/format.js'
+import { toDisplayMass } from '../../../lib/mass.js'
+const blockName=row=>row.name||t('Training block')
+const dateText=date=>date?new Date(`${String(date).slice(0,10)}T12:00:00`).toLocaleDateString(dateLocale()):'—'
+function Metrics({ review }) {
+  const metrics = review.metrics || {}
+  return <div className="period-metrics">{[['Workouts', metrics.workouts], ['Completed sets', metrics.completedSets], ['Training minutes', metrics.durationSeconds == null ? null : Math.round(metrics.durationSeconds / 60)], ['Active days', metrics.activeDays]].map(([label, value]) => <div key={label}><strong>{value ?? '—'}</strong><span>{t(label)}</span></div>)}</div>
+}
+
+export default function CycleReview({review,reviewBlock,setReviewBlock,timeline,coverage,professional,history,S,begin,cycle,setStep,reviewAction,setReviewAction,reviewNote,setReviewNote,busy,persist,scopeKey}){if(!review)return null;return (
+<section className="period-panel"><h2>{t('Cycle review')}</h2><select aria-label={t('Review period')} value={reviewBlock || ''} onChange={event => setReviewBlock(event.target.value || null)}><option value="">{t('Entire cycle')}</option>{timeline.map(row => <option value={row.id} key={row.id}>{blockName(row)}</option>)}</select><Metrics review={review} />{!coverage.complete && <p className="period-notice">{t('Partial history. Missing data is not zero.')}</p>}<div className="period-review-lines">{!professional && <p>{t('Adherence')}<strong>{review.adherence?.percentage == null ? '—' : `${Math.round(review.adherence.percentage)}%`}</strong></p>}<p>{t('Planned sets')}<strong>{review.planning?.adjustedSets ?? '—'}</strong></p>{!professional && <p>{t('Personal records')}<strong>{coverage.complete ? review.performance?.personalRecords?.length ?? '—' : '—'}</strong></p>}<p>{t('Answered check-ins')}<strong>{review.checkins?.answeredWorkouts ?? '—'}</strong></p></div>
+        {review.performance.exerciseMetrics?.map(metric=><p key={metric.key} className="period-routine"><span>{t('Volume')} · {history.exerciseCatalog.get(metric.exerciseId)?.n || metric.exerciseId}</span><strong>{fmtNum(toDisplayMass(metric.volume,S.displayUnit||'kg'))} {S.displayUnit||'kg'}</strong></p>)}
+        <div className="period-muscles"><h2>{t('Muscle distribution')}</h2><BodyMap load={review.muscles?.actualLoad || {}} body={S.body || 'male'} /><BodyMapLegend /><p className="period-muted">{t('Weighted sets estimate muscle participation; they are not literal sets.')}</p></div>
+        <WeeklyPerformanceSummary performance={review.performance || { improvements: [], personalRecords: [] }} exerciseCatalog={history.exerciseCatalog} displayUnit={S.displayUnit || 'kg'} />
+        {(Array.isArray(review.checkins?.reasons) ? review.checkins.reasons : []).map(item => <p className="period-routine" key={item.reason}><span>{t(CHECKIN_REASON_LABELS[item.reason] || 'Another reason')}</span><strong>{item.count}</strong></p>)}
+        {!professional && review.progressionSuggestions?.map(item => <div key={item.blockId + item.exerciseId} className="period-routine"><span>{t('Progression')} · {history.exerciseCatalog.get(item.exerciseId)?.n || item.exerciseId}{item.suggestedLoad != null && <> · {fmtNum(toDisplayMass(item.currentLoad,S.displayUnit||'kg'))} → {fmtNum(toDisplayMass(item.suggestedLoad,S.displayUnit||'kg'))} {S.displayUnit||'kg'}</>}{item.repsMax != null && <> · {item.repsMin || 1}–{item.repsMax} {t('Repetitions')}</>}</span><Button onClick={() => { begin(cycle); setStep(2) }}>{t('Review and activate')}</Button></div>)}
+        {(cycle.reviews || []).filter(item => !reviewBlock || item.blockId === reviewBlock).map((item,index) => <p className="period-muted" key={index}>{dateText(item.date)} · {t(['keep','progression','volume','duration'].includes(item.action) ? {keep:'Keep plan',progression:'Progression',volume:'Volume',duration:'Duration'}[item.action] : 'Other')} · {item.note}</p>)}
+        <label className="period-fields">{t('Review decision')}<select value={reviewAction} onChange={event => setReviewAction(event.target.value)}>{['keep', 'progression', 'volume', 'duration', 'other'].map((action, i) => <option key={action} value={action}>{t(['Keep plan', 'Progression', 'Volume', 'Duration', 'Other'][i])}</option>)}</select><textarea aria-label={t('Review notes')} value={reviewNote} onChange={event => setReviewNote(event.target.value)} /></label><Button disabled={busy || !reviewNote.trim()} onClick={() => persist({ ...cycle, reviews: [...(cycle.reviews || []), { blockId: reviewBlock || undefined, versionId: cycle.versionId, action: reviewAction, note: reviewNote.trim(), date: new Date().toISOString(), author: scopeKey }] })}>{t('Save review')}</Button>
+      </section>
+)}

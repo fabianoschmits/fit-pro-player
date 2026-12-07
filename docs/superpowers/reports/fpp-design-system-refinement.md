@@ -44,3 +44,12 @@ Stats tornou-se overview com acessos a exercícios, músculos, atividade e peso.
 Semana preserva demais parâmetros ao selecionar/normalizar data, mantém métricas oficiais e organiza músculos antes de análises; planejamento/check-ins/ciclo ficam expansíveis. BodyMap aparece antes das explicações, padrão Realizado; comparação simultânea é expansão explícita, com os mesmos thresholds e 18 grupos. Histórico abre ID exato por query e conserva outros filtros ao fechar; ID inexistente não abre outro treino. Detalhes profissionais usam apenas a página de execuções autorizadas já carregada, com estado de indisponibilidade/carregar mais.
 
 Validação direcionada acumulada de E: 36 casos aprovados entre recuperação muscular, histórico/deep-link, BodyMap e medidas; ESLint dos arquivos de E aprovado. Testes de layout antigo foram atualizados aos novos destinos sem eliminar testes das análises. Revisão visual, traduções novas e gates de operações I-02 permanecem pendentes.
+
+## Etapa F
+Check-in separa resposta e privacidade, com ações contextuais de editar, remover e revogar; fila explícita distingue compartilhamento/revogação pendente. A nota permanece privada. Retry de falha local mantém a mutação e tenta persistência, sem enfileirar outra operação.
+
+Periodização dividida em seis componentes, com query para ciclo/etapa/bloco/rotina e filtros. Rascunho em memória por conta permanece recuperável ao sair; não há save no mount. RoutineEditor atua em workspace isolado do bloco, com trava para blocos iniciados. Timeline proporcional conserva 2/4/5/1 e mostra Semana 12. Lifecycle e fontes profissionais seguem nos gates I-04/I-05.
+
+Insights carrega páginas cumulativas de 20 alunos, conserva lista ao visitar detalhe individual autorizado, explicita escopo carregado e mantém filtros na URL. Links de treino usam execution exato; preview usa listStudent. Nenhuma regra ou permissão foi alterada.
+
+Verificação: 46 testes de check-in/periodização; 18 de navegação/regras de Insights; três novos casos de timeline, editor isolado e paginação/detalhe; nove casos de draft/navegação na rodada final (inclui seis já contados). ESLint direcionado aprovado. Teste de timeline usa tolerância para serialização CSS com seis casas. Textos novos normalizados para UTF-8. Navegador e traduções ficam em K/J; nenhum build ou migration aplicada.

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import React, { act } from 'react'
+import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { useFormDraft } from './useFormDraft.js'
@@ -43,4 +43,10 @@ it('deduplicates guarded closing and retains the sheet on veto', async () => {
   await Promise.resolve(); resolve(true)
   expect(await next).toBe(true)
   expect(useUI.getState().sheets).toHaveLength(0)
+})
+
+it('clears the latest draft when saving in the same event',()=>{
+ act(()=>root.render(<Form/>))
+ act(()=>{form.setDraft({title:'latest'});form.clearDraft()})
+ expect(form.draft.title).toBe('latest');expect(form.dirty).toBe(false)
 })

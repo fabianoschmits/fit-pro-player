@@ -287,7 +287,7 @@ Estados de ciclo desconhecidos caem na lista com aviso, nunca criam cópia/vers�
 
 ### F-01 — compactar check-in e separar privacidade
 
-- [ ] Pendente.
+- [x] Implementado; revisão visual e validação integrada na etapa K.
 - **Objetivo/alteração:** contexto, motivos e observação; privacidade em subfluxo; salvar ou Agora não.
 - **Arquivos:** `frontend/src/components/training/checkin/TrainingCheckinSheet.jsx`, `TrainingCheckinReasons.jsx`, `TrainingCheckinSharing.jsx`, `TrainingCheckinSummary.jsx`, `WeeklyCheckinSummary.jsx` no mesmo diretório; `frontend/src/training-checkin.css`, `frontend/src/lib/training-checkin-locales.js`.
 - **Reuso:** saveTrainingCheckin/queueCheckin, sync e conflitos existentes, Button/ActionMenu/confirmSheet.
@@ -297,7 +297,7 @@ Estados de ciclo desconhecidos caem na lista com aviso, nunca criam cópia/vers�
 
 ### F-02 — decompor periodização e endereçar seus estados
 
-- [ ] Pendente.
+- [x] Implementado; revisão visual e validação integrada na etapa K.
 - **Objetivo/alteração:** retirar lista/detalhe/editor/revisão do mesmo render extenso, usando registro de estados acima.
 - **Arquivos:** `frontend/src/views/TrainingPeriodization.jsx`, `frontend/src/views/ProfessionalTrainingPeriodization.jsx`; novos `frontend/src/components/training/periodization/CycleList.jsx`, `CycleDetail.jsx`, `CycleEditor.jsx`, `CycleBlockEditor.jsx`, `CycleReview.jsx`, `CycleTimeline.jsx` no mesmo diretório; novo `frontend/src/lib/training-cycle-navigation.js`; `frontend/src/training-periodization.css`, `frontend/src/lib/training-periodization-locales.js`.
 - **Reuso:** useTrainingCycles, repositório/core existentes, campos de quatro etapas, RoutineEditor, AppHeader, ActionMenu e draft local.
@@ -307,7 +307,7 @@ Estados de ciclo desconhecidos caem na lista com aviso, nunca criam cópia/vers�
 
 ### F-03 — editar e revisar o bloco certo
 
-- [ ] Pendente.
+- [x] Implementado; revisão visual e validação integrada na etapa K.
 - **Objetivo/alteração:** bloco compacto, timeline proporcional e editor isolado da cópia do bloco; revisão em destino próprio.
 - **Arquivos:** componentes `CycleTimeline.jsx`, `CycleBlockEditor.jsx`, `CycleEditor.jsx`, `CycleReview.jsx` criados em F-02; `frontend/src/views/TrainingPeriodization.jsx`, `frontend/src/views/ProfessionalTrainingPeriodization.jsx`, `frontend/src/training-periodization.css`.
 - **Reuso:** buildCycleTimeline, firstWeek/lastWeek, métricas/reviews oficiais, RoutineEditor via suas props isoladas, Stepper/ActionMenu.
@@ -317,7 +317,7 @@ Estados de ciclo desconhecidos caem na lista com aviso, nunca criam cópia/vers�
 
 ### F-04 — tornar Insights verificável e navegável
 
-- [ ] Pendente.
+- [x] Implementado; revisão visual e validação integrada na etapa K.
 - **Objetivo/alteração:** lista com aluno/motivo/evidência/estado e detalhe individual, com filtros recuperáveis.
 - **Arquivos:** `frontend/src/views/ProfessionalInsights.jsx`, `frontend/src/components/professional/insights/ProfessionalInsightsPreview.jsx`, `frontend/src/lib/use-professional-insights.js`, `frontend/src/lib/professional-insights-repository.js`, `frontend/src/professional-insights.css`, `frontend/src/lib/professional-insights-locales.js`, `frontend/src/views/ProfessionalStudentPage.jsx`.
 - **Reuso:** dez regras, fingerprints, load/save existentes, URLSearchParams e detalhe E-04.

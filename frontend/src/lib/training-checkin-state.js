@@ -17,7 +17,7 @@ export function useTrainingCheckins() {
  const authorized = ready && expected === scopeKey
  const records=useMemo(()=>authorized?{...state.trainingCheckIns,...state.trainingCheckinRecords}:EMPTY,[authorized,state.trainingCheckIns,state.trainingCheckinRecords])
  const syncError=state.checkinSyncError||(Object.keys(state.checkinMigrationConflicts||{}).length?'conflict':state.pendingCheckinOperations?.length?'pending':null)
- return { records, conflicts:authorized?state.checkinConflicts||EMPTY:EMPTY, workouts: authorized ? state.workouts : [], scopeKey: authorized ? scopeKey : null, syncError:authorized?syncError:null }
+ return { records, pendingOperations:authorized?state.pendingCheckinOperations||[]:[], conflicts:authorized?state.checkinConflicts||EMPTY:EMPTY, workouts: authorized ? state.workouts : [], scopeKey: authorized ? scopeKey : null, syncError:authorized?syncError:null }
 }
 export function saveTrainingCheckin(workoutId, input, ownerScope, shares=null) {
  const store = useStore.getState()
@@ -28,13 +28,13 @@ export function saveTrainingCheckin(workoutId, input, ownerScope, shares=null) {
  if (!store.replaceState(result)) throw new Error('training-checkin-local-write-failed')
 }
 export const checkinFor = (records, id) => normalizeTrainingCheckin(records?.[id])
-export async function openTrainingCheckin(workoutId, closeCurrent = undefined, onReturn = undefined) {
+export async function openTrainingCheckin(workoutId, closeCurrent = undefined, onReturn = undefined, initialView = 'response') {
  const ownerScope = checkinScopeKey(useStore.getState())
  const [{ default: TrainingCheckinSheet }, { useUI }, React] = await Promise.all([import('../components/training/checkin/TrainingCheckinSheet.jsx'), import('../store/useUI.js'), import('react')])
  const store = useStore.getState()
  if (checkinScopeKey(store) !== ownerScope || !store.S.workouts.some(workout => workout.id === workoutId)) return
  closeCurrent?.()
- useUI.getState().openSheet(close => React.createElement(TrainingCheckinSheet, { key: ownerScope + workoutId, workoutId, ownerScope, close, onReturn }))
+ useUI.getState().openSheet(close => React.createElement(TrainingCheckinSheet, { key: ownerScope + workoutId, workoutId, ownerScope, close, onReturn, initialView }))
 }
 
 export function resolveTrainingCheckin(workoutId,ownerScope,choice) {
