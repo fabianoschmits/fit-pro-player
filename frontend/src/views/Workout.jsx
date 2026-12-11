@@ -601,7 +601,7 @@ function ActiveWorkout() {
                   ? <ExerciseGuideAnimation ex={exOr(entry.id)} playing={animatePreviews && queueOpen} fallback={<ExerciseSpriteThumb ex={exOr(entry.id)} />} />
                   : <ExerciseSpriteThumb ex={exOr(entry.id)} />}</div>
                 <b>{exerciseName(exOr(entry.id))}</b>
-                <small>{entry.sets.length} séries{group.length > 1 ? ' · Supersérie' : ''}</small>
+                <small>{entry.sets.length} {t("sets")}{group.length > 1 ? ' · Supersérie' : ''}</small>
                 <button type="button" className="fpp-flex-toggle" aria-pressed={!!selected} disabled={lastSelectedGroup} aria-label={`${selected ? 'Retirar' : 'Incluir'} ${exerciseName(exOr(entry.id))}${group.length > 1 ? ' e supersérie' : ''}`} onClick={() => update(s => { if (s.active?.id === A.id) s.active.flex = toggleFlexSelection(s.active, index, { restSec: s.restSec }) })}>
                   {selected ? 'Selecionado' : 'Retirado pelo tempo'}
                 </button>
@@ -625,7 +625,7 @@ function ActiveWorkout() {
             {!reviewing && <div className="workout-exercise-queue-actions"><button type="button" className="workout-exercise-add" disabled={adjustmentsLocked} aria-label={t('Add exercise')} onClick={addExerciseFlow}><Icon name="plus" /></button>
             <button type="button" className="workout-exercise-add workout-exercise-remove" disabled={navigationLocked || adjustmentsLocked} aria-label={t('Remove exercise')} onClick={removeExerciseSheet}><Icon name="minus" /></button></div>}
           </div>
-          {!reviewing && A.flex?.outline?.some(item => !item.selected) && <div className="fpp-flex-omitted-summary"><small>Retirados pelo tempo</small>{A.flex.outline.filter(item => !item.selected).map(item => <span key={item.key}>{item.name || exerciseName(exOr(item.exerciseId))} · {item.sets} séries</span>)}</div>}
+          {!reviewing && A.flex?.outline?.some(item => !item.selected) && <div className="fpp-flex-omitted-summary"><small>Retirados pelo tempo</small>{A.flex.outline.filter(item => !item.selected).map(item => <span key={item.key}>{item.name || exerciseName(exOr(item.exerciseId))} · {item.sets} {t("sets")}</span>)}</div>}
           {reviewing && <div className="fpp-flex-confirm">
             <div className="fpp-flex-duration"><span>Tempo escolhido: {A.flex.targetMinutes} min</span><Button size="sm" variant="ghost" onClick={() => openDurationSheet(true)}>Alterar tempo</Button></div>
             {!reducedMotion && <Button size="sm" variant="ghost" aria-pressed={animatePreviews} onClick={() => setAnimatePreviews(value => !value)}>{animatePreviews ? 'Pausar animações' : 'Animar exercícios'}</Button>}
@@ -636,7 +636,7 @@ function ActiveWorkout() {
     </> : <div className="empty"><div className="ico"><Icon name="shuffle" /></div>{t('Freestyle workout — add your first exercise.')}</div>}
 
     {!A.entries.length && <Button variant="primary" onClick={addExerciseFlow} icon="plus">{t('Add exercise')}</Button>}
-    {!A.entries.length && !A.start && <Button onClick={startWorkout}>Começar treino</Button>}
+    {!A.entries.length && !A.start && <Button onClick={startWorkout}>{t("Começar treino")}</Button>}
     {A.entries.length > 0 && <AnimatedDetails className="workout-tools" key={`${A.id}:${unit.join('-')}`}>
       <summary className="workout-tools-toggle"><Icon name="wrench" /><span>{t('Workout adjustments')}</span><Icon name="chevronDown" /></summary>
       <div className="workout-tools-content">

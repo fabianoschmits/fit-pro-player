@@ -88,3 +88,21 @@ Provas: 24 testes de suporte/cópia/metas/proteção; 55 testes de contratos soc
 A instalação nativa PostgreSQL não possui postgres.bki; reutilizado PGlite existente, sem instalação. CLI Supabase retorna 403 para o projeto vinculado e lista outros três projetos, sem FPP: nenhuma migration aplicada e cleanup não certificado. Solicitado ajuste da conta autenticada sem transmitir credenciais. Vercel connector confirma projeto fit-pro-player prj_bejmesJhwu9utmJ3XHcpcHGimPCY na equipe team_URe2ZDESVAjHW8A1Ef2yr8Iw; nenhuma publicação realizada.
 
 Navegador via ferramenta: IAB indisponível; Chrome bloqueado por requisito de atualização do aplicativo/política de rede. Validação automatizada Playwright existente será usada como fallback de teste com fixtures sintéticas; não declarar observação visual que não ocorreu.
+
+## Ajustes finais e revisão independente
+Token autorizado lido do .env sem exposição. Projeto Supabase bgqavxoxwgheloeubbpf confirmado; cleanup ACTIVE v3. Link local do worktree e dry-run remoto apontam somente as três migrations desta entrega; nenhuma aplicada neste ponto. O bloqueio anterior de conta foi resolvido.
+
+Revisão independente (escopo registrado, sem nova auditoria): corrigido callback de conclusão de sheets locked; fechamento por backdrop/Escape continua protegido. ACK do envio profissional passa a limpar baseline e campos ficam bloqueados durante a operação. Rascunhos restaurados oferecem Continuar/Descartar; cancelamento explícito confirma descarte. Testes direcionados dos três contratos passaram.
+
+Pedido posterior do usuário: Home e cabeçalho voltaram à composição original, com avatar, informações, metas/IMC e mensagens no topo. A exceção foi registrada no manual; não será publicado o redesign compacto da Home. Demais telas seguem o refino.
+
+## Etapa J e validação K em andamento
+Expansão180/saída120, morphs e ícones180 sem delays em cascata; sheet200/140 existente, teclado e reduced motion imediatos. Section recolhida fica inert; menu informa expanded também no sheet mobile. Rascunhos privados têm ação explícita de continuar/descartar e confirmação de cancelamento. Sem animação bloqueando persistência ou registro.
+
+Reutilizados catálogos existentes para101 labels estáticos; vocabulário adicional traduzido nos11 packs existentes. Verificador final:11 idiomas,2130 chaves por pack,1255 chamadas literais presentes,1324 exercícios pt-BR. Essa ferramenta não certifica todos textos dinâmicos nem revisão linguística humana de cada tela. Home original é exceção explícita.
+
+Navegador automatizado Chromium:18 rotas pessoais em320/390,11 shells profissionais/Console em360/430/1280,18 pares tema/accent de botão com contrasteAA. Corrigido teste para medir cor final sem transição. Capturas inspecionadas:Home, semana e BodyMap (estados vazios); dados sintéticos autorizados nos testes. A URL /console/messages usada na primeira matriz era fallback; matriz corrigida para /console/support e verifica permanência da rota.
+
+Fluxos adicionais aprovados: movimento reduzido/teclado; comentários com paginação10; Home→Flex→conclusão preservando referências e reload; métricas/semana equivalentes; ciclo periodizado com cópia congelada, timer/série e recuperação; vínculo/decisão/plano/enviar/aplicar/trocar/encerrar/nova relação com SQL real descartável. Dois testes antigos foram adaptados para Gerenciar plano e página de Revisar, conforme reorganização prevista, e passaram.
+
+Qualidade: ESLint e TypeScript finais aprovados após corrigir inferências JS/props e mocks antigos. Rodada K selecionada:120/121 passaram inicialmente (mock antigo sem requestCloseSheet); correção e rechecagem de foco/perfil:12 aprovados. Não executada suíte completa. Validação nativa, zoom200% real, teclado físico iOS e revisão visual individual de todas combinações não foram certificados. Nenhum dado privado real foi consultado.

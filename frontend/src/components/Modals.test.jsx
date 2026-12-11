@@ -8,7 +8,9 @@ const mocks = vi.hoisted(() => {
   const listeners = new Set()
   const state = {
     sheets: [],
-    requestCloseSheet(id) {
+    requestCloseSheet(id, reason) {
+      state.lastCloseReason=reason
+      if(state.sheets.find(sheet=>sheet.id===id)?.locked&&reason!=='complete')return Promise.resolve(false)
       state.sheets = state.sheets.filter(sheet => sheet.id !== id)
       listeners.forEach(listener => listener())
       return Promise.resolve(true)
@@ -213,4 +215,12 @@ describe('Modals mouse dragging', () => {
 
     expect(sheetEl.style.transform).toBe('translate(-50%, 50px)')
   })
+})
+
+it('allows explicit content completion of locked sheets while rejecting dismissal',async()=>{
+ await setSheets([sheet('finish',{locked:true,render:complete=><button data-complete onClick={complete}>Concluir</button>})])
+ await act(async()=>{window.dispatchEvent(new dom.Event('keydown'))})
+ expect(mocks.state.sheets).toHaveLength(1)
+ await act(async()=>container.querySelector('[data-complete]').click())
+ expect(mocks.state.lastCloseReason).toBe('complete');expect(mocks.state.sheets).toHaveLength(0)
 })

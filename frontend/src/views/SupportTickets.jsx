@@ -1,3 +1,4 @@
+import {t} from '../lib/i18n.js'
 import { appErrorMessage } from '../lib/app-errors.js'
 import { CommunityImage } from '../components/community/CommunityPostMedia.jsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -50,10 +51,10 @@ function TicketList() {
   return (
     <div className="narrow support-page fpp-ui-view fpp-screen-tickets">
       <AppHeader title="Meus chamados" subtitle="Acompanhe suas conversas com a equipe." backTo="/support" action={<Link className="management-button" to="/support/tickets/new"><Icon name="plus"/>Novo chamado</Link>}/>
-      <label>Estado<select value={status} onChange={event=>{setOffset(0);setParams(previous=>{const next=new URLSearchParams(previous);event.target.value?next.set('status',event.target.value):next.delete('status');return next},{replace:true})}}><option value="">Todos</option>{Object.entries(STATUS_LABELS).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
+      <label>{t("Estado")}<select value={status} onChange={event=>{setOffset(0);setParams(previous=>{const next=new URLSearchParams(previous);event.target.value?next.set('status',event.target.value):next.delete('status');return next},{replace:true})}}><option value="">{t("Todos")}</option>{Object.entries(STATUS_LABELS).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
 
       {busy && <FppSkeleton label="Carregando chamados…" />}
-      {error && <p role="alert" className="support-error">{error}<Button onClick={()=>setRetry(value=>value+1)}>Tentar novamente</Button></p>}
+      {error && <p role="alert" className="support-error">{error}<Button onClick={()=>setRetry(value=>value+1)}>{t("Try again")}</Button></p>}
 
       {!busy && !error && !tickets.length && (
         <div className="support-empty fpp-friendly-empty">
@@ -91,7 +92,7 @@ function TicketList() {
           )
         })}
       </div>
-      {!busy&&!error&&(hasMore?<Button onClick={()=>setOffset(tickets.length)}>Carregar mais</Button>:tickets.length>0&&<p role="status">Todos os chamados foram carregados.</p>)}
+      {!busy&&!error&&(hasMore?<Button onClick={()=>setOffset(tickets.length)}>{t("Carregar mais")}</Button>:tickets.length>0&&<p role="status">Todos os chamados foram carregados.</p>)}
     </div>
   )
 }

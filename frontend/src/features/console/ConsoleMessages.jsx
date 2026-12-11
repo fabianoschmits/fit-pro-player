@@ -1,3 +1,4 @@
+import {t} from '../../lib/i18n.js'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getBrowserSupabaseClient } from '../../lib/supabase-client.js'
@@ -227,7 +228,7 @@ export default function ConsoleMessages() {
               </button>
               <button type="button" className="cx-pill-btn" onClick={refresh} title="Atualizar dados">
                 <Icon name="reset" size={15} />
-                <span>Atualizar</span>
+                <span>{t("Update")}</span>
               </button>
             </div>
           </div>
@@ -239,7 +240,7 @@ export default function ConsoleMessages() {
               className={`console-messages-tab ${activeTab === 'pending' ? 'is-active' : ''}`}
               onClick={() => handleTabChange('pending')}
             >
-              <span>Pendentes</span>
+              <span>{t("Pendentes")}</span>
               {Boolean(data?.stats?.pendingCount) && (
                 <span className="console-messages-tab-badge">{data.stats.pendingCount}</span>
               )}
@@ -332,7 +333,7 @@ export default function ConsoleMessages() {
                     </label>
                   )}
                   <label className="cx-label">
-                    Categoria
+                    {t("Category")}
                     <select
                       className="cx-field"
                       value={params.get('category') || ''}
@@ -438,7 +439,7 @@ export default function ConsoleMessages() {
                         onClick={() => performBulkStatus('archived', 'arquivadas')}
                         title="Arquivar mensagens selecionadas"
                       >
-                        <Icon name="folder" size={16} /> Arquivar
+                        <Icon name="folder" size={16} /> {t("Arquivar")}
                       </button>
                       <button
                         type="button"
@@ -456,7 +457,7 @@ export default function ConsoleMessages() {
                         onClick={performBulkDelete}
                         title="Excluir selecionadas"
                       >
-                        <Icon name="trash" size={16} /> Excluir
+                        <Icon name="trash" size={16} /> {t("Delete")}
                       </button>
                     </div>
                   )}
@@ -562,7 +563,7 @@ export default function ConsoleMessages() {
                   disabled={page === 0}
                   onClick={() => change('page', String(page - 1))}
                 >
-                  Anterior
+                  {t("Prev")}
                 </button>
                 <span>{tickets.length} nesta página</span>
                 <button

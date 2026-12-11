@@ -1,3 +1,4 @@
+import {t} from '../../lib/i18n.js'
 import { appErrorMessage } from '../../lib/app-errors.js'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -100,7 +101,7 @@ export function ConsoleProfessionals() {
 
           {busy ? <Loading label="Carregando profissionais…" />
             : !rows.length
-              ? <Empty title="Nenhum resultado" sub="Ajuste a busca ou o filtro." />
+              ? <Empty title={t("Nenhum resultado")} sub="Ajuste a busca ou o filtro." />
               : (
                 <>
                   <div className="cx-count-label">{rows.length} profissional{rows.length !== 1 ? 'is' : ''}</div>
@@ -143,14 +144,14 @@ export function ConsoleProfessionals() {
                           <CxButton type="button" className="cx-pill-btn"
                             state={actionState(pro.userId, 'pending')} disabled={operation.locked}
                             onClick={event => setVerification(event, pro.userId, 'pending')}
-                          >Pendente</CxButton>
+                          >{t("Pendente")}</CxButton>
                         )}
                       </div>
                     </motion.div>
                   ))}
                   {rows.length >= limit && (
                     <button type="button" className="cx-load-more" onClick={() => setLimit(v => v + 50)}>
-                      Carregar mais
+                      {t("Carregar mais")}
                     </button>
                   )}
                 </>

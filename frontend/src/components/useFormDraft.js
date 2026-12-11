@@ -1,5 +1,6 @@
-import { useCallback, useRef, useSyncExternalStore } from 'react'
+import { useCallback, useRef, useState, useSyncExternalStore } from 'react'
 import { useStore } from '../store/useStore.js'
+import {t} from '../lib/i18n.js'
 import { acquireUpdateBlocker } from '../lib/reload-safety.js'
 
 // Private form values live only in memory. Detached dirty forms still block updates.
@@ -31,6 +32,8 @@ export function useFormDraft({ draftKey, initialValue }) {
     return drafts.get(key)
   }, [draftKey])
   const entry = useSyncExternalStore(subscribe, snapshot, snapshot)
+  const [recovery,setRecovery]=useState(()=>({key:entry.key,pending:entry.dirty}))
+  if(recovery.key!==entry.key)setRecovery({key:entry.key,pending:entry.dirty})
   const change = useCallback((value, mode = 'edit') => {
     if (!useStore.getState().isScopeCurrent(entry.token)) return
     const current = drafts.get(entry.key) || entry
@@ -42,5 +45,9 @@ export function useFormDraft({ draftKey, initialValue }) {
     drafts.set(entry.key, { ...current, draft, initial: baseline, dirty, release })
     watch(); emit()
   }, [entry])
-  return { draft: entry.draft, dirty: entry.dirty, setDraft: value => change(value), clearDraft: () => change(value => value, 'save'), discardDraft: () => change(undefined, 'discard') }
+  const resumeDraft=()=>setRecovery({key:entry.key,pending:false})
+  const discardDraft=()=>{change(undefined,'discard');resumeDraft()}
+  const confirmDiscard=()=>{if(entry.dirty&&!window.confirm(t('Discard')+'?'))return false;discardDraft();return true}
+  return { draft: entry.draft, dirty: entry.dirty, recovered:recovery.key===entry.key&&recovery.pending, resumeDraft, confirmDiscard, setDraft: value => change(value), clearDraft: () => change(value => value, 'save'), discardDraft }
+
 }

@@ -9,8 +9,12 @@ test('periodized cycle uses frozen routine and survives session reload',async({p
  await page.getByRole('button',{name:'Continuar',exact:true}).click()
  await expect(page.locator('.period-blocks article')).toHaveCount(3)
  await page.getByRole('button',{name:'Continuar',exact:true}).click()
- await expect(page.getByRole('combobox',{name:'Copiar um plano de treino',exact:true})).toHaveCount(3)
- for(const select of await page.getByRole('combobox',{name:'Copiar um plano de treino',exact:true}).all())await select.selectOption('current')
+ for(let index=0;index<3;index++){
+  await page.getByRole('button',{name:'Planos dos blocos',exact:true}).nth(index).click()
+  await page.getByRole('combobox',{name:'Copiar um plano de treino',exact:true}).selectOption('current')
+  await page.locator('section.period-panel').getByRole('button',{name:'Voltar',exact:true}).click()
+ }
+
  await page.getByRole('button',{name:'Continuar',exact:true}).click()
  await page.getByRole('button',{name:'Ativar ciclo',exact:true}).click()
  await page.getByRole('alertdialog').getByRole('button',{name:'Confirmar',exact:true}).click()
@@ -41,6 +45,7 @@ test('periodized cycle uses frozen routine and survives session reload',async({p
  await expect(page.getByRole('dialog')).toHaveCount(0)
  await page.goto('/#/plan/periodization')
  await page.locator('.period-cycle-card').click()
+ await page.getByRole('button',{name:'Revisar',exact:true}).click()
  await expect(page.locator('.period-metrics').first()).toContainText('1')
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true)
  await page.screenshot({path:testInfo.outputPath('periodization-mobile.png'),fullPage:true})

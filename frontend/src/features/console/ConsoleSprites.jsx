@@ -1,3 +1,4 @@
+import {t} from '../../lib/i18n.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Icon from '../../components/Icon.jsx'
 import ConsoleShell from './ConsoleLayout.jsx'
@@ -477,7 +478,7 @@ export default function ConsoleSprites() {
 
                         {/* Metadata badges: frames, equipment, status */}
                         <div className="console-sprite-meta-row">
-                          <span className="console-sprite-meta-pill" title="Equipamento">
+                          <span className="console-sprite-meta-pill" title={t("Equipment")}>
                             {item.eq}
                           </span>
                           {item.frameCount && (
@@ -579,7 +580,7 @@ export default function ConsoleSprites() {
                             aria-label={`Voltar ${item.namePt} para não feitos`}
                           >
                             <Icon name="reset" />
-                            <span>Voltar</span>
+                            <span>{t("Back")}</span>
                           </button>
                         )}
                       </div>
@@ -642,7 +643,7 @@ export default function ConsoleSprites() {
                     className="cx-pill-btn"
                     onClick={handleClosePreview}
                   >
-                    Fechar
+                    {t("Close")}
                   </button>
                   <button
                     type="button"

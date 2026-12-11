@@ -1,3 +1,4 @@
+import {t} from '../../lib/i18n.js'
 import { appErrorMessage } from '../../lib/app-errors.js'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -83,11 +84,11 @@ export function ConsoleUsers() {
 
           {busy ? <Loading label="Carregando usuários…" />
             : !rows.length
-              ? <Empty title="Nenhum resultado" sub="Ajuste a busca ou o filtro." />
+              ? <Empty title={t("Nenhum resultado")} sub="Ajuste a busca ou o filtro." />
               : (
                 <>
                   <div className="cx-count-label">{rows.length} usuário{rows.length !== 1 ? 's' : ''}</div>
-                  <div className="cx-desktop-table"><table><caption className="sr-only">Usuários e permissões</caption><thead><tr><th scope="col">Usuário</th><th scope="col">Papéis</th><th scope="col">Estado</th><th scope="col">Cadastro</th></tr></thead><tbody>{rows.map(user=><tr key={user.userId}><td><Link state={{usersBackTo:`/console/users?${params}`}} to={`/console/users/${user.userId}`}><strong>{user.displayName||user.email||'Sem nome'}</strong><small>{user.email||'Sem e-mail'}</small></Link></td><td>{(user.roles||[]).join(' · ')}</td><td>{user.suspendedAt?'Suspenso':user.accountKind==='local'?'Local':'Conta'}</td><td>{fmtDate(user.createdAt)}</td></tr>)}</tbody></table></div>
+                  <div className="cx-desktop-table"><table><caption className="sr-only">Usuários e permissões</caption><thead><tr><th scope="col">Usuário</th><th scope="col">Papéis</th><th scope="col">{t("Estado")}</th><th scope="col">Cadastro</th></tr></thead><tbody>{rows.map(user=><tr key={user.userId}><td><Link state={{usersBackTo:`/console/users?${params}`}} to={`/console/users/${user.userId}`}><strong>{user.displayName||user.email||'Sem nome'}</strong><small>{user.email||'Sem e-mail'}</small></Link></td><td>{(user.roles||[]).join(' · ')}</td><td>{user.suspendedAt?'Suspenso':user.accountKind==='local'?'Local':'Conta'}</td><td>{fmtDate(user.createdAt)}</td></tr>)}</tbody></table></div>
                   <SectionBody className="cx-mobile-user-list">
                     {rows.map((user, i) => (
                       <motion.div key={user.userId} whileTap={{ scale: 0.985 }} transition={SPRING}>
@@ -122,7 +123,7 @@ export function ConsoleUsers() {
                   </SectionBody>
                   {rows.length >= limit && (
                     <button type="button" className="cx-load-more" onClick={() => setLimit(v => v + 50)}>
-                      Carregar mais
+                      {t("Carregar mais")}
                     </button>
                   )}
                 </>

@@ -192,7 +192,7 @@ function InvitesWorkspace({ userId = undefined }) {
     }
   }
 
-  const showQr=code=>useUI.getState().openSheet(close=><section><h3>{t('Código do convite')}</h3><InviteQrCode value={inviteLink(window.location.origin,code)}/><Button onClick={close}>{t('Fechar')}</Button></section>,{title:t('Código do convite')})
+  const showQr=code=>useUI.getState().openSheet(close=><section><h3>{t('Código do convite')}</h3><InviteQrCode value={inviteLink(window.location.origin,code)}/><Button onClick={close}>{t('Close')}</Button></section>,{title:t('Código do convite')})
   const personal = invites.find(item => item.is_personal)
   const generated = invites.filter(item => !item.is_personal)
   const pending = generated.filter(item => professionalInviteState(item) === 'active')

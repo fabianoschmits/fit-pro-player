@@ -8,7 +8,7 @@ import { useDialogFocus } from '../lib/dialog-focus.js'
 
 const mocks = vi.hoisted(() => {
   const listeners = new Set()
-  const state = { sheets: [], closeSheet: id => { state.sheets = state.sheets.filter(sheet => sheet.id !== id); listeners.forEach(listener => listener()) } }
+  const state = { sheets: [], requestCloseSheet: id => {state.closeSheet(id);return Promise.resolve(true)}, closeSheet: id => { state.sheets = state.sheets.filter(sheet => sheet.id !== id); listeners.forEach(listener => listener()) } }
   return { state, listeners, open: sheet => { state.sheets = [sheet]; listeners.forEach(listener => listener()) } }
 })
 vi.mock('../store/useUI.js', () => {

@@ -249,7 +249,7 @@ export function resolveNavigationContext({
         { k: 'home', icon: 'house', to: '/home', label: () => t('Home') },
         { k: 'prof-students', icon: 'personCircle', to: '/professional/students', label: () => 'Alunos' },
         { k: 'prof-insights', icon: 'chart', to: '/professional/insights', label: () => t('Follow-up') },
-        { k: 'prof-programs', icon: 'clipboard', to: '/professional/templates', label: () => t('Modelos') },
+        { k: 'prof-programs', icon: 'clipboard', to: '/professional/templates', label: () => t('Templates') },
       ]
       break
 
@@ -286,7 +286,7 @@ export function resolveNavigationContext({
 
   const professionalPages = {
     'prof-overview': { k:'prof-overview',icon:'clipboard',to:'/professional',label:()=>t('Área profissional') },
-    'prof-periodization': { k:'prof-periodization',icon:'calendar',to:'/professional/periodization',label:()=>t('Periodização') },
+    'prof-periodization': { k:'prof-periodization',icon:'calendar',to:'/professional/periodization',label:()=>t('Periodization') },
     'prof-profile': { k:'prof-profile',icon:'personCircle',to:'/professional/profile',label:()=>t('Perfil profissional') },
     'prof-invites': { k:'prof-invites',icon:'bell',to:'/professional/invites',label:()=>t('Convites') },
   }

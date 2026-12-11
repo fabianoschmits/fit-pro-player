@@ -31,7 +31,7 @@ export default function AnimatedDetails({ children, className = '', open = undef
     details.setAttribute('open', '')
     details.style.overflow = 'hidden'
     const animation = details.animate([{ height: `${from}px` }, { height: `${to}px` }], {
-      duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both',
+      duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both',
     })
     animationRef.current = animation
     void animation.finished.then(() => {

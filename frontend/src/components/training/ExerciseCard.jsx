@@ -15,11 +15,11 @@ export default function ExerciseCard({ entry, unit = 'kg', onEdit = undefined, o
     </button>{actions?.length > 0 && <ActionMenu label={t('More')} items={actions} />}</div>
     {expanded && <div id={id} className="training-exercise-details"><Media ex={ex} compact />
       <p>{exLine(entry, unit)}</p>{entry.rest != null && <p>{entry.rest} s · {t('Rest')}</p>}
-      {entry.rir != null && <p>RIR {entry.rir}</p>}{entry.rpe != null && <p>RPE {entry.rpe}</p>}{entry.notes && <p>{entry.notes}</p>}
-      {onChange && <details><summary>Mais opções</summary>
-        <label>Descanso (s)<NumberField value={entry.rest ?? 90} onChange={rest => onChange({ rest: Math.min(3600, rest) })} /></label>
-        <label>RIR<NumberField nullable value={entry.rir} onChange={rir => onChange({ rir: rir == null ? null : Math.min(10, rir), rpe: null, effort: 'rir' })} /></label>
-        <label>RPE<NumberField nullable value={entry.rpe} onChange={rpe => onChange({ rpe: rpe == null ? null : Math.min(10, rpe), rir: null, effort: 'rpe' })} /></label>
+      {entry.rir != null && <p>{t("RIR")} {entry.rir}</p>}{entry.rpe != null && <p>{t("RPE")} {entry.rpe}</p>}{entry.notes && <p>{entry.notes}</p>}
+      {onChange && <details><summary>{t("Mais opções")}</summary>
+        <label>{t("Descanso (s)")}<NumberField value={entry.rest ?? 90} onChange={rest => onChange({ rest: Math.min(3600, rest) })} /></label>
+        <label>{t("RIR")}<NumberField nullable value={entry.rir} onChange={rir => onChange({ rir: rir == null ? null : Math.min(10, rir), rpe: null, effort: 'rir' })} /></label>
+        <label>{t("RPE")}<NumberField nullable value={entry.rpe} onChange={rpe => onChange({ rpe: rpe == null ? null : Math.min(10, rpe), rir: null, effort: 'rpe' })} /></label>
         <label>Orientação<TextArea maxLength={500} value={entry.notes || ''} onChange={e => onChange({ notes: e.target.value })} /></label>
       </details>}
       {onEdit && !actions?.length && <Button onClick={onEdit}>{t('Editar exercício')}</Button>}

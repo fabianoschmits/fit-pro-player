@@ -1,3 +1,4 @@
+import {t} from '../../lib/i18n.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { getBrowserSupabaseClient } from '../../lib/supabase-client.js'
@@ -60,7 +61,7 @@ export function ConsoleFaqEditor() {
     {error && <Alert onRetry={refresh}>{error}</Alert>}{saveError && <Alert>{saveError}</Alert>}
     {busy ? <Loading label="Carregando editor…" /> : form && <form className="console-faq-editor fpp-form-stack" onSubmit={save}>
       <section><h2>Conteúdo</h2><SectionBody><div className="console-panel-content console-field-stack">
-        <label className="cx-label">Categoria<select className="cx-field" value={form.categorySlug} onChange={e => field('categorySlug', e.target.value)}>{data.categories.map(category => <option key={category.slug} value={category.slug}>{category.label}</option>)}</select></label>
+        <label className="cx-label">{t("Category")}<select className="cx-field" value={form.categorySlug} onChange={e => field('categorySlug', e.target.value)}>{data.categories.map(category => <option key={category.slug} value={category.slug}>{category.label}</option>)}</select></label>
         <label className="cx-label">Pergunta<input className="cx-field" value={form.question} onChange={e => field('question', e.target.value)} maxLength={240} required minLength={3} /></label>
         <label className="cx-label">Resposta<textarea className="cx-field cx-field--ta" value={form.answer} onChange={e => field('answer', e.target.value)} rows={9} maxLength={10000} required minLength={3} /></label>
       </div></SectionBody></section>
@@ -68,7 +69,7 @@ export function ConsoleFaqEditor() {
         <label className="cx-label">Ordem de exibição<input className="cx-field" type="number" min={0} step={1} value={form.sortOrder} onChange={e => field('sortOrder', Math.max(0, Number(e.target.value) || 0))} /></label>
         <label className="console-checkbox"><input type="checkbox" checked={form.isFeatured} onChange={e => field('isFeatured', e.target.checked)} /><span>Destacar entre as perguntas mais importantes</span></label>
         <label className="console-checkbox"><input type="checkbox" checked={form.isPublished} onChange={e => field('isPublished', e.target.checked)} /><span>Publicar em Ajuda e suporte</span></label>
-      </div></SectionBody></section><div className="console-editor-actions"><Link className="cx-pill-btn" to={backTo}>Cancelar</Link><CxButton feedback="persistence" className="cx-pill-btn cx-pill-btn--accent" type="submit" state={operation.state} loadingLabel="Salvando…">Salvar pergunta</CxButton></div>
+      </div></SectionBody></section><div className="console-editor-actions"><Link className="cx-pill-btn" to={backTo}>{t("Cancelar")}</Link><CxButton feedback="persistence" className="cx-pill-btn cx-pill-btn--accent" type="submit" state={operation.state} loadingLabel="Salvando…">Salvar pergunta</CxButton></div>
     </form>}
   </div></ConsoleShell></AccessGate>
 }

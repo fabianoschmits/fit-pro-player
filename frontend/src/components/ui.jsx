@@ -13,7 +13,7 @@
 //   · :active gives a scale/tint response so touch feels acknowledged
 //   · focus-visible draws a ring; pointer interaction never does
 
-import { useRef, useState, useEffect, useLayoutEffect, useCallback, forwardRef, useId, Children, cloneElement, isValidElement } from 'react'
+import { useRef, useState, useSyncExternalStore, useEffect, useLayoutEffect, useCallback, forwardRef, useId, Children, cloneElement, isValidElement } from 'react'
 import { createPortal } from 'react-dom'
 import Icon from './Icon.jsx'
 import FppPerformanceButton from './FppPerformanceButton.jsx'
@@ -267,7 +267,7 @@ export function Section({ title, footer = undefined, children = undefined, class
       if (expandFrame.current != null) cancelAnimationFrame(expandFrame.current)
       setOpen(false)
       setExpanded(false)
-      closeTimer.current = setTimeout(() => setRendered(false), 240)
+      closeTimer.current = setTimeout(() => setRendered(false), window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0:120)
       return
     }
     clearTimeout(closeTimer.current)
@@ -281,7 +281,7 @@ export function Section({ title, footer = undefined, children = undefined, class
   return (
     <section id={id} className={'sect ' + className}>
       {title && (collapsible ? <button type="button" className={'sect-t sect-toggle' + (open ? ' open' : '')} aria-expanded={open} onClick={toggle}><span>{title}</span><Icon name="chevronDown" /></button> : <h2 className="sect-t">{title}</h2>)}
-      {!collapsible ? content : rendered && <div className={'sect-motion' + (expanded ? ' open' : '')}><div className="sect-motion-inner">{content}</div></div>}
+      {!collapsible ? content : rendered && <div inert={!open} aria-hidden={!open} className={'sect-motion' + (expanded ? ' open' : '')}><div className="sect-motion-inner">{content}</div></div>}
     </section>
   )
 }
@@ -292,8 +292,8 @@ export function Row({ icon = undefined, iconTint = undefined, title, subtitle = 
   const controls = Children.map(children, child => isValidElement(child) && (child.type === Switch || child.type === Slider || child.type === Stepper)
     ? cloneElement(child, { ariaLabel: child.props.ariaLabel || (typeof title === 'string' ? title : undefined), ...(!child.props.ariaLabel && typeof title !== 'string' ? { 'aria-labelledby': titleId } : {}) }) : child)
   const hasControls = Children.toArray(children).some(child => isValidElement(child) &&
-    ([Switch, Slider, Stepper, Check, FppPerformanceButton].includes(child.type) ||
-      ['button', 'input', 'textarea', 'select', 'a'].includes(child.type) || child.props.onClick))
+    ([Switch, Slider, Stepper, Check, FppPerformanceButton].some(type=>type===child.type) ||
+      (typeof child.type==='string'&&['button', 'input', 'textarea', 'select', 'a'].includes(child.type)) || (child.props&&typeof child.props==='object'&&'onClick' in child.props&&child.props.onClick)))
   const split = !!onClick && hasControls
   const Tag = onClick && !split ? 'button' : 'div'
   const copy = <>
@@ -348,6 +348,7 @@ export function SelectRow({ icon = undefined, iconTint = undefined, title, value
 
 // Late import keeps this module free of a cycle at load time (useUI pulls in the
 // store, which pulls in helpers that import controls).
+const subscribeWithoutStore=()=>()=>{}
 let _ui = null
 export function bindUI(store) { _ui = store }
 function require_ui() {
@@ -368,6 +369,8 @@ export function ActionGroup({ children = undefined, layout = 'wrap', className =
 export function ActionMenu({ label = t('Mais opções'), items }) {
   const trigger = useRef(null), menu = useRef(null)
   const [anchor, setAnchor] = useState(null)
+  const [mobileId,setMobileId]=useState(null)
+  const mobileOpen=useSyncExternalStore(_ui?.subscribe||subscribeWithoutStore,()=>Boolean(mobileId&&require_ui().sheets.some(sheet=>sheet.id===mobileId)),()=>false)
   const id = useId()
   const close = useCallback(() => { setAnchor(null); trigger.current?.focus() }, [])
   useEffect(() => {
@@ -390,7 +393,8 @@ export function ActionMenu({ label = t('Mais opções'), items }) {
     }}>{item.label}</FppPerformanceButton>)
   const open = () => {
     if (window.matchMedia('(max-width:767px)').matches) {
-      require_ui().openSheet(dismiss => <><h3>{label}</h3><div className="fpp-menu-list">{list(dismiss)}</div></>, { title: label })
+      const sheet=require_ui().openSheet(dismiss => <><h3>{label}</h3><div className="fpp-menu-list">{list(dismiss)}</div></>, { title: label })
+      setMobileId(sheet.id)
     } else {
       const box = trigger.current.getBoundingClientRect()
       setAnchor({ left: Math.max(8, Math.min(box.right - 256, window.innerWidth - 264)), top: Math.min(box.bottom + 8, window.innerHeight - 72) })
@@ -409,7 +413,7 @@ export function ActionMenu({ label = t('Mais opções'), items }) {
   }
   return <>
     <FppPerformanceButton ref={trigger} appearance="custom" className="iconbtn" aria-label={label}
-      aria-haspopup="menu" aria-expanded={!!anchor} aria-controls={anchor ? id : undefined} onClick={open}><Icon name="more" /></FppPerformanceButton>
+      aria-haspopup="menu" aria-expanded={!!anchor||mobileOpen} aria-controls={anchor ? id : undefined} onClick={open}><Icon name="more" /></FppPerformanceButton>
     {anchor && createPortal(<div ref={menu} id={id} role="menu" aria-label={label} className="fpp-menu-list fpp-context-menu"
       style={{ left: anchor.left, top: anchor.top, maxHeight: Math.max(44, window.innerHeight - anchor.top - 8) }} onKeyDown={keys}>{list(close, true)}</div>, document.body)}
   </>

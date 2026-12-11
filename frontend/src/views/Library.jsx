@@ -31,7 +31,7 @@ export default function Library() {
       <button type="button" aria-pressed={!bp} className={'chip nocap' + (!bp ? ' on' : '')} onClick={() => { setBp(''); setEq(''); setShown(40) }}>{t('All')}</button>
       {BODYPARTS.map(b => <button type="button" key={b} aria-pressed={bp === b} className={'chip' + (bp === b ? ' on' : '')} onClick={() => { setBp(b); setEq(''); setShown(40) }}>{sentenceCase(t(b))}</button>)}
     </div>
-    {eqOpts.length > 1 && <div className="chips" role="group" aria-label="Filtrar por equipamento">
+    {eqOpts.length > 1 && <div className="chips" role="group" aria-label={t("Filtrar por equipamento")}>
       <button type="button" aria-pressed={!eqOn} className={'chip nocap' + (!eqOn ? ' on' : '')} onClick={() => { setEq(''); setShown(40) }}>{t('Any equipment')}</button>
       {eqOpts.map(x => <button type="button" key={x} aria-pressed={eqOn === x} className={'chip' + (eqOn === x ? ' on' : '')} onClick={() => { setEq(x); setShown(40) }}>{sentenceCase(t(x))}</button>)}
     </div>}</div>

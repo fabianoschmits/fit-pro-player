@@ -520,7 +520,7 @@ Os dois comandos verificam conta/ator, propriedade ou vínculo autorizado pelo c
 
 ### I-08 — tornar ações sociais e operacionais honestas
 
-- [ ] UI implementada e testes direcionados aprovados; certificação de cleanup pendente: CLI autenticada sem acesso ao projeto FPP (403). Verificação remota será retomada em K; não certificar exclusão de mídia enquanto isso.
+- [x] Implementado; cleanup confirmado ACTIVE v3 no projeto bgqavxoxwgheloeubbpf em 2026-12-07 com token autorizado do .env; testes de confirmação/rollback/clipboard direcionados. Nenhuma foto real utilizada.
 - **Objetivo/alteração:** confirmar exclusões/ocultação, resolver identidades autorizadas e não anunciar clipboard falho.
 - **Arquivos:** `frontend/src/views/Community.jsx`, `frontend/src/views/CommunityMessages.jsx`, `frontend/src/components/community/CommunityComments.jsx`, `UserBlockActions.jsx` no mesmo diretório; `frontend/src/features/console/ConsoleSprites.jsx`.
 - **Reuso/contratos:** posts próprios/cleanup atual; community_comments C/R/U/D; repository de mensagens update/delete/hide/block; `profiles.select('id,display_name,avatar_ref').in('id',blockedIds)` em lote; clipboard atual. Sem migration.
@@ -532,7 +532,7 @@ Os dois comandos verificam conta/ator, propriedade ou vínculo autorizado pelo c
 
 ### J-01 — alinhar animações ao tempo da ação
 
-- [ ] Pendente.
+- [x] Implementado; verificações automatizadas e amostras de navegador registradas no relatório. Limites de dispositivo/zoom/revisão individual permanecem explícitos em K.
 - **Objetivo/alteração:** DS-09 em inserção/remoção/ordem/expansão/filtro/sheet/timer/gráfico/feedback.
 - **Arquivos:** `frontend/src/components/PageTransition.jsx`, `AnimatedDetails.jsx`, `ui.jsx`, `NavigationIcon.jsx`, `TabBar.jsx` em `frontend/src/components/`; `frontend/src/components/navigation-icon.css`, `tabbar-motion.css`, `tabbar-morphs.css`; `frontend/src/motion-feedback.css`, `frontend/src/index.css`, `frontend/src/training-periodization.css`, `frontend/src/professional-insights.css`.
 - **Reuso:** PageTransition atual sem transform; Framer Motion/CSS presentes, AnimatedDetails e Section.
@@ -542,7 +542,7 @@ Os dois comandos verificam conta/ator, propriedade ou vínculo autorizado pelo c
 
 ### J-02 — fechar geometria mobile, safe areas e teclado
 
-- [ ] Pendente.
+- [x] Implementado; verificações automatizadas e amostras de navegador registradas no relatório. Limites de dispositivo/zoom/revisão individual permanecem explícitos em K.
 - **Objetivo/alteração:** aplicar DS-10 e corrigir os riscos reais encontrados na implementação, sem matriz combinatória.
 - **Arquivos:** `frontend/src/index.css`, `fpp-ui-foundations.css`, `management-workspace.css`, `professional.css`, `workout-player.css`, `weekly-progress.css`, `training-comparison.css`, `training-checkin.css`, `training-periodization.css`, `professional-insights.css`, `body-progress.css`, `support.css`, `landing.css`, `account-journey.css` em `frontend/src/`; `frontend/src/views/community.css`, `direct-messages.css`; `frontend/src/features/console/console-base.css`, `console.css`, `console-sprites.css`; componentes de header/sheet/timer/chat alterados nas etapas anteriores.
 - **Reuso:** shell/insets/tokens/visualViewport já definidos; detector PWA existente.
@@ -552,7 +552,7 @@ Os dois comandos verificam conta/ator, propriedade ou vínculo autorizado pelo c
 
 ### J-03 — concluir semântica e internacionalização
 
-- [ ] Pendente.
+- [x] Implementado; verificações automatizadas e amostras de navegador registradas no relatório. Limites de dispositivo/zoom/revisão individual permanecem explícitos em K.
 - **Objetivo/alteração:** DS-03/10 em labels, foco, estados e strings alteradas; preservar os12 códigos reais/11 traduções.
 - **Arquivos:** `frontend/src/App.jsx`, `frontend/src/components/ui.jsx`, `TabBar.jsx`, `AppHeader.jsx` no mesmo diretório de componentes; views/componentes alterados A–I; `frontend/src/locales/pt.js`, `de.js`, `es.js`, `fr.js`, `it.js`, `pl.js`, `tr.js`, `ru.js`, `zh.js`, `ko.js`, `hi.js` no mesmo diretório; `frontend/src/lib/training-checkin-locales.js`, `training-periodization-locales.js`, `professional-insights-locales.js`, `account-journey-locales.js`, `professional-english.js` no diretório lib conforme família da chave.
 - **Reuso:** t/dateLocale/fmtNum/Intl, checkers atuais, Icon1.7, dialog-focus e nomes DS.
@@ -616,3 +616,5 @@ Como shell, lazy routes e overlays serão alterados, **um cenário PWA offline �
 ## Limitações herdadas que a entrega deve declarar
 
 O relatório `docs/superpowers/reports/fpp-final-audit.md` permanece intacto e é a referência de integridade. Precisa de ambiente Auth autorizado para prova real profissional/aluno; fixture não certifica Auth de produção. Web Locks entre versões atualizadas não garante exclusividade com cliente antigo/sem API. Android/iOS e Live Activities continuam sem certificação de dispositivo nesta inspeção. Precache56,87MB e bundle~316KB gzip são históricos. A Edge Function de cleanup é chamada pelo código, mas sua implementação/disponibilidade implantada não foi confirmada nesta leitura. Busca de Insights declara o conjunto carregado; mensagens de suporte ainda são carregadas integralmente pelo contrato atual. Nada disso será escondido por um redesenho.
+
+Ruling 2026-12-07: pedido posterior do usuário preserva Home e ProfileHeader originais (avatar e mensagens no topo); substitui a compactação de B-01/C-01 apenas nessa tela. Código e cenário de perfil original restaurados; demais etapas permanecem.

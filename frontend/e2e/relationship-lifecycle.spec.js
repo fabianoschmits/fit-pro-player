@@ -40,7 +40,7 @@ test('real SQL: student request, professional decision, prescription, switching,
   await accept()
   const firstCycle = (await h.rpc(USER, 'professional_relationship_cycles', { p_student_id: STUDENT }))[0].id
   // Author a prescription through the actual professional editor and send via its confirmation.
-  await page.getByRole('link', { name: 'Criar plano para João Silva', exact: true }).click()
+  await page.getByRole('link', { name: 'Gerenciar plano', exact: true }).click()
   await page.getByRole('button', { name: 'Criar do zero', exact: true }).click()
   await page.getByRole('textbox', { name: 'Nome do plano' }).fill('Prescrição R1')
   await page.locator('.plan-section-head button').click()

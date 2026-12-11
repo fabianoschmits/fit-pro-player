@@ -54,7 +54,7 @@ export default function More() {
   })
 
   return <div className="narrow more-page fpp-ui-view fpp-screen-more">
-    <AppHeader title="Conta" subtitle={t('Settings, history & account')} />
+    <AppHeader title={t("Account")} subtitle={t('Settings, history & account')} />
 
     <button type="button" className="more-account-card" aria-label="Abrir dados pessoais" onClick={() => nav('/personal-data')}>
       <span className="more-account-avatar"><AvatarImage avatarId={profile.avatarId} alt="" /></span>
@@ -62,28 +62,28 @@ export default function More() {
       <Icon name="chevronRight" className="more-account-chevron" />
     </button>
 
-    <Section title="Geral" className="more-section" collapsible defaultOpen>
-      <MenuRow icon="person" tint="var(--teal)" title="Dados pessoais" subtitle="Seus dados e informações" onClick={() => nav('/personal-data')} />
+    <Section title={t("General")} className="more-section" collapsible defaultOpen>
+      <MenuRow icon="person" tint="var(--teal)" title={t("Personal data")} subtitle="Seus dados e informações" onClick={() => nav('/personal-data')} />
       <MenuRow icon="gear" tint="var(--acc)" title={t('Settings')} subtitle={t('Language, units, backup & preferences')} onClick={() => nav('/settings')} />
       {consoleAccess && <MenuRow icon="gear" tint="var(--purple)" title="Central da plataforma" subtitle="Operação da plataforma" onClick={() => nav('/console')} />}
     </Section>
 
-    <Section title="Treino" className="more-section" collapsible defaultOpen={false}>
+    <Section title={t("Treino")} className="more-section" collapsible defaultOpen={false}>
       <MenuRow icon="list" tint="var(--teal)" title={t('Exercises')} subtitle={t('{0} exercises in the catalogue', EXDB.length)} onClick={() => nav('/library')} />
       <MenuRow icon="history" tint="var(--blue)" title={t('History')} subtitle={t('All your past workouts')} onClick={() => nav('/progress/history')} />
       <MenuRow icon="chartLine" tint="var(--teal)" title="Evolução corporal" subtitle="Medidas semanais e evolução do corpo" onClick={() => nav('/progress/body')} />
     </Section>
 
-    {(account || professional) && <Section title="Profissional" className="more-section" collapsible defaultOpen>
-      {account && <MenuRow icon="personCircle" tint="var(--teal)" title="Meus profissionais" subtitle="Programas e prescrições dos seus profissionais" onClick={() => nav('/student/professionals')} />}
-      {professional && <MenuRow icon="clipboard" tint="var(--purple)" title="Área profissional" subtitle="Alunos, convites e programas" onClick={() => nav('/professional')} />}
-      {professional && <MenuRow icon="personCircle" tint="var(--purple)" title="Perfil profissional" subtitle="Sua apresentação para os alunos" onClick={() => nav('/professional/profile')} />}
+    {(account || professional) && <Section title={t("Profissional")} className="more-section" collapsible defaultOpen>
+      {account && <MenuRow icon="personCircle" tint="var(--teal)" title={t("Meus profissionais")} subtitle="Programas e prescrições dos seus profissionais" onClick={() => nav('/student/professionals')} />}
+      {professional && <MenuRow icon="clipboard" tint="var(--purple)" title={t("Área profissional")} subtitle="Alunos, convites e programas" onClick={() => nav('/professional')} />}
+      {professional && <MenuRow icon="personCircle" tint="var(--purple)" title={t("Perfil profissional")} subtitle="Sua apresentação para os alunos" onClick={() => nav('/professional/profile')} />}
       {account && !professional && <MenuRow icon="clipboard" tint="var(--purple)" title={t('Tornar-se profissional')} subtitle={t('Create your profile to coach students')} onClick={() => nav('/professional/profile')} />}
     </Section>}
 
     <Section title="Conta, privacidade e suporte" className="more-section" collapsible defaultOpen={false}>
       <MenuRow icon="info" tint="var(--blue)" title="Ajuda e suporte" subtitle="Dúvidas, críticas e sugestões" onClick={() => nav('/support')} />
-      <MenuRow icon="info" tint="var(--blue)" title="Aviso de Privacidade" subtitle="Tratamento dos dados pessoais" onClick={() => nav('/privacy')} />
+      <MenuRow icon="info" tint="var(--blue)" title={t("Aviso de Privacidade")} subtitle="Tratamento dos dados pessoais" onClick={() => nav('/privacy')} />
       <MenuRow icon="shield" tint="var(--teal)" title="Termos e privacidade" subtitle="Privacidade, cookies e direitos LGPD" onClick={() => nav('/privacy-settings')} />
       {account && <MenuRow icon="signOut" tint="var(--red)" title="Sair da conta" subtitle="Encerrar a sessão neste dispositivo" danger onClick={signOut} />}
     </Section>

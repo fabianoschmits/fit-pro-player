@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { useFormDraft } from './useFormDraft.js'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -49,4 +49,11 @@ it('clears the latest draft when saving in the same event',()=>{
  act(()=>root.render(<Form/>))
  act(()=>{form.setDraft({title:'latest'});form.clearDraft()})
  expect(form.draft.title).toBe('latest');expect(form.dirty).toBe(false)
+})
+
+it('offers recovery and releases detached blockers only after confirmed discard',async()=>{
+ act(()=>root.render(<Form/>));act(()=>form.setDraft({title:'recoverable'}));act(()=>root.render(null));act(()=>root.render(<Form/>))
+ expect(form.recovered).toBe(true);expect(form.draft.title).toBe('recoverable')
+ window.confirm=vi.fn(()=>false);act(()=>form.confirmDiscard());expect(form.dirty).toBe(true)
+ window.confirm.mockReturnValue(true);act(()=>form.confirmDiscard());expect(form.draft.title).toBe('');expect(form.dirty).toBe(false);expect(form.recovered).toBe(false);expect(canReloadForUpdate({})).toBe(true)
 })

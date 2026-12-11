@@ -1,3 +1,9 @@
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { ageFromBirthDate, currentProfileWeight, heightText, weightText } from './lib/profile.js'
+import { calculateBmi, getBmiDetails } from './lib/bmi.js'
+import BmiModal from './components/BmiModal.jsx'
+import { toDisplayMass } from './lib/mass.js'
+import { PROFILE_MOTIVATION_MESSAGES, profileMotivationMessage } from './lib/profile-motivation.js'
 import { useTrainingCycles } from './lib/use-training-cycles.js'
 import { CommunityAccessProvider, CommunityAccessGate } from './community-access/CommunityAccess.jsx'
 import { createTabSync } from './lib/tab-sync.js'
@@ -146,6 +152,34 @@ const startFlow = (...args) => loadSheets().then(module => module.startFlow(...a
 
 bindUI(useUI)   // lets the shared controls open sheets without importing the store at module scope
 
+function randomMotivationMessageIndex(exclude = null) {
+  if (PROFILE_MOTIVATION_MESSAGES.length < 2 || exclude == null) {
+    return Math.floor(Math.random() * PROFILE_MOTIVATION_MESSAGES.length)
+  }
+  const index = Math.floor(Math.random() * (PROFILE_MOTIVATION_MESSAGES.length - 1))
+  return index >= exclude ? index + 1 : index
+}
+
+function weightGoalProgressPercent(S) {
+  const current = currentProfileWeight(S)
+  const target = Number(S.targetW) || null
+  if (!(current > 0) || !(target > 0)) return null
+  const first = (S.bodyweight || []).reduce((earliest, entry) => {
+    if (!entry || !(entry.w > 0)) return earliest
+    if (!earliest) return entry
+    if (String(entry.d || '') < String(earliest.d || '')) return entry
+    if (String(entry.d || '') === String(earliest.d || '') && (entry.t || 0) < (earliest.t || 0)) return entry
+    return earliest
+  }, null)?.w
+  const start = first > 0 ? first : current
+  const total = Math.abs(start - target)
+  if (!total) return current === target ? 100 : 0
+  const progress = target > start
+    ? (current - start) / total
+    : (start - current) / total
+  return Math.round(Math.min(1, Math.max(0, progress)) * 100)
+}
+
 function applyPrefs(theme, accent) {
   const de = document.documentElement
   de.dataset.theme = theme === 'light' ? 'light' : 'dark'
@@ -164,14 +198,132 @@ export function CanonicalRedirect({ to }) {
 }
 
 export function ProfileHeader({ S, preview }) {
+  const [messageIndex, setMessageIndex] = useState(randomMotivationMessageIndex)
+  const [messageIsVisible, setMessageIsVisible] = useState(true)
+  const reduceMotion = useReducedMotion()
   const profile = preview ? { ...S.profile, ...preview } : S.profile
+  const goalProgressPercent = weightGoalProgressPercent(S)
+  const progress = goalProgressPercent == null ? 0 : goalProgressPercent
+  const currentWeight = currentProfileWeight(S)
+  const age = ageFromBirthDate(profile?.birthDate)
+  const bmiValue = calculateBmi(currentWeight, profile?.heightCm)
+  const bmiDetails = getBmiDetails(bmiValue, profile?.heightCm)
+
+  const openBmiModal = () => {
+    useUI.getState().openSheet(close => (
+      <BmiModal
+        bmi={bmiValue}
+        heightCm={profile?.heightCm}
+        weightKg={currentWeight}
+        unit={S.displayUnit || 'kg'}
+        close={close}
+      />
+    ), { className: 'bmi-sheet' })
+  }
+
+  const facts = [
+    t('{0} years', age ?? '--'),
+    `${heightText(profile?.heightCm) || '--'} m`,
+    `${currentWeight ? weightText(toDisplayMass(currentWeight, S.displayUnit || 'kg')) : '--'} ${S.displayUnit || 'kg'}`,
+  ]
+  useEffect(() => {
+    setMessageIsVisible(true)
+    if (S.motivationTone === 'off') return undefined
+
+    let hideTimer
+    let showTimer
+    const visibleFor = 5200
+    const scheduleNextMessage = () => {
+      hideTimer = window.setTimeout(() => {
+        setMessageIsVisible(false)
+        showTimer = window.setTimeout(() => {
+          setMessageIndex(randomMotivationMessageIndex)
+          setMessageIsVisible(true)
+          scheduleNextMessage()
+        }, 800)
+      }, visibleFor)
+    }
+    scheduleNextMessage()
+    return () => {
+      window.clearTimeout(hideTimer)
+      window.clearTimeout(showTimer)
+    }
+  }, [S.motivationTone])
   if (!S.onboardingDone || !profile?.name) return null
-  return <header className="profile-identity" aria-label={profile.name}>
-    <a href="#/personal-data" className="profile-identity-link">
-      <span className="profile-identity-avatar" aria-hidden="true"><AvatarImage avatarId={profile.avatarId} /></span>
-      <strong>{profile.name}</strong>
-      <span className="profile-identity-caption">{t('Profile')}</span>
-    </a>
+  return <header className="profile-hero" aria-label={profile.name}>
+    <div className="profile-hero-avatar">
+      <AnimatePresence mode="sync">
+        <motion.span
+          key={profile.avatarId}
+          className="profile-hero-avatar-enter"
+          aria-hidden="true"
+          initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: -14 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+          transition={reduceMotion ? { duration: 0 } : { duration: 0.26, ease: [0.2, 0.8, 0.2, 1] }}
+        >
+          <AvatarImage avatarId={profile.avatarId} />
+        </motion.span>
+      </AnimatePresence>
+      {S.motivationTone !== 'off' && <div className="profile-hero-message-stage">
+        <AnimatePresence mode="wait" initial={false}>
+          {messageIsVisible && <motion.span
+            key={messageIndex}
+            className="profile-hero-message"
+            initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 5, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -2, scale: 0.99 }}
+            transition={reduceMotion ? { duration: 0 } : { duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
+          >
+            {profileMotivationMessage(messageIndex)}
+          </motion.span>}
+        </AnimatePresence>
+      </div>}
+    </div>
+    <div className="profile-hero-content">
+      <div className="profile-hero-copy">
+        <strong className="profile-hero-name">{profile.name}</strong>
+      </div>
+      <div className="profile-hero-facts">
+        <span>{facts.join(' · ')}</span>
+        {bmiDetails && (
+          <>
+            <span className="profile-hero-fact-sep" aria-hidden="true">·</span>
+            <button
+              type="button"
+              className="profile-hero-bmi-badge tap"
+              onClick={openBmiModal}
+              title="Clique para ver detalhes do seu IMC"
+              aria-label={`IMC ${bmiDetails.bmi.toFixed(1).replace('.', ',')} (${bmiDetails.label}). Clique para ver detalhes.`}
+            >
+              <span className="profile-hero-bmi-dot" style={{ backgroundColor: bmiDetails.color }} aria-hidden="true" />
+              <span>IMC {bmiDetails.bmi.toFixed(1).replace('.', ',')}</span>
+            </button>
+          </>
+        )}
+      </div>
+      <div className="profile-hero-goal">
+        <div className="profile-hero-goal-head" aria-hidden="true">
+          <span>{t('Weight goal')}</span>
+          <strong>{goalProgressPercent == null ? '--' : `${goalProgressPercent}%`}</strong>
+        </div>
+        <div
+          className="profile-hero-progress"
+          role="progressbar"
+          aria-label={t('Weight goal')}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={goalProgressPercent == null ? undefined : goalProgressPercent}
+          aria-valuetext={goalProgressPercent == null ? '--' : `${goalProgressPercent}%`}
+        >
+          <motion.span
+            initial={false}
+            animate={{ scaleX: progress / 100 }}
+            transition={reduceMotion ? { duration: 0 } : { duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }}
+          />
+        </div>
+      </div>
+    </div>
   </header>
 }
 

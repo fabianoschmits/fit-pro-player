@@ -26,7 +26,7 @@ export default function ConsoleShell({ children = undefined, back = undefined, b
   return <div className="cx-shell console-workspace fpp-ui-view fpp-ui-console-shell">
     <header className="console-topbar">
       <Link to="/console" className="console-brand"><span className="console-brand-mark"><Icon name="shield" /></span><span>Central da plataforma<small>Fit Pro Player</small></span></Link>
-      <div className="console-topbar-actions">{active && <Link className="console-return" to="/workout">{t('Resume')}</Link>}<ConsoleNotifications userId={userId} allowed={allowed} /><Link className="console-return" to="/more" aria-label="Voltar ao aplicativo"><Icon name="chevronLeft" /><span>Voltar ao aplicativo</span></Link></div>
+      <div className="console-topbar-actions">{active && <Link className="console-return" to="/workout">{t('Resume')}</Link>}<ConsoleNotifications userId={userId} allowed={allowed} /><Link className="console-return" to="/more" aria-label={t("Back to app")}><Icon name="chevronLeft" /><span>{t("Back to app")}</span></Link></div>
     </header>
     <div className="console-frame">
       <aside className="console-sidebar">

@@ -5,17 +5,17 @@
 .nav-icon__calendar-page{transform-origin:center top}
 .nav-icon__bar{transform-origin:center bottom}
 
-.nav-icon__motion.is-playing .nav-icon__house{animation:nav-icon-home 320ms var(--nav-icon-ease) both}
-.nav-icon__motion.is-playing .nav-icon__calendar-page{animation:nav-icon-calendar 340ms var(--nav-icon-ease) both}
-.nav-icon__motion.is-playing .nav-icon__calendar-check{animation:nav-icon-mark 340ms var(--nav-icon-ease) both}
-.nav-icon__motion.is-playing .nav-icon__grip{animation:nav-icon-grip 420ms var(--nav-icon-ease) both}
-.nav-icon__motion.is-playing .nav-icon__plate--left{animation:nav-icon-plate-left 420ms var(--nav-icon-ease) both}
-.nav-icon__motion.is-playing .nav-icon__plate--right{animation:nav-icon-plate-right 420ms var(--nav-icon-ease) both}
-.nav-icon__motion.is-playing .nav-icon__play{animation:nav-icon-play 420ms var(--nav-icon-ease) both}
-.nav-icon__motion.is-playing .nav-icon__bar{animation:nav-icon-bar 340ms var(--nav-icon-ease) both}
-.nav-icon__motion.is-playing .nav-icon__bar--two{animation-delay:25ms}
-.nav-icon__motion.is-playing .nav-icon__bar--three{animation-delay:50ms}
-.nav-icon__motion.is-playing .nav-icon__bar--four{animation-delay:75ms}
+.nav-icon__motion.is-playing .nav-icon__house{animation:nav-icon-home 180ms var(--nav-icon-ease) both}
+.nav-icon__motion.is-playing .nav-icon__calendar-page{animation:nav-icon-calendar 180ms var(--nav-icon-ease) both}
+.nav-icon__motion.is-playing .nav-icon__calendar-check{animation:nav-icon-mark 180ms var(--nav-icon-ease) both}
+.nav-icon__motion.is-playing .nav-icon__grip{animation:nav-icon-grip 180ms var(--nav-icon-ease) both}
+.nav-icon__motion.is-playing .nav-icon__plate--left{animation:nav-icon-plate-left 180ms var(--nav-icon-ease) both}
+.nav-icon__motion.is-playing .nav-icon__plate--right{animation:nav-icon-plate-right 180ms var(--nav-icon-ease) both}
+.nav-icon__motion.is-playing .nav-icon__play{animation:nav-icon-play 180ms var(--nav-icon-ease) both}
+.nav-icon__motion.is-playing .nav-icon__bar{animation:nav-icon-bar 180ms var(--nav-icon-ease) both}
+.nav-icon__motion.is-playing .nav-icon__bar--two{animation-delay:0ms}
+.nav-icon__motion.is-playing .nav-icon__bar--three{animation-delay:0ms}
+.nav-icon__motion.is-playing .nav-icon__bar--four{animation-delay:0ms}
 
 @keyframes nav-icon-home{
   from{transform:translateY(2px);opacity:.65}

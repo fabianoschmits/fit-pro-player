@@ -197,13 +197,6 @@ body.resting #app{padding-bottom:calc(var(--rest-reserve,0px) + var(--primary-me
 
 .page-scenery,.home-route-scenery{position:relative;isolation:isolate}
 
-/* Compact identity; health metrics belong to Home and personal data. */
-.profile-identity{max-width:var(--content-max);margin:0 auto;padding:8px 16px}
-.profile-identity-link{display:flex;align-items:center;gap:12px;min-height:44px;color:var(--label);text-decoration:none}
-.profile-identity-avatar{width:40px;height:40px;flex:none;overflow:hidden;border-radius:50%;background:var(--surface)}
-.profile-identity-avatar img{width:100%;height:100%;object-fit:cover}
-.profile-identity-link strong{font-size:16px;overflow-wrap:anywhere;min-width:0}
-.profile-identity-caption{margin-left:auto;font-size:13px;color:var(--label-2)}
 /* large title */
 .hdr{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 15px}
 .hdr h1{font-size:24px;line-height:1.1;font-weight:700;letter-spacing:0}
@@ -280,7 +273,7 @@ h4.sec{
 .sect-toggle{width:100%;border:0;background:none;text-align:left;display:flex;align-items:center;justify-content:space-between;min-height:44px;cursor:pointer;margin:0}.sect-toggle svg{width:16px;height:16px;transition:transform .2s cubic-bezier(.2,.8,.2,1);color:var(--label-3)}.sect-toggle.open svg{transform:rotate(180deg)}.sect-toggle:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
 .settings-page{padding-bottom:28px}.settings-page>.sect,.settings-page .notification-settings .sect{margin-bottom:10px;border:1px solid var(--surface-border);border-radius:var(--r-card);background:var(--surface);overflow:hidden}.settings-page>.sect>.sect-t,.settings-page .notification-settings .sect>.sect-t{padding:0 16px;min-height:56px;display:flex;align-items:center;font-size:16px;font-weight:600;letter-spacing:.01em;color:var(--label)}.settings-page>.sect>.sect-b,.settings-page>.sect>.sect-motion>.sect-motion-inner>.sect-b,.settings-page .notification-settings .sect>.sect-b,.settings-page .notification-settings .sect>.sect-motion>.sect-motion-inner>.sect-b{border:0;border-top:1px solid var(--sep);border-radius:0}.settings-page>.sect>.sect-f,.settings-page>.sect>.sect-motion>.sect-motion-inner>.sect-f,.settings-page .notification-settings .sect>.sect-f,.settings-page .notification-settings .sect>.sect-motion>.sect-motion-inner>.sect-f{padding:10px 16px 14px;margin:0}.settings-page>.sect+.sect{margin-top:0}.settings-page .sect-toggle svg{width:18px;height:18px;color:var(--label-2)}
 .sect-b{background:var(--surface);border-radius:var(--r-card);overflow:hidden;border:var(--hair) solid var(--surface-border);box-shadow:none}
-.sect-motion{display:grid;grid-template-rows:0fr;opacity:0;transform:translateY(-4px);transition:grid-template-rows .24s cubic-bezier(.2,.8,.2,1),opacity .16s cubic-bezier(.2,.8,.2,1),transform .2s cubic-bezier(.2,.8,.2,1);will-change:grid-template-rows,opacity,transform}.sect-motion.open{grid-template-rows:1fr;opacity:1;transform:translateY(0)}.sect-motion-inner{min-height:0;overflow:hidden}
+.sect-motion{display:grid;grid-template-rows:0fr;opacity:0;transform:translateY(-4px);transition:grid-template-rows .18s cubic-bezier(.2,.8,.2,1),opacity .16s cubic-bezier(.2,.8,.2,1),transform .2s cubic-bezier(.2,.8,.2,1);will-change:grid-template-rows,opacity,transform}.sect-motion.open{grid-template-rows:1fr;opacity:1;transform:translateY(0)}.sect-motion-inner{min-height:0;overflow:hidden}
 details[open]>:not(summary){animation:details-reveal .18s cubic-bezier(.2,.8,.2,1) both}@keyframes details-reveal{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
 .sect-f{font-size:13px;color:var(--label-2);padding:7px 4px 0;line-height:1.38}
 
@@ -2407,3 +2400,10 @@ body:not(:has(#tabbar)){--timer-dock-offset:0px}
 .personal-field :is(input,select,textarea){font-size:16px}
 .settings-page [id^="settings-"],.settings-page .sect{scroll-margin-top:16px}
 @media(max-width:360px){.personal-field-actions{flex-wrap:wrap;gap:4px}.privacy-controls .btn-row{flex-wrap:wrap}.more-account-card{min-width:0;overflow-wrap:anywhere}}
+
+.fpp-draft-recovery{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-block:12px}
+
+/* Home retained by explicit user request, 2026-12-07. */
+.home-route-scenery{--page-scenery:url('./assets/page-backgrounds/home-dark.png');position:relative;isolation:isolate}
+:root[data-theme="light"] .home-route-scenery{--page-scenery:url('./assets/page-backgrounds/home-light.png')}
+.home-route-scenery::before{content:'';position:absolute;z-index:-1;top:calc(-1 * (var(--sat) + 20px));left:50%;width:min(100vw,560px);height:452px;transform:translateX(-50%);pointer-events:none;background-image:linear-gradient(to bottom,var(--scenery-top-veil,color-mix(in srgb,var(--bg) 32%,transparent)),var(--scenery-mid-veil,transparent) 48%,transparent 78%),linear-gradient(to bottom,transparent 35%,var(--bg) 94%),var(--page-scenery);background-position:center top,center top,center -48px;background-repeat:no-repeat;background-size:100% auto,100% auto,cover;opacity:.8}

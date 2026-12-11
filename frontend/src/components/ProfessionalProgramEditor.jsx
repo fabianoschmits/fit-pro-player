@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import DraftRecovery from './DraftRecovery.jsx'
 import { useFormDraft } from './useFormDraft.js'
 import { useStore } from '../store/useStore.js'
 import { RoutineEditor } from '../views/RoutineEdit.jsx'
@@ -15,7 +16,7 @@ export default function ProfessionalProgramEditor({ initialPlan = {}, initialMet
  const state=memory.draft.workspace,metadata=memory.draft.metadata
  const setState=value=>memory.setDraft(current=>({...current,workspace:typeof value==='function'?value(current.workspace):value}))
  const setMetadata=value=>memory.setDraft(current=>({...current,metadata:value}))
- const [routineId,setRoutineId]=useState(null),[error,setError]=useState('')
+ const [routineId,setRoutineId]=useState(null),[error,setError]=useState(''),[saving,setSaving]=useState(false)
  const update = fn => setState(old => { const next = structuredClone(old); fn(next); return next })
  if (routineId) return <RoutineEditor state={{ ...prefs, ...state }} onUpdate={update} routineId={routineId} mode="professional" onOpen={setRoutineId} onSave={async () => true} onBack={() => setRoutineId(null)} />
  const save = async () => {
@@ -23,15 +24,15 @@ export default function ProfessionalProgramEditor({ initialPlan = {}, initialMet
    const { weeklyPlan, workoutTitles } = workspaceToWeeklyPlan(state)
    const validation = validateWeeklyPlan(weeklyPlan)
    if (!validation.ok) { setError(validation.error === 'weekly-plan-exercise-unavailable' ? t(UNAVAILABLE_EXERCISE_MESSAGE) : 'Adicione exercícios e organize os dias antes de salvar.'); throw new Error(validation.error) }
-   const id = await onPublish(weeklyPlan, metadata, workoutTitles)
-   memory.clearDraft()
-   onPublished?.(id)
+   setSaving(true)
+   try {const id = await onPublish(weeklyPlan, metadata, workoutTitles);memory.clearDraft();onPublished?.(id)}
+   finally{setSaving(false)}
  }
- return <div className="training-plan-workspace">
+ return <div className="training-plan-workspace"><DraftRecovery memory={memory} disabled={saving}/><fieldset disabled={saving} style={{display:'contents'}}>
    <label className="fpp-form-field" htmlFor="model-editor-title"><span>Nome do modelo</span><TextField id="model-editor-title" value={metadata.title || ''} onChange={e => setMetadata({ ...metadata, title: e.target.value })} /></label>
-   <details className="card"><summary>Mais opções</summary><div className="fpp-details-body"><label className="fpp-form-field" htmlFor="model-editor-description"><span>Descrição</span><TextArea id="model-editor-description" value={metadata.description || ''} onChange={e => setMetadata({ ...metadata, description: e.target.value })} /></label>{onSaveMetadata && <ActionGroup><Button onAction={() => onSaveMetadata(metadata)}>Salvar informações</Button></ActionGroup>}</div></details>
+   <details className="card"><summary>{t("Mais opções")}</summary><div className="fpp-details-body"><label className="fpp-form-field" htmlFor="model-editor-description"><span>{t("Description")}</span><TextArea id="model-editor-description" value={metadata.description || ''} onChange={e => setMetadata({ ...metadata, description: e.target.value })} /></label>{onSaveMetadata && <ActionGroup><Button onAction={() => onSaveMetadata(metadata)}>Salvar informações</Button></ActionGroup>}</div></details>
    {error && <p role="alert">{error}</p>}
    <TrainingPlanWorkspace state={{ ...prefs, ...state }} onOpen={setRoutineId} onAdd={() => { const id = crypto.randomUUID(); update(next => next.routines.push({ id, name: `Treino ${String.fromCharCode(65 + next.routines.length)}`, ex: [] })); setRoutineId(id) }} />
-   <ActionGroup layout="equal" className="fpp-editor-actions"><Button onAction={save} onError={() => setError(current => current || 'Não foi possível salvar o modelo.')} variant="primary">Salvar modelo</Button><Button onClick={onCancel}>Cancelar</Button></ActionGroup>
- </div>
+   <ActionGroup layout="equal" className="fpp-editor-actions"><Button onAction={save} onError={() => setError(current => current || 'Não foi possível salvar o modelo.')} variant="primary">Salvar modelo</Button><Button onClick={()=>{if(memory.confirmDiscard())onCancel?.()}}>{t("Cancelar")}</Button></ActionGroup>
+ </fieldset></div>
 }

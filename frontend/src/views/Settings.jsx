@@ -26,7 +26,7 @@ import { useFppAction } from '../components/useFppAction.js'
 export default function Settings() {
   const nav = useNavigate()
   const [params]=useSearchParams(),section=params.get('section')||''
-  useEffect(()=>{if(!section)return;const frame=requestAnimationFrame(()=>{const target=document.getElementById('settings-'+section);target?.scrollIntoView?.({block:'start'});target?.querySelector('button,h2')?.focus({preventScroll:true})});return()=>cancelAnimationFrame(frame)},[section])
+  useEffect(()=>{if(!section)return;const frame=requestAnimationFrame(()=>{const target=document.getElementById('settings-'+section);target?.scrollIntoView?.({block:'start'});const heading=target?.querySelector('button,h2');if(heading instanceof HTMLElement)heading.focus({preventScroll:true})});return()=>cancelAnimationFrame(frame)},[section])
   const auth = useAuth()
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
@@ -187,7 +187,7 @@ export default function Settings() {
       </Row>
       <div className="lrow" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 12, paddingTop: 13, paddingBottom: 14 }}>
         <span className="lrow-t">{t('Accent color')}</span>
-        <div className="swatches" role="group" aria-label="Cor de destaque">
+        <div className="swatches" role="group" aria-label={t("Accent color")}>
           {Object.entries(ACCENTS).map(([k, c]) => (
             <button type="button" key={k} aria-pressed={(S.accent || 'lime') === k} className={'swatch' + ((S.accent || 'lime') === k ? ' on' : '')}
               style={{ background: c }} onClick={() => update(s => { s.accent = k })} aria-label={k} />

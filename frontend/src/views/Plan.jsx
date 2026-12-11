@@ -103,7 +103,7 @@ export default function Plan() {
     <details className="plan-mode-section"><summary>{t('Plan style')}</summary>
       <div className="plan-mode-card fpp-panel-content">
         {usingProfessionalPlan ? <div className="plan-professional-mode"><strong>Plano profissional ativo</strong><small>A prescrição é protegida. Escolha outro plano na sua biblioteca para alterar o que você executa.</small></div> : <><div><strong>{t('Change plan mode')}</strong><small>{t('Your profile, routines and history are kept in both modes.')}</small></div>
-          <div className="plan-mode-options" role="group" aria-label="Estilo do plano">
+          <div className="plan-mode-options" role="group" aria-label={t("Plan style")}>
             <button type="button" className={mode === 'weekly' ? 'on' : ''} aria-pressed={mode === 'weekly'} onClick={() => switchMode('weekly')}><Icon name="calendar" /><span>{t('Weekly plan')}</span>{mode === 'weekly' && <Icon name="check" />}</button>
             <button type="button" className={mode === 'daily' ? 'on' : ''} aria-pressed={mode === 'daily'} onClick={() => switchMode('daily')}><Icon name="dumbbell" /><span>{t('Daily plan')}</span>{mode === 'daily' && <Icon name="check" />}</button>
           </div></>}

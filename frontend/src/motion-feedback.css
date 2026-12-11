@@ -16,7 +16,7 @@
 .fpp-button[data-visual-state=pressed],.fpp-action-trigger[data-visual-state=pressed]{animation:fpp-activate 100ms cubic-bezier(.2,.8,.2,1) both}
 @keyframes fpp-activate{0%{transform:scale(1)}30%,75%{transform:scale(.98)}100%{transform:scale(1)}}
 .fpp-energy-rail{position:absolute;inset:auto 0 0;height:3px;overflow:hidden;pointer-events:none;background:color-mix(in srgb,currentColor 10%,transparent)}
-.fpp-energy-rail>span{display:block;height:100%;background:currentColor;opacity:.65;transform-origin:left;transition:transform 280ms cubic-bezier(.2,.8,.2,1)}
+.fpp-energy-rail>span{display:block;height:100%;background:currentColor;opacity:.65;transform-origin:left;transition:transform 180ms cubic-bezier(.2,.8,.2,1)}
 .fpp-energy-rail[data-indeterminate=true]>span{opacity:.3;transform:scaleX(.35);animation:fpp-energy 1.25s cubic-bezier(.45,0,.55,1) infinite}
 @keyframes fpp-energy{0%{transform:translateX(-35%) scaleX(.35)}100%{transform:translateX(100%) scaleX(.35)}}
 .fpp-status-animation{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;flex:none}
@@ -51,7 +51,7 @@
 .fpp-quick,[data-action-intent=quick]{transition:transform 100ms cubic-bezier(.2,.8,.2,1),opacity 180ms cubic-bezier(.2,.8,.2,1)}
 .fpp-quick:active:not(:disabled),[data-action-intent=quick]:active:not(:disabled){transform:scale(.975)}
 .fpp-quick:focus-visible:active,[data-action-intent=quick]:focus-visible:active{transform:none}
-.fpp-quick-control .knob{transition:transform 240ms cubic-bezier(.2,.8,.2,1)}
+.fpp-quick-control .knob{transition:transform 180ms cubic-bezier(.2,.8,.2,1)}
 .fpp-quick-control[data-input=keyboard],.fpp-button[data-input=keyboard],.fpp-button[data-input=keyboard] *,.fpp-quick-control[data-input=keyboard] *{animation:none!important;transition:none!important}
 .fpp-button[data-input=keyboard]:active,.fpp-quick-control[data-input=keyboard]:active{transform:none}
 .sw.fpp-quick-control[data-input=keyboard]:active .knob{transform:none}

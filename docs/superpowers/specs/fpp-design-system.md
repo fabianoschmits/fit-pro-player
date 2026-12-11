@@ -209,3 +209,6 @@ Preservar todos os idiomas realmente expostos. O código contém **12 códigos e
 Preservar [auditoria consolidada anterior](../reports/fpp-final-audit.md): Web Locks, hidratação integral ao transferir propriedade, cache por conta, filas/ACK, revisão e idempotência, consentimento, RLS, snapshots original/ajustado/realizado, motores de treino/Flex/Deload/ciclos, datas locais, disponibilidade parcial e recuperação offline. O DS não autoriza reescrever esses mecanismos.
 
 Precache de **56,87 MB** e entrada principal de aproximadamente **316 KB gzip** são referências históricas, não medições desta etapa. Não adicionar polling por segundo/série, cache profissional persistente ou consulta por card. Estado de UI não vira evidência clínica/de treino nem concede permissão. Integração PWA não certifica Android ou iOS Live Activities.
+
+## Exceção aprovada — Home
+Em 2026-12-07, o usuário determinou preservar a tela inicial como estava. Home e ProfileHeader mantêm avatar grande, informações pessoais, metas/IMC e mensagens motivacionais no topo, ordem e calendário originais, incluindo preferência de mensagens. A identidade compacta não se aplica à Home. Demais telas continuam seguindo este manual.

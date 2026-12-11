@@ -1,3 +1,4 @@
+import {t} from '../../lib/i18n.js'
 import { appErrorMessage } from '../../lib/app-errors.js'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -116,14 +117,14 @@ export function ConsoleUserPage() {
                 <Link to="?section=experience" aria-current={section === 'experience' ? 'page' : undefined}>Experiência de uso</Link>
                 <Link to={`?section=account`} aria-current={section === 'account' ? 'page' : undefined}>Conta e acesso</Link>
                 <Link to={`?section=training`} aria-current={section === 'training' ? 'page' : undefined}>Treinos e evolução</Link>
-                {isPro && <Link to={`?section=professional`} aria-current={section === 'professional' ? 'page' : undefined}>Perfil profissional</Link>}
+                {isPro && <Link to={`?section=professional`} aria-current={section === 'professional' ? 'page' : undefined}>{t("Perfil profissional")}</Link>}
               </nav>
 
               {/* ── resumo da seção selecionada ── */}
               {section === 'experience' && <InsightsUserExperience key={`${userId}:${targetId}`} targetId={targetId} />}
               <div className="cx-grid-2">
                 {section === 'account' && <SectionBody>
-                  <div className="cx-section-label">Conta</div>
+                  <div className="cx-section-label">{t("Account")}</div>
                   <dl className="cx-kv-list">
                     <Kv label="Criado" value={fmtDate(user.createdAt)} />
                     <Kv label="Tipo" value={user.accountKind === 'local' ? 'Local' : 'E-mail'} />
@@ -133,7 +134,7 @@ export function ConsoleUserPage() {
                 </SectionBody>}
 
                 {section === 'training' && <SectionBody>
-                  <div className="cx-section-label">Treino</div>
+                  <div className="cx-section-label">{t("Treino")}</div>
                   {!hasSnapshot
                     ? <p className="cx-muted">Sem dados ainda.</p>
                     : <dl className="cx-kv-list">
@@ -153,7 +154,7 @@ export function ConsoleUserPage() {
                 <div className="cx-grid-2">
                   <SectionBody>
                     <div className="cx-section-label">
-                      Peso corporal
+                      {t("Body weight")}
                       {weightPoints.length > 0 && <span className="cx-count">{weightPoints.length}</span>}
                     </div>
                     {weightPoints.length
@@ -201,7 +202,7 @@ export function ConsoleUserPage() {
                     return (
                       <div key={w.id || `${w.d}-${i}`} className={`cx-list-row${i === Math.min(9, (training.recentWorkouts || []).length - 1) ? ' cx-list-row--last' : ''}`}>
                         <span className="cx-list-main">{fmtDate(w.d)}</span>
-                        <span className="cx-list-meta">{entries.length} ex · {sets} séries</span>
+                        <span className="cx-list-meta">{entries.length} ex · {sets} {t("sets")}</span>
                       </div>
                     )
                   })}
@@ -268,7 +269,7 @@ export function ConsoleUserPage() {
               {section === 'professional' && (user.professionalName != null || isPro) && (
                 <SectionBody>
                   <div className="cx-section-label">
-                    Perfil profissional
+                    {t("Perfil profissional")}
                     {user.verificationStatus && (
                       <Chip tone={verificationTone(user.verificationStatus)}>
                         {VERIFICATION_LABELS[user.verificationStatus] || user.verificationStatus}
@@ -276,13 +277,13 @@ export function ConsoleUserPage() {
                     )}
                   </div>
                   <div className="cx-form-grid">
-                    <label className="cx-label">Nome profissional
+                    <label className="cx-label">{t("Nome profissional")}
                       <input className="cx-field" type="text" value={proName} onChange={e => setProName(e.target.value)} />
                     </label>
                     <label className="cx-label">Cidade / região
                       <input className="cx-field" type="text" value={city} onChange={e => setCity(e.target.value)} />
                     </label>
-                    <label className="cx-label">Tipo de registro
+                    <label className="cx-label">{t("Tipo de registro")}
                       <input className="cx-field" type="text" value={regType} onChange={e => setRegType(e.target.value)} />
                     </label>
                     <label className="cx-label">Número de registro
@@ -303,7 +304,7 @@ export function ConsoleUserPage() {
                         registrationType: regType, registrationNumber: regNumber,
                         specialties: specialtiesText.split(',').map(p => p.trim().toLowerCase()).filter(Boolean),
                       }), 'Perfil atualizado.')}
-                    >Salvar perfil</CxButton>
+                    >{t("Salvar perfil")}</CxButton>
                     {user.verificationStatus !== 'verified' && (
                       <CxButton type="button" className="cx-pill-btn"
                         state={actionState('verify')} disabled={operation.locked}

@@ -718,12 +718,14 @@ export const customExSheet = (existing, onDone, prefill) => { let sheetId; const
 
 export function deleteCustomEx(ex, afterDelete) {
   if(!(S().customEx||[]).some(item=>item.id===ex.id))return
+  if(S().routines.some(r=>r.assigned&&r.ex.some(entry=>entry.id===ex.id))){toast(t('This routine is read-only'));return}
   if (S().active?.entries.some(e => e.id === ex.id)) { toast(t('Finish your current workout first')); return }
   confirmSheet({
     title: t('Delete “{0}”?', exerciseName(ex)),
     message: t('It will be removed from your routines. Already-logged workouts keep their sets.'),
     confirmText: t('Delete'), danger: true,
     onConfirm: async () => {
+      if(S().routines.some(r=>r.assigned&&r.ex.some(entry=>entry.id===ex.id)))throw new Error(t('This routine is read-only'))
       if(!(S().customEx||[]).some(item=>item.id===ex.id)||S().active?.entries.some(item=>item.id===ex.id))throw new Error(t('Finish your current workout first'))
       update(s => {
         // Keep display and muscle metadata in history before the custom catalogue row disappears.
@@ -1608,6 +1610,7 @@ function WorkoutFinishNote({ close, sheetId }) {
       lock(true)
       try { return await doFinishWorkout(note, attempt) } finally { setSaving(false); lock(!!attempt.current?.queued) }
     }} onError={() => setError(t('Não foi possível salvar neste dispositivo. Tente novamente.'))} onSuccess={result => {
+      if(!result||typeof result!=='object'||!('w' in result)||!('prs' in result))return
       close()
       ui().openSheet(nextClose => <FinishSummary {...result} close={nextClose} />, { kind: 'center', locked: true })
     }}>{error ? t('Tentar novamente') : t('Finish workout')}</Button>

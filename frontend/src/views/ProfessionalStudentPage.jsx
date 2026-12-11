@@ -33,9 +33,9 @@ function HistoricalPlan({ assignment, repo, onRevoke }) {
  }
  return <details className="professional-historical-plan" onToggle={event=>{if(event.currentTarget.open)void load()}}>
   <summary>{assignment.program_title} · Plano histórico · {professionalDate(assignment.created_at)}</summary>
-  {error&&<p role="alert" className="fpp-inline-notice" data-tone="error">{error}<Button onClick={load}>Tentar novamente</Button></p>}
+  {error&&<p role="alert" className="fpp-inline-notice" data-tone="error">{error}<Button onClick={load}>{t("Try again")}</Button></p>}
   {!version&&!error&&<p role="status">Carregando plano…</p>}
-  {onRevoke&&assignment.status==='active'&&<Button onClick={()=>onRevoke(assignment)}>{t('Encerrar prescrição')}</Button>}
+  {onRevoke&&assignment.status==='active'&&<Button onClick={()=>onRevoke(assignment)}>{t('End prescription')}</Button>}
   {version&&<TrainingPlanPreview state={weeklyPlanToWorkspace(version.weekly_plan,version.workout_titles)}/>}
  </details>
 }
@@ -69,32 +69,32 @@ function StudentProfile({studentId,professionalId}) {
  const plan=data?.assignments?.find(item=>item.status==='active')
  const selectedPlan=data?.assignments?.find(item=>item.is_selected===true)
  return <ManagementLayout title="Perfil do aluno" action={data?.relationshipActive&&<Link className="management-button" to={`/professional/students/${studentId}/plan`}>Gerenciar plano</Link>} backTo={location.state?.studentsBackTo?.startsWith('/professional/students?')?location.state.studentsBackTo:'/professional/students'} backState={{studentsScroll:location.state?.studentsScroll||0}}>
- {error&&<p role="alert" className="fpp-inline-notice" data-tone="error">{error}<Button onClick={()=>setReload(x=>x+1)}>Tentar novamente</Button></p>}
+ {error&&<p role="alert" className="fpp-inline-notice" data-tone="error">{error}<Button onClick={()=>setReload(x=>x+1)}>{t("Try again")}</Button></p>}
  {data&&<><ProfessionalStudentIdentity data={data} action={data.relationshipActive ? <AccountPhone userId={studentId} iconOnly contactLabel="Conversar"/> : undefined}/>{!data.relationshipActive&&<p role="status">Vínculo encerrado · {professionalDate(data.cycles[0]?.revoked_at)}</p>}
  {data.relationshipActive&&<ProfessionalInsightsPreview studentId={studentId}/>}
  {data.relationshipActive&&<Link className="management-button" to={`/professional/students/${studentId}/periodization`}>{t('Training cycles')}</Link>}
  <nav ref={sectionNavRef} className="management-section-nav fpp-scroll-tabs" aria-label="Seções do aluno">{[['summary','Resumo'],['training','Plano'],['history','Histórico'],['notes','Anotações'],['relationship','Vínculo']].map(([value,label])=><Link key={value} to={`?section=${value}`} aria-current={section===value?'page':undefined}>{label}</Link>)}</nav>
  <section className="card fpp-card-flow" hidden={section!=='training'}><h2>Plano atual</h2><p className="student-active-plan-status" role="status">{selectedPlan ? `Usando seu plano: ${selectedPlan.program_title}` : data.assignments?.length ? 'Não está usando seu plano. O aluno está usando treinos pessoais ou outro plano.' : 'Nenhum plano seu está em uso.'}</p><h3>{data.draft?.title || plan?.program_title || 'Nenhum plano criado'}</h3><p>{data.draft && data.draft.revision!==data.draft.sent_revision ? 'Alterações não enviadas' : plan ? `Plano enviado em ${professionalDate(plan.created_at)}` : 'Crie o primeiro plano para este aluno.'}</p>{data.relationshipActive&&<Link className="management-button management-button-primary" to={`/professional/students/${studentId}/plan`}>{data.draft || plan ? 'Gerenciar plano' : `Criar plano para ${data.displayName || 'aluno'}`}</Link>}{!data.relationshipActive&&data.assignments?.map(item=><p key={item.id}>{item.program_title} · Plano histórico · {professionalDate(item.created_at)}</p>)}</section>
- <section className="card" hidden={!['training','history'].includes(section)}><h2>Planos enviados</h2>{data.assignments?.map(assignment=><HistoricalPlan key={assignment.id} assignment={assignment} repo={repo} onRevoke={data.relationshipActive?item=>confirmSheet({title:t('Encerrar prescrição?'),message:t('O plano deixará de estar disponível para novos treinos. O histórico será preservado.'),confirmText:t('Encerrar prescrição'),onConfirm:async()=>{await repo.revokeAssignment(item.id);setReload(value=>value+1);return true}}):undefined}/>)}</section>
- <section className="card professional-execution-history" hidden={section!=='history'}><h2>Histórico de treinos</h2>
+ <section className="card" hidden={!['training','history'].includes(section)}><h2>Planos enviados</h2>{data.assignments?.map(assignment=><HistoricalPlan key={assignment.id} assignment={assignment} repo={repo} onRevoke={data.relationshipActive?item=>confirmSheet({title:t('End prescription?'),message:t('The plan will be unavailable for new workouts. History will be preserved.'),confirmText:t('End prescription'),onConfirm:async()=>{await repo.revokeAssignment(item.id);setReload(value=>value+1);return true}}):undefined}/>)}</section>
+ <section className="card professional-execution-history" hidden={section!=='history'}><h2>{t("Histórico de treinos")}</h2>
  {historyLoading&&<p role="status">Carregando histórico de treinos…</p>}
- {historyError&&<p role="alert">{historyError}<Button aria-label={historyPage.items.length?'Tentar carregar mais treinos':'Tentar carregar histórico'} onAction={historyPage.items.length?loadMoreHistory:()=>setHistoryRetry(value=>value+1)}>Tentar novamente</Button></p>}
+ {historyError&&<p role="alert">{historyError}<Button aria-label={historyPage.items.length?'Tentar carregar mais treinos':'Tentar carregar histórico'} onAction={historyPage.items.length?loadMoreHistory:()=>setHistoryRetry(value=>value+1)}>{t("Try again")}</Button></p>}
  {!historyLoading&&!historyError&&!historyPage.items.length&&<p>Nenhum treino registrado.</p>}
  {requestedExecution&&!historyLoading&&!historyPage.items.some(item=>item.id===requestedExecution)&&<p role="status">{historyPage.hasMore?'Este treino não está entre os treinos carregados. Carregue mais para procurar no histórico autorizado.':'Treino indisponível neste contexto.'}</p>}
  {historyPage.items.map(item=>{const payload=item.payload||{},snapshot=item.prescriptionSnapshot||{},exercises=professionalExecutionExercises(item),title=payload.workoutName||payload.workoutTitle||snapshot.workoutTitle||professionalDayLabel(item.dayKey),status=item.status==='completed'?'Concluído':item.status==='abandoned'?'Interrompido':'Em andamento';return <details className="professional-execution-card" key={item.id} id={`execution-${item.id}`} open={requestedExecution===item.id} onToggle={event=>{if(event.currentTarget.open!==(requestedExecution===item.id))selectExecution(item.id,event.currentTarget.open)}}><summary><span className="professional-execution-card-date">{professionalDate(item.startedAt)}<span className={`professional-execution-status is-${item.status}`}>{status}</span></span><strong>{title}</strong><span className="professional-execution-card-exercises">{exercises.length?exercises.join(' · '):'Exercícios não informados'}</span></summary><ProfessionalSessionDetail execution={{...item,prescription_snapshot:item.prescriptionSnapshot}}/></details>})}
  {historyPage.hasMore&&!historyError&&<Button aria-label="Carregar mais treinos" disabled={historyLoadingMore} onAction={loadMoreHistory}>{historyLoadingMore?'Carregando…':'Carregar mais treinos'}</Button>}
  </section>
  <section className="card professional-private-notes" hidden={section!=='notes'}><h2>Anotações privadas</h2>
- {noteError&&<p role="alert">{noteError}<Button aria-label="Tentar carregar anotações" onClick={()=>setNoteRetry(value=>value+1)}>Tentar novamente</Button></p>}
+ {noteError&&<p role="alert">{noteError}<Button aria-label="Tentar carregar anotações" onClick={()=>setNoteRetry(value=>value+1)}>{t("Try again")}</Button></p>}
  {noteLoading&&<p role="status">Carregando anotações…</p>}
  {data.relationshipActive&&<><TextArea aria-label="Nova anotação privada" maxLength={2000} value={noteDraft} onChange={e=>setNoteDraft(e.target.value)}/>
  <Button aria-label="Enviar anotação privada" disabled={noteSaving||!noteDraft.trim()} onAction={addNote}>{noteSaving?'Enviando…':'Enviar anotação privada'}</Button></>}
  <div className="professional-private-note-list">{notes.map(item=><article className="professional-private-note" key={item.id}><p>{item.body}</p><time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</time></article>)}</div>
  </section>
- <section className="card" hidden={section!=='relationship'}><h2>Vínculo</h2>
+ <section className="card" hidden={section!=='relationship'}><h2>{t("Vínculo")}</h2>
  {data.cycles.filter(cycle=>cycle.status==='active').map(cycle=><div key={cycle.id}><h3>Vínculo atual</h3><p>Desde {professionalDate(cycle.accepted_at||cycle.created_at)}</p></div>)}
- {data.cycles.some(cycle=>cycle.status==='revoked')&&<><h3>Histórico</h3>{data.cycles.filter(cycle=>cycle.status==='revoked').map(cycle=><p key={cycle.id}>{professionalDate(cycle.accepted_at||cycle.created_at)} → {professionalDate(cycle.revoked_at)}</p>)}</>}
- {data.relationshipActive&&<Button onClick={()=>confirmSheet({title:'Encerrar vínculo?',message:'O histórico do aluno será preservado.',confirmText:'Encerrar vínculo',danger:true,onConfirm:async()=>{const relation=data.cycles.find(cycle=>cycle.status==='active'&&cycle.professional_user_id===professionalId);if(!relation)return false;await repo.revokeRelationship(relation.id);setReload(x=>x+1);return true}})}>Encerrar vínculo</Button>}</section>
+ {data.cycles.some(cycle=>cycle.status==='revoked')&&<><h3>{t("Histórico")}</h3>{data.cycles.filter(cycle=>cycle.status==='revoked').map(cycle=><p key={cycle.id}>{professionalDate(cycle.accepted_at||cycle.created_at)} → {professionalDate(cycle.revoked_at)}</p>)}</>}
+ {data.relationshipActive&&<Button onClick={()=>confirmSheet({title:'Encerrar vínculo?',message:'O histórico do aluno será preservado.',confirmText:'Encerrar vínculo',danger:true,onConfirm:async()=>{const relation=data.cycles.find(cycle=>cycle.status==='active'&&cycle.professional_user_id===professionalId);if(!relation)return false;await repo.revokeRelationship(relation.id);setReload(x=>x+1);return true}})}>{t("Encerrar vínculo")}</Button>}</section>
  </>}
  </ManagementLayout>
 }

@@ -390,7 +390,7 @@ function CheckinView({ S, checkins, selected = undefined, setSelected, period, s
             <div className="bp-reading-row">
               <div><span>Última medida</span><strong>{formatCm(currentValue)}</strong></div>
               <div><span>Variação</span><strong>{formatDelta(trend.delta)}</strong></div>
-              <div><span>Meta</span><strong>{formatCm(goal)}</strong></div>
+              <div><span>{t("Goal")}</span><strong>{formatCm(goal)}</strong></div>
             </div>
 
             <form className="bp-measure-form" onSubmit={saveMeasurement}>
@@ -675,14 +675,14 @@ function CompareView({ checkins }) {
     <section className="card bp-compare-controls">
       <div className="bp-section-head"><div><span className="bp-eyebrow">Comparação corporal</span><h2>Escolha dois momentos</h2></div></div>
       <div className="bp-date-selectors">
-        <label><span>Início</span><select value={from.id} onChange={event => setFromId(event.target.value)}>{measuredCheckins.filter(item => item.date <= to.date).map(item => <option key={item.id} value={item.id}>{fmtDate(item.date, true)}</option>)}</select></label>
+        <label><span>{t("Home")}</span><select value={from.id} onChange={event => setFromId(event.target.value)}>{measuredCheckins.filter(item => item.date <= to.date).map(item => <option key={item.id} value={item.id}>{fmtDate(item.date, true)}</option>)}</select></label>
         <Icon name="chevronRight" />
         <label><span>Final</span><select value={to.id} onChange={event => setToId(event.target.value)}>{measuredCheckins.filter(item => item.date >= from.date).map(item => <option key={item.id} value={item.id}>{fmtDate(item.date, true)}</option>)}</select></label>
       </div>
     </section>
     <section className="card bp-compare-table-card">
       <div className="bp-compare-table" role="table" aria-label="Comparação das circunferências corporais">
-        <div className="bp-compare-row header" role="row"><span role="columnheader">Região</span><span role="columnheader">Início</span><span role="columnheader">Final</span><span role="columnheader">Variação</span></div>
+        <div className="bp-compare-row header" role="row"><span role="columnheader">Região</span><span role="columnheader">{t("Home")}</span><span role="columnheader">Final</span><span role="columnheader">Variação</span></div>
         {rows.map(part => {
           const before = fromValues[part.id]
           const after = toValues[part.id]

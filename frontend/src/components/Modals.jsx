@@ -138,12 +138,12 @@ function Sheet({ sheet, exiting }) {
     if (!exiting) ref.current?.focus?.({ preventScroll: true })
   }, [exiting])
 
-  const close = () => requestCloseSheet(sheet.id, 'button')
+  const complete = () => requestCloseSheet(sheet.id, 'complete')
   if (sheet.kind === 'center') {
     return (
       <div ref={layerRef} className={'modal-layer' + (exiting ? ' is-closing' : '')}>
         <div className="mback" onClick={() => { if (!sheet.locked) void requestCloseSheet(sheet.id, 'backdrop') }} />
-        <div className="center" ref={ref} role="dialog" aria-modal="true" aria-label={sheet.title || undefined} tabIndex={-1} onKeyDown={onKeyDown}>{sheet.render(close, { id: sheet.id, exiting })}</div>
+        <div className="center" ref={ref} role="dialog" aria-modal="true" aria-label={sheet.title || undefined} tabIndex={-1} onKeyDown={onKeyDown}>{sheet.render(complete, { id: sheet.id, exiting })}</div>
       </div>
     )
   }
@@ -154,7 +154,7 @@ function Sheet({ sheet, exiting }) {
         onMouseDown={onMouseDown} onMouseMove={onMouseMove} onMouseUp={onMouseUp} onMouseLeave={onMouseUp}
         role="dialog" aria-modal="true" aria-label={sheet.title || undefined} tabIndex={-1} onKeyDown={onKeyDown}>
         <div className="grab" />
-        {sheet.render(close, { id: sheet.id, exiting })}
+        {sheet.render(complete, { id: sheet.id, exiting })}
       </div>
     </div>
   )

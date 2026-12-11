@@ -33,7 +33,7 @@ export default function TrainingComparisonBodyMap({ comparison, body }) {
         <BodyMap className="tappable tc-bodymap" load={comparison.loads[item.value]} thresholds={comparison.thresholds} body={body} view={view} selected={selected} onMuscle={id => setSelected(previous => previous === id ? null : id)} />
       </div>)}
     </div>
-    {stages.length > 1 && <details onToggle={event => setSimultaneous(event.currentTarget.open)}><summary>{t('Comparar referências lado a lado')}</summary></details>}
+    {stages.length > 1 && <details onToggle={event => setSimultaneous(event.currentTarget.open)}><summary>{t('Compare references side by side')}</summary></details>}
     <div className="tc-map-legend">
       <strong>{t('Estimativa por séries ponderadas')}</strong>
       <div className="tc-numeric-legend"><span><i className="hm-c l0" aria-hidden="true" />0</span>{comparison.thresholds.map(rule => <span key={rule.level}><i className={'hm-c l' + rule.level} aria-hidden="true" />{rule.exclusive ? '> ' : '≥ '}{valueText(rule.at)}</span>)}</div>

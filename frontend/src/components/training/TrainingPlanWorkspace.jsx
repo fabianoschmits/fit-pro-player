@@ -39,7 +39,7 @@ export function RoutineList({ state = undefined, onOpen = undefined, onAdd = und
         <Icon name="chevronRight" />
       </button>{renderRoutineDetails?.(routine)}</Fragment>
     })}</div>
-    {routines.length > shown.length && <Button className="plan-show-more" variant="ghost" onClick={() => setVisible(count => count + pageSize)}>Mostrar mais</Button>}
+    {routines.length > shown.length && <Button className="plan-show-more" variant="ghost" onClick={() => setVisible(count => count + pageSize)}>{t("Show more")}</Button>}
   </section>
 }
 export default function TrainingPlanWorkspace({ state = undefined, onDay = undefined, onOpen = undefined, onAdd = undefined, routines = undefined, routineTitle = undefined, children = undefined, renderRoutineDetails = undefined }) {

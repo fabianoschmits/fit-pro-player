@@ -1,6 +1,7 @@
 import { appErrorMessage } from '../lib/app-errors.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import DraftRecovery from '../components/DraftRecovery.jsx'
 import { useFormDraft } from '../components/useFormDraft.js'
 import { useAuth } from '../auth/AuthProvider.jsx'
 import { useStore } from '../store/useStore.js'
@@ -9,7 +10,7 @@ import { createProfessionalWorkflowRepository } from '../lib/professional-workfl
 import { weeklyPlanToWorkspace, workspaceToWeeklyPlan } from '../lib/training-workspace.js'
 import { validateAvailableWeeklyPlan as validateWeeklyPlan } from '../lib/professional-program.js'
 import { UNAVAILABLE_EXERCISE_MESSAGE } from '../lib/exercises.js'
-import { t } from '../lib/i18n.js'
+import { t,dateLocale } from '../lib/i18n.js'
 import { RoutineEditor } from './RoutineEdit.jsx'
 import ProfessionalWorkoutDuration from '../components/ProfessionalWorkoutDuration.jsx'
 import { getPreferredWorkoutMinutes } from '../lib/workout-duration.js'
@@ -49,19 +50,19 @@ function StudentPlan({ studentId, routineId = undefined }) {
    const validation = validateWeeklyPlan(workspaceToWeeklyPlan(state).weeklyPlan)
    if (!validation.ok) { setError(validation.error === 'weekly-plan-exercise-unavailable' ? t(UNAVAILABLE_EXERCISE_MESSAGE) : 'Adicione exercícios e organize os dias antes de enviar.'); return }
    confirmSheet({ title: draft?.sent_revision ? `Atualizar plano enviado para ${student?.displayName || 'aluno'}?` : `Enviar plano para ${student?.displayName || 'aluno'}?`, message: `${state.routines.length} treinos · ${Object.keys(state.week).length} dias na semana. ${draft?.sent_revision ? 'A atualização será enviada ao aluno. O plano atualmente ativo continuará sendo usado até que ele aceite e aplique a nova versão.' : 'O plano será enviado ao aluno e ficará disponível para análise. Ele precisará aceitar e aplicar o plano antes que ele substitua o plano atualmente ativo.'}`, confirmText: draft?.sent_revision ? 'Enviar atualização' : 'Enviar plano', onConfirm: async () => {
-     try { const saved = dirty || !draft ? await save() : draft; setBusy(true); await repo.sendPlan(studentId, saved.revision); if (alive.current) setDraft({ ...saved, sent_revision: saved.revision }); return true }
+     try { const saved = dirty || !draft ? await save() : draft; setBusy(true); await repo.sendPlan(studentId, saved.revision); if (alive.current) {setDraft({ ...saved, sent_revision: saved.revision });setDirty(false)}; return true }
      catch (failure) { if (alive.current) setError(appErrorMessage(failure, 'Não foi possível enviar o plano. Tente novamente.')); return false }
      finally { if (alive.current) setBusy(false) }
    } })
  }
- const restoreSent = () => confirmSheet({title:t('Restaurar última versão enviada?'),message:t('As alterações atuais do rascunho serão substituídas. O plano enviado e o histórico serão preservados.'),confirmText:t('Restaurar'),onConfirm:async()=>{
+ const restoreSent = () => confirmSheet({title:t('Restore last sent version?'),message:t('Replace the current draft changes. The sent plan and history will be preserved.'),confirmText:t('Restaurar'),onConfirm:async()=>{
    if(pending.current)return false
    pending.current=true;setBusy(true);setError('')
    try {
      const current=await repo.studentPlanDraft(studentId)
      if(!current||current.revision!==draft?.revision)throw Object.assign(new Error('draft-conflict'),{code:'40001'})
      const assignments=await repo.assignments()
-     const sent=assignments.filter(item=>item.program_id===current.program_id&&item.student_user_id===studentId&&item.relationship_id===current.relationship_id).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at))[0]
+     const sent=assignments.filter(item=>item.program_id===current.program_id&&item.student_user_id===studentId&&item.relationship_id===current.relationship_id).sort((a,b)=>new Date(b.created_at).getTime()-new Date(a.created_at).getTime())[0]
      if(!sent)throw new Error('sent-version-unavailable')
      const version=await repo.version(sent.version_id)
      if(!version?.weekly_plan)throw new Error('sent-version-unavailable')
@@ -69,7 +70,7 @@ function StudentPlan({ studentId, routineId = undefined }) {
      const saved=await repo.savePlanDraft(studentId,current.title,workspace,current.revision)
      if(alive.current){memory.setDraft({saved,title:saved.title,workspace:saved.workspace});memory.clearDraft()}
      return true
-   }catch(failure){if(alive.current)setError(failure.code==='40001'?t('O plano mudou em outro dispositivo. Reabra antes de salvar.'):t('Não foi possível restaurar a versão enviada.'));return false}
+   }catch(failure){if(alive.current)setError(failure.code==='40001'?t('The plan changed on another device. Reopen it before saving.'):t('Unable to restore the sent version.'));return false}
    finally{pending.current=false;if(alive.current)setBusy(false)}
  }})
  const create = workspace => { setState(workspace || weeklyPlanToWorkspace()); setDirty(true) }
@@ -79,6 +80,7 @@ function StudentPlan({ studentId, routineId = undefined }) {
    {student && <Button onClick={() => nav(`/professional/students/${studentId}/periodization`)}>{t('Training cycles')}</Button>}
    {student && <p className="small dim">Tempo habitual do aluno: {getPreferredWorkoutMinutes(student.profile)} min</p>}
    {error && <p role="alert" className="fpp-inline-notice" data-tone="error">{error}</p>}
+   <DraftRecovery memory={memory} disabled={busy}/><fieldset disabled={busy} style={{display:'contents'}}>
    {loading ? <p role="status">Carregando plano…</p> : !student ? (!error && <p>Aluno indisponível.</p>) : !state ? (
      <ManagementPanel title="Criar plano" description="Escolha como começar a prescrição deste aluno." className="fpp-panel-flow">
        <ActionGroup layout="equal" role="group" aria-label="Como criar o plano">
@@ -98,11 +100,12 @@ function StudentPlan({ studentId, routineId = undefined }) {
      </ManagementPanel>
    ) : <>
      <label className="fpp-form-field" htmlFor="student-plan-title"><span>Nome do plano</span><TextField id="student-plan-title" maxLength={160} value={title} onChange={e => { setTitle(e.target.value); setDirty(true) }} /></label>
-     <div className="card management-plan-status" data-pending={dirty || draft?.sent_revision !== draft?.revision} role="status"><strong>{dirty || draft?.sent_revision !== draft?.revision ? 'Alterações não enviadas' : 'Plano enviado ao aluno'}</strong>{draft && !dirty && <p>Rascunho salvo · {new Date(draft.updated_at).toLocaleString('pt-BR')}</p>}</div>
+     <div className="card management-plan-status" data-pending={dirty || draft?.sent_revision !== draft?.revision} role="status"><strong>{dirty || draft?.sent_revision !== draft?.revision ? 'Alterações não enviadas' : 'Plano enviado ao aluno'}</strong>{draft && !dirty && <p>Rascunho salvo · {new Date(draft.updated_at).toLocaleString(dateLocale())}</p>}</div>
 
      <TrainingPlanWorkspace renderRoutineDetails={routine=><ProfessionalWorkoutDuration routine={routine} studentProfile={student.profile||{}} context={{...prefs,...routine}} onApply={busy?undefined:exercises=>update(next=>{const item=next.routines.find(value=>value.id===routine.id);if(item)item.ex=exercises.map(entry=>({...entry}))})}/>} state={{ ...prefs, ...state }} onOpen={id => nav(`${base}/r/${id}`)} onAdd={() => { const id = crypto.randomUUID(); update(next => { next.routines.push({ id, name: `Treino ${String.fromCharCode(65 + next.routines.length)}`, ex: [] }) }); nav(`${base}/r/${id}`) }} />
-     {draft?.sent_revision>0&&<Button disabled={busy} onClick={restoreSent}>{t('Restaurar última versão enviada')}</Button>}
+     {draft?.sent_revision>0&&<Button disabled={busy} onClick={restoreSent}>{t('Restore last sent version')}</Button>}
      <ActionGroup layout="equal" className="management-plan-actions"><Button feedback="persistence" disabled={busy || !title.trim()} onAction={save}>Salvar para depois</Button><Button variant="primary" disabled={busy || !title.trim()} onClick={send}>{draft?.sent_revision ? 'Enviar atualização' : 'Enviar ao aluno'}</Button></ActionGroup>
    </>}
+   </fieldset>
  </ManagementLayout>
 }
