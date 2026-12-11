@@ -576,7 +576,7 @@ Comandos futuros, a partir de `frontend`: `npx vitest run <arquivos pertinentes 
 
 ### K-02 — revisar navegador por família, validar fluxos e entregar
 
-- [ ] Pendente; **não executar nesta etapa de planejamento**.
+- [x] Entrega publicada e verificada:build/PWA, prévia e produção READY no commit ba7e5ca60e40773ad398a69e0e39ca43e1e2343a;47 tarefas encerradas com as limitações explícitas do relatório.
 - **Objetivo/alteração:** validar a interface real e a entrega sem confundir código estático com experiência comprovada.
 - **Arquivos:** os três documentos deste planejamento para atualização de estado; configuração existente de testes/preview somente se exigir ajuste justificado; nenhum documento adicional obrigatório.
 - **Reuso:** servidor/preview, fixtures e Playwright/DevTools existentes. Um único `npm run build:vercel` final, local, após lint/typecheck/i18n/testes pertinentes; não significa publicar na Vercel.

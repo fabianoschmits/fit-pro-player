@@ -117,3 +117,18 @@ Código final420a0bbcf3a72da20c7abdaef0ffac157bcaaca2 enviado à branch. Prévia
 Migrations202612010003/004/005 aplicadas com sucesso ao projeto bgqavxoxwgheloeubbpf após autorização explícita, testes SQL e dry-run que listou somente essas três. Sem seeds, sem exclusão de dados históricos, sem ampliar grants de tabelas. Cleanup remoto ACTIVE v3 confirmado. Publicação do frontend ainda pendente neste checkpoint.
 
 Workspace original preservado: hashes de index.css e training-dto.js iguais aos registrados na abertura; nenhuma alteração não relacionada transferida. Sem merge/main/force push, sem instalação de dependências. Relatório de auditoria anterior intacto.
+
+## Entrega confirmada — 2026-12-11
+47 tarefas encerradas em11 etapas; conclusão de revisão por família não significa certificação visual individual de todas combinações. Cobertura estrutural84 entradas/71 grupos de rota e72 superfícies; zero omissões no teste do inventário.
+
+Commit publicado:ba7e5ca60e40773ad398a69e0e39ca43e1e2343a (código da aplicação idêntico a420a0bb; commit seguinte contém apenas documentação da entrega). Branch feat/fpp-design-system-refinement enviada, main permanece f191eadd2a4d8efb751f55fb8ce850abfbc7c9b6; produção anterior conferida na mesma base antes do rollout.
+
+Prévia configurada e READY: https://fit-pro-player-p4rkjsl0a-fabianoschmits-9996s-projects.vercel.app — dpl_63EFzZncGA5VYYMSMWctkrgTiStM, commit ba7e5ca; HTTP200 via acesso autenticado da Vercel. A proteção SSO existente foi mantida.
+
+Produção READY: https://www.fitpp.com.br — dpl_7xYvec3fArErpZZLdbMKtxFbJadD, commit ba7e5ca. Aliases www.fitpp.com.br/fitpp.com.br confirmados, HTTP200 no HTML e SW; SW com Cache-Control public,must-revalidate,max-age=0. O deploy de produção usa as variáveis existentes de produção, sem promover artefato com configuração de preview. Builds remotos naturais de preview/produção separados; apenas um build local final foi executado.
+
+Banco:as versões202612010003/004/005 constam no histórico remoto. Conferência de pg_proc confirmou EXECUTE authenticated nos quatro comandos novos e negado nos helpers training_cycle_lifecycle_command/save_training_cycle_before_lifecycle. Nenhuma consulta a registros privados reais.
+
+Smoke em produção com browser isolado, fixture somente local e todas requisições Supabase abortadas:Home original, avatar efetivamente decodificado/opacidade final, mensagem, quatro análises e lista de periodização aprovados, sem erros JavaScript. Primeira captura ocorreu durante carregamento; captura refeita após Home e avatar concluírem. Não foi usado login de usuário real. A captura final está no artefato local de testes release-home.png.
+
+Pendências de certificação (não funcionalidades falsas):Android/iOS/Live Activities, teclado físico/iOS e zoom200% real não verificados em dispositivo; revisão linguística humana e inspeção visual individual de cada R/S/combinação não executadas. Paginação do conteúdo de conversa continua sob o contrato existente; laboratório preserva seus temas. Auditoria anterior e limites conhecidos de clientes antigos/Web Locks permanecem válidos. Sem migrations adicionais ou nova auditoria geral.
