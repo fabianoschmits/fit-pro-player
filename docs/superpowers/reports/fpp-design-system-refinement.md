@@ -106,3 +106,14 @@ Navegador automatizado Chromium:18 rotas pessoais em320/390,11 shells profission
 Fluxos adicionais aprovados: movimento reduzido/teclado; comentários com paginação10; Home→Flex→conclusão preservando referências e reload; métricas/semana equivalentes; ciclo periodizado com cópia congelada, timer/série e recuperação; vínculo/decisão/plano/enviar/aplicar/trocar/encerrar/nova relação com SQL real descartável. Dois testes antigos foram adaptados para Gerenciar plano e página de Revisar, conforme reorganização prevista, e passaram.
 
 Qualidade: ESLint e TypeScript finais aprovados após corrigir inferências JS/props e mocks antigos. Rodada K selecionada:120/121 passaram inicialmente (mock antigo sem requestCloseSheet); correção e rechecagem de foco/perfil:12 aprovados. Não executada suíte completa. Validação nativa, zoom200% real, teclado físico iOS e revisão visual individual de todas combinações não foram certificados. Nenhum dado privado real foi consultado.
+
+## Build, PWA e rollout — 2026-12-11
+Um único build local build:vercel aprovado:2412 módulos; bundle principal321,53KB gzip; precache362 entradas/~22,78MB. Comparação histórica é apenas referência, não medição idêntica de todos assets. Avisos de import dinâmico ineficaz de sheets e tempo de plugins, sem erro de build.
+
+O mesmo dist final passou no cenário PWA de timer/rest/deadline/snapshots e conclusão após reload totalmente offline, sem duplicação. Segundo caso confirmou as quatro rotas novas de análise após reload offline; incorporado à suíte PWA existente, sem novo build.
+
+Código final420a0bbcf3a72da20c7abdaef0ffac157bcaaca2 enviado à branch. Prévia inicial READY dpl_Gps8VBayuwgUpAeV2StKFAekkp1C. Verificação de configuração encontrou variáveis preview restritas à master: adicionadas somente VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY para esta branch com valores públicos existentes; nenhuma variável de produção alterada. Próxima prévia deve usar a configuração corrigida.
+
+Migrations202612010003/004/005 aplicadas com sucesso ao projeto bgqavxoxwgheloeubbpf após autorização explícita, testes SQL e dry-run que listou somente essas três. Sem seeds, sem exclusão de dados históricos, sem ampliar grants de tabelas. Cleanup remoto ACTIVE v3 confirmado. Publicação do frontend ainda pendente neste checkpoint.
+
+Workspace original preservado: hashes de index.css e training-dto.js iguais aos registrados na abertura; nenhuma alteração não relacionada transferida. Sem merge/main/force push, sem instalação de dependências. Relatório de auditoria anterior intacto.

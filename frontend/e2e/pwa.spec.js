@@ -407,3 +407,14 @@ test('training check-in is optional and its private context survives offline edi
   expect(final.workouts[0].comparison).toEqual(completed.comparison)
   expect(final.trainingCheckIns[completed.id].status).toBe('removed')
 })
+
+test('new analysis routes remain available after a fully offline PWA reload',async({page,context})=>{
+ await page.clock.setFixedTime(WEEKLY_NOW);await seed(page,{state:weeklyState()})
+ await page.route('https://*.supabase.co/**',route=>route.abort())
+ const routes=['/progress/exercises','/progress/muscles','/progress/activity','/progress/weight']
+ await page.goto('/#'+routes[0]);await page.evaluate(async()=>{await navigator.serviceWorker.ready;if(!navigator.serviceWorker.controller)await new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}))})
+ for(const path of routes){await page.goto('/#'+path);await expect(page.locator('h1').first()).toBeVisible()}
+ await context.setOffline(true)
+ for(const path of routes){await page.goto('/#'+path);await page.reload({waitUntil:'domcontentloaded'});await expect(page.locator('h1').first()).toBeVisible();expect(await page.evaluate(()=>navigator.onLine)).toBe(false)}
+ await context.setOffline(false)
+})

@@ -564,7 +564,7 @@ Os dois comandos verificam conta/ator, propriedade ou vínculo autorizado pelo c
 
 ### K-01 — verificar somente contratos alterados e cobertura
 
-- [ ] Pendente; **não executar nesta etapa de planejamento**.
+- [x] Executado: verificações direcionadas aprovadas, zero omissões de rotas, lint/typecheck/i18n e SQL; evidências e limites no relatório.
 - **Objetivo/alteração:** provas pequenas para regressões reais, sem milhares de testes nem nova auditoria geral.
 - **Arquivos:** `frontend/src/lib/navigation-contexts.test.js`, `frontend/src/components/FppPerformanceButton.test.jsx`, `frontend/src/components/ui.test.jsx`, `frontend/src/components/Modals.test.jsx`, `frontend/src/components/Modals.focus.test.jsx`, `frontend/src/lib/reload-safety.test.js`, `frontend/src/sheets.professional.test.jsx`, `frontend/src/sheets.saves.feedback.test.jsx`, `frontend/src/sheets.training-comparison.test.jsx`, `frontend/src/views/BodyProgress.test.jsx`, `frontend/src/lib/support.test.js`; acrescentar casos aos arquivos existentes. Novos arquivos focados: `frontend/src/lib/training-cycle-navigation.test.js`, `frontend/src/views/ProfessionalInsights.pagination.test.jsx`, `supabase/tests/training_cycle_lifecycle.test.sql`, `supabase/tests/ops_support_patch_ticket.test.sql`, `supabase/tests/cancel_professional_link_request.test.sql`; usar harness SQL já disponível, sem instalar ferramenta nova por rotina.
 - **Reuso:** fixtures sintéticas de sessão/conta/permissão existentes; resultados da auditoria anterior, sem repeti-los automaticamente.
