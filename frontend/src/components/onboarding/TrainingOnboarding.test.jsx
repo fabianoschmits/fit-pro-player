@@ -153,6 +153,8 @@ it('autosaves answers on the current step and recovers them after remount', asyn
 it('marks the missing name inline and focuses it before advancing', async () => {
   await render(); await fill('name', ''); await submit()
   const field = container.querySelector('[name="name"]')
+  expect(field.required).toBe(true)
+  expect(container.querySelector('label[for="training-name"]').textContent).toContain('*')
   expect(field.getAttribute('aria-invalid')).toBe('true')
   expect(document.activeElement).toBe(field)
   expect(document.getElementById(field.getAttribute('aria-describedby')).textContent).toContain('nome')
