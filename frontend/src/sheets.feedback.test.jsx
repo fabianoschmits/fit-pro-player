@@ -4,7 +4,8 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
-import { confirmSheet, exConfigSheet, finishWorkout } from './sheets.jsx'
+import { t } from './lib/i18n.js'
+import { confirmSheet, exConfigSheet, finishWorkout, workoutCompleteSheet } from './sheets.jsx'
 
 vi.mock('./components/Media.jsx', () => ({ default: () => null, Thumb: () => null }))
 vi.mock('./lib/sound.js', () => ({ beep: vi.fn(), vibrate: vi.fn() }))
@@ -110,6 +111,30 @@ describe('confirmed action feedback', () => {
 })
 
 describe('local workout persistence feedback', () => {
+  it('opens the optional note and final save immediately after the last set', () => {
+    useStore.getState().update(s => { s.active = { id: 'done', name: 'Treino', start: 1000, entries: [{ id: '0025', target: {}, sets: [{ w: 40, r: 8, done: true }] }] } })
+    workoutCompleteSheet()
+    mountSheet()
+    expect(container.querySelector('#workout-finish-note')).not.toBeNull()
+    expect(container.querySelector('button.primary').textContent).toContain(t('Finish workout'))
+    expect(container.querySelector('button.ghost')).not.toBeNull()
+  })
+  it('offers early saving directly with an optional note and reports only performed work', async () => {
+    useStore.getState().update(s => { s.active = { id: 'early', name: 'Treino', start: 1000, durationMs: 35000, entries: [
+      { id: '0025', target: {}, sets: [{ w: 40, r: 8, done: true }, { w: 40, r: 8, done: false }] },
+      { id: '0001', target: {}, sets: [{ w: 20, r: 8, done: false }] },
+    ] } })
+    finishWorkout()
+    mountSheet()
+    expect(container.querySelector('#workout-finish-note')).not.toBeNull()
+    expect(container.querySelector('h3').textContent).toBe(t('Encerrar treino mais cedo?'))
+    await act(async () => container.querySelector('button.primary').click())
+    expect(useStore.getState().S.workouts[0].endedEarly).toBe(true)
+    mountSheet()
+    expect(container.querySelector('h3').textContent).toBe(t('Treino salvo · encerrado mais cedo'))
+    const metrics = [...container.querySelectorAll('.finish-metric')].map(metric => metric.querySelector('.v').textContent)
+    expect(metrics).toEqual(['35 s', '1', '320 kg', '1'])
+  })
   it('stores the optional completion note with the workout history record', async () => {
     useStore.getState().update(s => { s.active = { id: 'a', name: 'Treino', start: 1000, entries: [{ id: '0025', target: {}, sets: [{ w: 40, r: 8, done: true }] }] } })
     finishWorkout()

@@ -41,6 +41,25 @@ afterEach(() => {
 })
 
 describe('TabBar folding navigation', () => {
+  it('final polish moves through More with arrows and restores trigger focus', () => {
+    render()
+    const trigger = container.querySelector('.corner-nav-more-trigger')
+    click(trigger)
+    const items = [...container.querySelectorAll('[role="menuitem"]')]
+    expect(document.activeElement).toBe(items[0])
+    act(() => items[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })))
+    expect(document.activeElement).toBe(items[1])
+    act(() => items[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true })))
+    expect(document.activeElement).toBe(items.at(-1))
+    act(() => items.at(-1).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
+    expect(document.activeElement).toBe(trigger)
+  })
+  it('final polish avoids duplicate extra destinations while retaining resume', () => {
+    mocks.state.S.active = { id: 'live' }
+    render('/progress')
+    expect(container.querySelector('[data-tab-key="start"]')).not.toBeNull()
+    expect(container.querySelector('.corner-nav-more-tab').getAttribute('aria-label')).not.toBe('Plano')
+  })
   it('ignores the pointer click synthesized after dragging but still accepts keyboard activation', () => {
     render()
     click(container.querySelector('.corner-nav-more-trigger'))

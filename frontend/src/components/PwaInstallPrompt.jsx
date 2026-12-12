@@ -7,6 +7,7 @@ import {
 } from '../lib/pwa-install-prompt.js'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
+import { t } from '../lib/i18n.js'
 import Icon from './Icon.jsx'
 import { Button, Segmented } from './ui.jsx'
 import { BrowserGuide, GUIDES, PLATFORM_LABELS, installStatus } from './PwaInstallGuide.jsx'
@@ -121,25 +122,17 @@ function PwaInstallSheet({ close }) {
   )
 }
 
-let scheduled = null
-
-export function maybeOpenPwaInstallPrompt({ delayMs = 900 } = {}) {
-  if (typeof window === 'undefined') return () => {}
-  pwaInstaller.start()
-  window.clearTimeout(scheduled)
-  scheduled = window.setTimeout(() => {
-    scheduled = null
-    const S = useStore.getState().S
-    const snapshot = pwaInstaller.getSnapshot()
-    if (!shouldShowPwaInstallPrompt(S, snapshot)) return
-    const ui = useUI.getState()
-    if (ui.sheets?.length) return
-    ui.openSheet(close => <PwaInstallSheet close={close} />, { className: 'pwa-install-sheet' })
-  }, delayMs)
-  return () => {
-    window.clearTimeout(scheduled)
-    scheduled = null
-  }
+export function PwaInstallInvitation() {
+  const S = useStore(s => s.S)
+  const update = useStore(s => s.update)
+  const sheets = useUI(s => s.sheets)
+  const snapshot = useSyncExternalStore(pwaInstaller.subscribe, pwaInstaller.getSnapshot, pwaInstaller.getSnapshot)
+  useEffect(() => { pwaInstaller.start() }, [])
+  if (!shouldShowPwaInstallPrompt(S, snapshot) || S.active || sheets.length) return null
+  return <aside className="pwa-install-invitation" aria-label={t('Install app')}>
+    <button type="button" onClick={() => useUI.getState().openSheet(close => <PwaInstallSheet close={close} />, { className: 'pwa-install-sheet' })}><Icon name="download" /><span>{t('Install app')}</span><Icon name="chevronRight" /></button>
+    <button type="button" aria-label={t('Not now')} onClick={() => update(s => { s.pwaInstallPrompt = snoozePwaInstall() })}><Icon name="xmark" /></button>
+  </aside>
 }
 
 export default PwaInstallSheet

@@ -12,7 +12,7 @@ import { ActionGroup, Button, TextField, TextArea } from './ui.jsx'
 /** @param {{initialPlan?: object, initialMetadata?: {title?:string, description?:string, workoutTitles?:object}, onCancel?: (...args: any[])=>any, onPublish?: Function, onSaveMetadata?: (...args: any[])=>any, onPublished?: (...args: any[])=>any, draftKey?: string}} props */
 export default function ProfessionalProgramEditor({ initialPlan = {}, initialMetadata = {}, onPublish, onPublished = undefined, onSaveMetadata = undefined, onCancel = undefined, draftKey = 'professional-model' }) {
  const prefs = useStore(s => s.S)
- const memory=useFormDraft({draftKey,initialValue:{workspace:weeklyPlanToWorkspace(initialPlan,initialMetadata.workoutTitles),metadata:initialMetadata}})
+ const memory=useFormDraft({draftKey,persistModel:true,initialValue:{workspace:weeklyPlanToWorkspace(initialPlan,initialMetadata.workoutTitles),metadata:initialMetadata}})
  const state=memory.draft.workspace,metadata=memory.draft.metadata
  const setState=value=>memory.setDraft(current=>({...current,workspace:typeof value==='function'?value(current.workspace):value}))
  const setMetadata=value=>memory.setDraft(current=>({...current,metadata:value}))

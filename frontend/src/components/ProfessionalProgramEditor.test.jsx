@@ -46,3 +46,26 @@ it('retains the draft on a failed save',async()=>{
  expect(container.querySelector('[role="alert"]').textContent).toContain('Não foi possível salvar')
  expect(container.querySelector('.plan-routine-list button')).not.toBeNull()
 })
+
+it('recovers an account-cached model draft on a fresh editor mount',async()=>{
+ window.confirm=vi.fn(()=>true)
+ const workspace={routines:[{id:'cached',name:'Recovered routine',ex:[{id:'0025',sets:3,reps:8}]}],week:{0:'cached'}}
+ useStore.setState({S:{...structuredClone(DEF),professionalProgramDrafts:{'model:recovery':{title:'Recovered model',description:'Recovered description',workspace}}}})
+ await render({draftKey:'model:recovery'})
+ expect(container.querySelector('#model-editor-title').value).toBe('Recovered model')
+ expect(container.textContent).toContain('Recovered routine')
+ await act(async()=>[...container.querySelectorAll('button')].find(x=>x.textContent==='Descartar').click())
+ expect(useStore.getState().S.professionalProgramDrafts['model:recovery']).toBeUndefined()
+})
+
+it('keeps a recovered draft after a failed publish and clears it only after confirmed publication',async()=>{
+ const workspace={routines:[{id:'cached-save',name:'Saved draft',ex:[{id:'0025',sets:3,reps:8}]}],week:{0:'cached-save'}}
+ useStore.setState({S:{...structuredClone(DEF),professionalProgramDrafts:{'model:save':{title:'Draft model',workspace}}}})
+ const publish=vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce('confirmed')
+ await render({draftKey:'model:save',onPublish:publish})
+ const save=()=>[...container.querySelectorAll('button')].find(x=>x.textContent==='Salvar modelo'||x.textContent.includes('Tentar novamente')).click()
+ await act(async()=>save())
+ expect(useStore.getState().S.professionalProgramDrafts['model:save']).toBeDefined()
+ await act(async()=>save())
+ expect(useStore.getState().S.professionalProgramDrafts['model:save']).toBeUndefined()
+})

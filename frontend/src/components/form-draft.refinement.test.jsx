@@ -57,3 +57,19 @@ it('offers recovery and releases detached blockers only after confirmed discard'
  window.confirm=vi.fn(()=>false);act(()=>form.confirmDiscard());expect(form.dirty).toBe(true)
  window.confirm.mockReturnValue(true);act(()=>form.confirmDiscard());expect(form.draft.title).toBe('');expect(form.dirty).toBe(false);expect(form.recovered).toBe(false);expect(canReloadForUpdate({})).toBe(true)
 })
+
+function ModelForm(){form=useFormDraft({draftKey:'model:scoped-reload',persistModel:true,initialValue:{workspace:{routines:[],week:{}},metadata:{title:'Original',description:''}}});return null}
+it('persists model edits through account cache reload while isolating other accounts',async()=>{
+ const owner='cccccccc-cccc-4ccc-8ccc-cccccccccccc',other='dddddddd-dddd-4ddd-8ddd-dddddddddddd'
+ await act(async()=>useStore.getState().activateLocalScope(owner))
+ act(()=>root.render(<ModelForm/>))
+ act(()=>form.setDraft({workspace:{routines:[{id:'routine',name:'Private',ex:[]}],week:{0:'routine'}},metadata:{title:'Cached model',description:'Cached description'}}))
+ expect(useStore.getState().S.professionalProgramDrafts['model:scoped-reload'].description).toBe('Cached description')
+ await act(async()=>useStore.getState().activateLocalScope(other))
+ expect(form.draft.metadata.title).toBe('Original')
+ await act(async()=>useStore.getState().activateLocalScope(owner))
+ expect(form.draft.metadata.title).toBe('Cached model')
+ expect(form.draft.metadata.description).toBe('Cached description')
+ expect(form.recovered).toBe(true)
+ act(()=>form.discardDraft())
+})

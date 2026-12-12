@@ -238,15 +238,24 @@ export function loadStarterPlan() {
 const W_LO = 1
 const wHi = unit => (unit === 'lb' ? 660 : 300)
 function WeightInput({ value = undefined, setValue, unit = undefined }) {
+  const [draft, setDraft] = useState(null)
   const W_HI = wHi(unit)
   const clamp = x => Math.max(W_LO, Math.min(W_HI, Math.round((x || 0) * 10) / 10))
   const shown = toDisplayMass(value, unit) ?? 0
   const sv = Math.max(W_LO, Math.min(W_HI, shown))
-  const onSlide = v => setValue(fromDisplayMass(clamp(v), unit))
+  const onSlide = v => { setDraft(null); setValue(fromDisplayMass(clamp(v), unit)) }
   return <>
     <div className="bwstep">
       <button className="bw-pm" onClick={() => onSlide(shown - 0.1)} aria-label={t('Decrease by 0.1')}><Icon name="minus" /></button>
-      <div className="bw-read">{fmtNum(shown)}<span className="u"> {unit}</span></div>
+      <div className="bw-read"><input type="text" inputMode="decimal" aria-label={t('Weight ({0})', unit)}
+        value={draft ?? fmtNum(shown)} onFocus={event => event.target.select()}
+        onChange={event => {
+          const raw = event.target.value
+          if (!/^\d*([.,]\d*)?$/.test(raw)) return
+          setDraft(raw)
+          const number = Number(raw.replace(',', '.'))
+          setValue(fromDisplayMass(Number.isFinite(number) ? number : 0, unit))
+        }} onBlur={() => setDraft(null)} /><span className="u"> {unit}</span></div>
       <button className="bw-pm" onClick={() => onSlide(shown + 0.1)} aria-label={t('Increase by 0.1')}><Icon name="plus" /></button>
     </div>
     <div className="chips" style={{ justifyContent: 'center', margin: '8px 0' }}>
@@ -273,12 +282,14 @@ function BwSheet({ required = undefined, onDone = undefined, close, date = undef
   const [selectedDate, setSelectedDate] = useState(date || todayISO())
   const existingForDate = st.bodyweight.find(b => b.d === selectedDate)
   const bw = existingForDate || lastBW(st)
-  const [v, setV] = useState(bw ? bw.w : (st.targetW || 70))
+  const sourceWeight = bw ? bw.w : (st.targetW || 70)
+  const [v, setV] = useState(sourceWeight)
+  const editedDate = useRef(null)
   useEffect(() => {
-    const next = st.bodyweight.find(b => b.d === selectedDate)
-    const fallback = next || lastBW(st)
-    setV(fallback ? fallback.w : (st.targetW || 70))
-  }, [selectedDate, st, st.bodyweight, st.targetW])
+    if (editedDate.current === selectedDate) return
+    editedDate.current = null
+    setV(sourceWeight)
+  }, [selectedDate, sourceWeight])
   const shiftDate = days => setSelectedDate(current => {
     const next = new Date(current + 'T12:00:00')
     next.setDate(next.getDate() + days)
@@ -316,7 +327,7 @@ function BwSheet({ required = undefined, onDone = undefined, close, date = undef
         <button className="iconbtn" disabled={selectedDate >= todayISO()} onClick={() => shiftDate(1)} aria-label={t('Next day')} title={t('Next day')}><Icon name="chevronRight" /></button>
       </div>
     )}
-    <WeightInput value={v} setValue={setV} unit={unit} />
+    <WeightInput key={`${selectedDate}:${unit}`} value={v} setValue={value => { editedDate.current = selectedDate; setV(value) }} unit={unit} />
     </fieldset>
     <div style={{ height: 14 }} />
     {action.error && <FppActionFeedback state="error">{action.error}</FppActionFeedback>}
@@ -649,7 +660,7 @@ function AddToRoutine({ ex, close }) {
       })
       return saved
     }, null, isNew ? null : st.routines.find(x => x.id === rid),undefined,undefined,r=>{
-      toast(t('“{0}” added to {1}', exerciseName(ex), r ? r.name : t('routine')))
+      toast(t('“{0}” added to {1}', exerciseName(ex), r ? routineName(r) : t('routine')))
       if (isNew && r) { beginPersonalRoutineJourney(r.id,{hasName:Boolean(r.name),hasExercises:r.ex.length>0}); nav('/plan/r/' + r.id) }
     })
   }
@@ -659,7 +670,7 @@ function AddToRoutine({ ex, close }) {
     <div className="list">
       {st.routines.filter(r=>!r.assigned).map(r => <button type="button" key={r.id} className="item" onClick={() => pick(r.id)}>
         <span className="lrow-i"><RoutineMuscleThumb routine={r} body={st.body} /></span>
-        <div className="grow"><div className="tt">{r.name}</div><div className="ss">{exCount(r.ex.length)}</div></div>
+        <div className="grow"><div className="tt">{routineName(r)}</div><div className="ss">{exCount(r.ex.length)}</div></div>
         {r.ex.some(e => e.id === ex.id) && <span className="tag">{t('already in')}</span>}<Icon name="plus" className="chev" />
       </button>)}
       <button type="button" className="item" onClick={() => pick('_new')}><span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name="plus" /></span>
@@ -1566,22 +1577,14 @@ function TopWeight({ entryIdx, close, sheetId }) {
 }
 export const topWeightSheet = entryIdx => { let sheetId; const h = ui().openSheet((close, context) => <TopWeight entryIdx={entryIdx} sheetId={context?.id || sheetId} close={close} />); sheetId = h.id; return h }
 
-// Shown when the last exercise's last set is checked — finish, or keep going.
-function WorkoutComplete({ close }) {
-  const active = useStore(s => s.S.active)
-  return <div className="workout-complete-prompt">
-    <div className="finish-summary-heading">
-      <Icon name="checkCircle" />
-      <div><h3>{t("That's the whole workout!")}</h3><span>{exCount(active?.entries.length || 0)} · {t('{0} sets', setsDoneActive(active))}</span></div>
-    </div>
-    <Button variant="primary" icon="flag" onClick={() => { close(); finishWorkout() }}>{t('Finish workout')}</Button>
-    <div style={{ height: 8 }} />
-    <Button onClick={() => { close(); useUI.getState().toast(t('Keep going — tap “+ Add exercise” below')) }}>{t('Continue workout')}</Button>
-  </div>
-}
-export const workoutCompleteSheet = () => ui().openSheet(close => <WorkoutComplete close={close} />, { kind: 'center' })
+// The last-set prompt is also the final save, with a note and a way to keep training.
+export const workoutCompleteSheet = () => workoutFinishNoteSheet()
 
 function WorkoutFinishNote({ close, sheetId }) {
+  const active = useStore(s => s.S.active)
+  const completed = setsDoneActive(active)
+  const total = active?.entries.reduce((count, entry) => count + entry.sets.length, 0) || 0
+  const endedEarly = completed < total || !completed
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -1589,7 +1592,7 @@ function WorkoutFinishNote({ close, sheetId }) {
   return <div className="workout-finish-note">
     <div className="finish-summary-heading">
       <Icon name="pencil" />
-      <div><h3>{t('Adicionar nota')}</h3><span>{t('Registre algo rápido sobre este treino para consultar no histórico.')}</span></div>
+      <div><h3>{endedEarly ? t('Encerrar treino mais cedo?') : t('Finish workout')}</h3><span>{t('{0} sets', completed + '/' + total)} · {t('Registre algo rápido sobre este treino para consultar no histórico.')}</span></div>
     </div>
     <label className="workout-finish-note-field" htmlFor="workout-finish-note">{t('Nota curta (opcional)')}</label>
     <textarea
@@ -1613,7 +1616,9 @@ function WorkoutFinishNote({ close, sheetId }) {
       if(!result||typeof result!=='object'||!('w' in result)||!('prs' in result))return
       close()
       ui().openSheet(nextClose => <FinishSummary {...result} close={nextClose} />, { kind: 'center', locked: true })
-    }}>{error ? t('Tentar novamente') : t('Finish workout')}</Button>
+    }}>{error ? t('Tentar novamente') : endedEarly ? t('Salvar e encerrar') : t('Finish workout')}</Button>
+    <div style={{ height: 8 }} />
+    <Button variant="ghost" disabled={saving || !!attempt.current} onClick={close}>{t('Continue workout')}</Button>
   </div>
 }
 
@@ -1626,11 +1631,11 @@ function FinishSummary({ w, prs, e1prs = [], close }) {
   return <div className="finish-summary">
     <div className="finish-summary-heading">
       <FppStatusAnimation className="icn" state="success" />
-      <div><h3>{t('Workout complete!')}</h3><span>{fmtDate(w.d, true)}</span></div>
+      <div><h3>{w.endedEarly ? t('Treino salvo · encerrado mais cedo') : t('Workout complete!')}</h3><span>{fmtDate(w.d, true)}</span></div>
     </div>
     <div className="finish-metrics">
       <div className="finish-metric"><div className="l">{t('Duration')}</div><div className="v">{fmtDur(workoutDuration(w))}</div></div>
-      <div className="finish-metric"><div className="l">{t('Exercises')}</div><div className="v">{w.entries.length}</div></div>
+      <div className="finish-metric"><div className="l">{t('Exercises')}</div><div className="v">{w.entries.filter(entry => entry.sets.some(set => set.done)).length}</div></div>
       <div className="finish-metric"><div className="l">{t('Volume')}</div><div className="v">{fmtTrainingVolume(w.vol, st.displayUnit || 'kg').replace(/^Volume: /, '')}</div></div>
       <div className="finish-metric"><div className="l">{t('Sets')}</div><div className="v">{setsDone(w)}</div></div>
       
@@ -1653,10 +1658,6 @@ function FinishSummary({ w, prs, e1prs = [], close }) {
 export function finishWorkout() {
   const A = S().active
   if (!A) return
-  const done = setsDoneActive(A)
-  const total = A.entries.reduce((n, e) => n + e.sets.length, 0)
-  if (!done) { confirmSheet({ title: t('Nothing logged yet'), message: t('You haven’t checked off any sets. Finish the workout anyway?'), confirmText: t('Finish anyway'), onConfirm: workoutFinishNoteSheet }); return }
-  if (done < total) { confirmSheet({ title: t('Finish early?'), message: t(total - done === 1 ? '{0} set still unchecked. Finish the workout now?' : '{0} sets still unchecked. Finish the workout now?', total - done), confirmText: t('Finish workout'), onConfirm: workoutFinishNoteSheet }); return }
   workoutFinishNoteSheet()
 }
 async function doFinishWorkout(note, attempt) {
@@ -1676,7 +1677,7 @@ async function doFinishWorkout(note, attempt) {
   const A = st.active
   if (!A) return false
   const totalSets = A.entries.reduce((count, entry) => count + entry.sets.length, 0)
-  const endedEarly = setsDoneActive(A) < totalSets
+  const endedEarly = !setsDoneActive(A) || setsDoneActive(A) < totalSets
   const prs = []
   const e1prs = []
   A.entries.forEach(e => {

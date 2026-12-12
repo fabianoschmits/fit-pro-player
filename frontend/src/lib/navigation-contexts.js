@@ -3,6 +3,16 @@ import { startTabShortLabel } from './ux.js'
 
 export const NAVIGATION_CONTEXT_STORAGE_KEY = 'fpp_last_nav_context'
 
+export function uniqueNavigationDestinations(items) {
+  const seen = new Set()
+  return items.filter(item => {
+    const destination = item.to || (item.action ? '/workout' : item.k)
+    if (seen.has(destination)) return false
+    seen.add(destination)
+    return true
+  })
+}
+
 /**
  * Persists the latest active main context (training or progress) in sessionStorage.
  */
@@ -293,7 +303,7 @@ export function resolveNavigationContext({
   if (detectedContext === 'professional' && !items.some(item => item.k === activeKey) && professionalPages[activeKey]) {
     items[items.length - 1] = professionalPages[activeKey]
   }
-  items = withResumeAction(items, activeKey, hasActiveWorkout)
+  items = uniqueNavigationDestinations(withResumeAction(items, activeKey, hasActiveWorkout))
 
   // Determine pivotItem: represents the current page when the menu is closed
   let pivotItem = items.find(item => item.k === activeKey) || null

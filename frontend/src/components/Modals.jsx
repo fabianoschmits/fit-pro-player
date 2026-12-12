@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, useId } from 'react'
 import { useUI } from '../store/useUI.js'
 import { useDialogFocus } from '../lib/dialog-focus.js'
+import { t } from '../lib/i18n.js'
+import Icon from './Icon.jsx'
 
 const EXIT_MS = 140
 
@@ -139,11 +141,12 @@ function Sheet({ sheet, exiting }) {
   }, [exiting])
 
   const complete = () => requestCloseSheet(sheet.id, 'complete')
+  const closeButton = !sheet.locked && !sheet.className?.includes('share-sheet-modal') && <button type="button" className="modal-explicit-close iconbtn" aria-label={t('Close')} onClick={() => { void requestCloseSheet(sheet.id, 'button') }}><Icon name="xmark" /></button>
   if (sheet.kind === 'center') {
     return (
       <div ref={layerRef} className={'modal-layer' + (exiting ? ' is-closing' : '')}>
         <div className="mback" onClick={() => { if (!sheet.locked) void requestCloseSheet(sheet.id, 'backdrop') }} />
-        <div className="center" ref={ref} role="dialog" aria-modal="true" aria-label={sheet.title || undefined} tabIndex={-1} onKeyDown={onKeyDown}>{sheet.render(complete, { id: sheet.id, exiting })}</div>
+        <div className="center" ref={ref} role="dialog" aria-modal="true" aria-label={sheet.title || undefined} tabIndex={-1} onKeyDown={onKeyDown}>{closeButton}{sheet.render(complete, { id: sheet.id, exiting })}</div>
       </div>
     )
   }
@@ -154,6 +157,7 @@ function Sheet({ sheet, exiting }) {
         onMouseDown={onMouseDown} onMouseMove={onMouseMove} onMouseUp={onMouseUp} onMouseLeave={onMouseUp}
         role="dialog" aria-modal="true" aria-label={sheet.title || undefined} tabIndex={-1} onKeyDown={onKeyDown}>
         <div className="grab" />
+        {closeButton}
         {sheet.render(complete, { id: sheet.id, exiting })}
       </div>
     </div>

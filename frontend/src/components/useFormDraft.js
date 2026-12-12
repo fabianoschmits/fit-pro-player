@@ -3,7 +3,7 @@ import { useStore } from '../store/useStore.js'
 import {t} from '../lib/i18n.js'
 import { acquireUpdateBlocker } from '../lib/reload-safety.js'
 
-// Private form values live only in memory. Detached dirty forms still block updates.
+// Forms stay in memory unless a model explicitly opts into the existing scoped draft cache.
 const drafts = new Map(), listeners = new Set()
 const emit = () => listeners.forEach(listener => listener())
 const warn = event => { if ([...drafts.values()].some(entry => entry.dirty)) { event.preventDefault(); event.returnValue = '' } }
@@ -23,14 +23,20 @@ useStore.subscribe(() => {
 })
 const subscribe = listener => { listeners.add(listener); const off = useStore.subscribe(listener); return () => { listeners.delete(listener); off() } }
 
-export function useFormDraft({ draftKey, initialValue }) {
+export function useFormDraft({ draftKey, initialValue, persistModel = false }) {
   const initial = useRef(initialValue); initial.current = initialValue
   const snapshot = useCallback(() => {
     const token = useStore.getState().getScopeToken()
     const key = `${token.scope.kind}:${token.scope.userId || ''}:${token.generation}:${draftKey}`
-    if (!drafts.has(key)) drafts.set(key, { key, token, draft: initial.current, initial: initial.current, dirty: false, release: null })
+    if (!drafts.has(key)) {
+      const saved = persistModel ? useStore.getState().S.professionalProgramDrafts?.[draftKey] : null
+      const compatible = saved && Array.isArray(saved.workspace?.routines) && saved.workspace.routines.every(routine=>routine && typeof routine.id === 'string' && Array.isArray(routine.ex)) && saved.workspace?.week && typeof saved.workspace.week === 'object' && !Array.isArray(saved.workspace.week) && typeof saved.title === 'string'
+      const draft = compatible ? {workspace:structuredClone(saved.workspace),metadata:{...initial.current.metadata,title:saved.title,description:saved.description || ''}} : initial.current
+      drafts.set(key, { key, token, draft, initial: initial.current, dirty: Boolean(compatible), release: compatible ? acquireUpdateBlocker() : null })
+      watch()
+    }
     return drafts.get(key)
-  }, [draftKey])
+  }, [draftKey,persistModel])
   const entry = useSyncExternalStore(subscribe, snapshot, snapshot)
   const [recovery,setRecovery]=useState(()=>({key:entry.key,pending:entry.dirty}))
   if(recovery.key!==entry.key)setRecovery({key:entry.key,pending:entry.dirty})
@@ -43,8 +49,13 @@ export function useFormDraft({ draftKey, initialValue }) {
     const release = dirty ? current.release || acquireUpdateBlocker() : null
     if (!dirty) current.release?.()
     drafts.set(entry.key, { ...current, draft, initial: baseline, dirty, release })
+    if (persistModel) useStore.getState().update(state => {
+      state.professionalProgramDrafts ||= {}
+      if (mode === 'edit') state.professionalProgramDrafts[draftKey] = {title:draft.metadata.title || '',description:draft.metadata.description || '',workspace:draft.workspace,updatedAt:new Date().toISOString()}
+      else if (mode === 'save' || mode === 'discard') delete state.professionalProgramDrafts[draftKey]
+    })
     watch(); emit()
-  }, [entry])
+  }, [entry,draftKey,persistModel])
   const resumeDraft=()=>setRecovery({key:entry.key,pending:false})
   const discardDraft=()=>{change(undefined,'discard');resumeDraft()}
   const confirmDiscard=()=>{if(entry.dirty&&!window.confirm(t('Discard')+'?'))return false;discardDraft();return true}

@@ -141,3 +141,19 @@ describe('training first-use journey', () => {
     expect(done).not.toHaveBeenCalled()
   })
 })
+
+it('autosaves answers on the current step and recovers them after remount', async () => {
+  await render()
+  await fill('name', 'beatriz silva')
+  expect(useStore.getState().S.onboardingDraft.values.name).toBe('Beatriz Silva')
+  await act(async () => root.unmount()); root = createRoot(container); await render()
+  expect(container.querySelector('[name="name"]').value).toBe('Beatriz Silva')
+})
+
+it('marks the missing name inline and focuses it before advancing', async () => {
+  await render(); await fill('name', ''); await submit()
+  const field = container.querySelector('[name="name"]')
+  expect(field.getAttribute('aria-invalid')).toBe('true')
+  expect(document.activeElement).toBe(field)
+  expect(document.getElementById(field.getAttribute('aria-describedby')).textContent).toContain('nome')
+})

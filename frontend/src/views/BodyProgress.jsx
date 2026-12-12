@@ -755,7 +755,7 @@ export default function BodyProgress() {
     <header className="bp-header">
       <button className="iconbtn" type="button" onClick={() => navigate(-1)} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
       <div><h1>Medidas corporais</h1><p>Check-ins semanais, histórico e comparação de circunferências.</p></div>
-      <button className="bp-header-history" type="button" onClick={() => changeMode('history')}><Icon name="history" /><span>Evolução</span></button>
+      <button className="bp-header-history" type="button" aria-label={t('Progress')} onClick={() => changeMode('history')}><Icon name="history" /><span>{t('Progress')}</span></button>
     </header>
 
     <BodyProgressNavigation current="measurements" />

@@ -48,3 +48,15 @@ it('does not offer to archive a model that is already archived',async()=>{
  expect(container.querySelector('[role="alert"]')?.textContent).toContain('já está arquivado')
  expect(container.querySelector('[role="alert"] button')).toBeNull()
 })
+
+it('shows loading, an empty collection and an actionable retry after an error',async()=>{
+ mocks.repo.programPage.mockRejectedValueOnce(new Error('offline'))
+ await render('/professional/templates')
+ const retry=container.querySelector('[role="alert"] button')
+ expect(retry).not.toBeNull()
+ mocks.repo.programPage.mockResolvedValueOnce({items:[],hasMore:false})
+ await act(async()=>retry.click())
+ expect(container.querySelector('[role="status"]')).not.toBeNull()
+ await act(async()=>vi.advanceTimersByTimeAsync(200))
+ expect(container.textContent).toContain('Nenhum modelo ainda.')
+})

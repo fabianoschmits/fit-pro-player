@@ -195,7 +195,7 @@ export function RoutineEditor({ state = undefined, onUpdate = undefined, routine
     <div className="hdr routine-builder-head"><h1 className="sr-only">{t('Routine')}</h1>
       <button className="iconbtn" onClick={() => onBack ? onBack() : nav(returnPath)} aria-label={t('Plan')}><Icon name="chevronLeft" /></button>
       <div className="routine-name-wrap">
-        <input className="input routine-name" value={r.name ?? (r.starterKey ? t(r.starterKey) : '')} readOnly={readOnly}
+        <input className="input routine-name" value={routineName(r)} readOnly={readOnly}
           placeholder={t('Routine')}
           onChange={e => { update(s => { const routine = s.routines.find(x => x.id === id); routine.name = e.target.value; delete routine.starterKey; routine.starterCustomName = true }); if(e.target.value.trim()) insight('name') }}
           aria-label={t('Routine')} />

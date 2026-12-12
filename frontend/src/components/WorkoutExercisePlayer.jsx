@@ -195,9 +195,10 @@ export default function WorkoutExercisePlayer({ entryIdx, compact = undefined, l
       <strong><Icon name={resting ? 'moon' : executing ? 'flame' : 'play'} />{resting ? t('Resting') : executing ? t('Performing set') : t('Start set')}</strong>
       <span>{resting ? t('When rest ends, tap play to start the next set.') : executing ? t('Tap the highlighted check field when you finish this set.') : t('Tap play to start this set.')}</span>
     </div>}
-    <div className="wp-series-status"><span>{t('Sets')}</span><strong>{completedCount}/{entry.sets.length}</strong></div>
+    <div className="wp-series-status"><span>{t('Séries concluídas')}: {completedCount} · {t('Pendentes')}: {entry.sets.length - completedCount}</span><strong>{completedCount}/{entry.sets.length}</strong></div>
     <div className="wp-series-track" role="progressbar" aria-label={t('Sets')} aria-valuemin={0} aria-valuemax={entry.sets.length} aria-valuenow={completedCount}>
-      {entry.sets.map((s, i) => <span key={i} className={'wp-series-segment' + (s.done ? ' is-done' : i === currentIndex ? ' is-current' : '') + (isWarmupRow(s) ? ' is-warmup' : '') + (executing && i === currentIndex ? ' is-executing' : '')}>{executing && i === currentIndex && <span className="wp-execution-signal" aria-hidden="true"><span /></span>}</span>)}
+      {entry.sets.map((s, i) => <span key={i} title={`${t('Sets')} ${i + 1}: ${s.done ? t('Done') : i === currentIndex ? t('Série atual') : t('Pendentes')}`}
+        className={'wp-series-segment' + (s.done ? ' is-done' : i === currentIndex ? ' is-current' : '') + (isWarmupRow(s) ? ' is-warmup' : '') + (executing && i === currentIndex ? ' is-executing' : '')}>{executing && i === currentIndex && <span className="wp-execution-signal" aria-hidden="true"><span /></span>}</span>)}
     </div>
     {queueDetails}
     {/* A timed superset may already show its next member while the previous member owns rest. */}
@@ -222,7 +223,7 @@ export default function WorkoutExercisePlayer({ entryIdx, compact = undefined, l
               {columns.map(({ col, cls }) => <Fragment key={col.f}>{cell(s, i, col, cls, true)}</Fragment>)}
               {s.done ? <Check checked onChange={() => onToggle(i)} playMode disabled={locked || anyRunning} className="set-action"
                 ariaLabel={`${warm ? t('Warm-up') : t('Sets')} ${number}: ${t('Done')}`} />
-                : <span className="wp-set-status" aria-label={i === runningIndex ? t('Performing set') : t('Start set')}><Icon name={i === runningIndex ? 'flame' : i === currentIndex && resting ? 'moon' : 'play'} /></span>}
+                : <span className="wp-set-status" aria-label={i === runningIndex ? t('Performing set') : i === currentIndex ? t('Série atual') : t('Pendentes')}><Icon name={i === runningIndex ? 'flame' : i === currentIndex && resting ? 'moon' : 'play'} /></span>}
             </div>
           </div>
         })}

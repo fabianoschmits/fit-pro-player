@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { Window } from 'happy-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ authSignOut: vi.fn().mockResolvedValue({ kind: 'success' }), authDeleteAccount: vi.fn().mockResolvedValue({ kind: 'success' }), confirm: null, navigate: vi.fn(), toast: vi.fn(), auth: null }));
+const mocks = vi.hoisted(() => ({ authSignOut: vi.fn().mockResolvedValue({ kind: 'success' }), authDeleteAccount: vi.fn().mockResolvedValue({ kind: 'success' }), confirm: null, navigate: vi.fn(), toast: vi.fn(), auth: null, store: null }));
 
 vi.mock('../auth/AuthProvider.jsx', () => ({ useAuth: () => mocks.auth }));
 vi.mock('../lib/supabase-client.js', () => ({ getBrowserSupabaseClient: () => null }));
@@ -12,6 +12,7 @@ vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.navigate, useSearc
 vi.mock('../store/useStore.js', async () => {
   const actual = await vi.importActual('../store/useStore.js');
   const state = { S: actual.DEF, update: vi.fn(), replaceState: vi.fn(), leaveApp: vi.fn(), clearAnonymousState: vi.fn(), clearLocalScope: vi.fn(), resetDemo: vi.fn() };
+  mocks.store = state;
   return { ...actual, useStore: Object.assign(selector => selector(state), { getState: () => ({ ...state, getActiveLocalScope: () => ({ userId: mocks.auth?.user?.id }), flushPersistence: async () => true }) }) };
 });
 vi.mock('../store/useUI.js', () => ({ useUI: selector => selector({ toast: mocks.toast }) }));
@@ -29,6 +30,7 @@ beforeEach(() => {
   dom = new Window({ url: 'https://app.example/#/settings' });
   globalThis.window = dom; globalThis.document = dom.document; globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   container = document.createElement('div'); document.body.append(container); root = createRoot(container);
+  mocks.store.S = structuredClone(mocks.store.S); mocks.store.accountSync = { state: 'saved', pending: 0 }; mocks.store.persistence = { state: 'saved' }; mocks.store.sessionRecovery = { state: 'idle', pending: 0 };
   mocks.authSignOut.mockReset(); mocks.authSignOut.mockResolvedValue({ kind: 'success' }); mocks.navigate.mockClear(); mocks.toast.mockClear(); mocks.confirm = null;
   mocks.authDeleteAccount.mockReset(); mocks.authDeleteAccount.mockResolvedValue({ kind: 'success' });
   mocks.auth = { status: 'authenticated', configured: true, user: { id: 'supabase-user', email: 'ana@example.com' }, signOut: mocks.authSignOut, deleteAccount: mocks.authDeleteAccount };
@@ -111,3 +113,47 @@ describe('Settings Supabase logout', () => {
     expect(container.textContent).not.toContain('Create new profile');
   });
 });
+
+
+it('shows pending and failed account sync instead of claiming the account is current', async () => {
+  mocks.store.accountSync = { state: 'queued', pending: 1 }
+  await renderSettings()
+  expect(container.textContent).toContain(t('Changes waiting to sync'))
+  expect(container.textContent).not.toContain(t('Account is up to date'))
+  mocks.store.accountSync = { state: 'error', pending: 1 }
+  await act(async () => root.render(<Settings />))
+  expect(container.textContent).toContain(t('Could not sync. Your device copy is preserved.'))
+})
+
+it('changes the diagram without changing personal sex', async () => {
+  mocks.store.S.profile.sex = 'male'
+  mocks.store.update.mockImplementation(recipe => recipe(mocks.store.S))
+  await renderSettings()
+  const row = [...container.querySelectorAll('.lrow')].find(element => element.textContent.includes(t('Body diagram')))
+  await act(async () => [...row.querySelectorAll('button')].find(button => button.textContent === t('Female')).click())
+  expect(mocks.store.S.body).toBe('female')
+  expect(mocks.store.S.profile.sex).toBe('male')
+})
+
+it('reflects offline and reconnect events in account status', async () => {
+  const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+  await renderSettings()
+  expect(container.textContent).toContain(t('Offline — changes will sync when connected'))
+  online.mockReturnValue(true)
+  await act(async () => window.dispatchEvent(new Event('online')))
+  expect(container.textContent).toContain(t('Account is up to date'))
+  online.mockRestore()
+})
+
+it.each([
+  ['failed', 'Could not sync. Your device copy is preserved.'],
+  ['auth-required', 'Sign in again to send this workout.'],
+  ['remote-active', 'This workout is open on another device.'],
+  ['takeover-required', 'This workout is open on another device. Continue it here to send your changes.'],
+  ['waiting', 'Waiting to sync'],
+])('shows the real workout recovery status for %s', async (state, message) => {
+  mocks.store.sessionRecovery = { state, pending: 0 }
+  await renderSettings()
+  expect(container.textContent).toContain(t(message))
+  expect(container.textContent).not.toContain(t('Account is up to date'))
+})

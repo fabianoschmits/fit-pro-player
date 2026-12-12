@@ -75,7 +75,24 @@ function assertOwner(store, owner, token = undefined) {
 }
 
 /** update() writes the scoped cache; flush also awaits the native file mirror. */
-async function persistChange(store, owner, mutate) {
+const writeQueues = new WeakMap()
+function persistChange(store, owner, mutate) {
+  const token = store.getState().getScopeToken?.()
+  const run = () => {
+    assertOwner(store, owner, token)
+    return persistChangeNow(store, owner, mutate)
+  }
+  const previous = writeQueues.get(store)
+  const sameScope = previous?.owner === owner && (!previous.token || store.getState().isScopeCurrent?.(previous.token) !== false)
+  const pending = sameScope ? previous.pending.catch(() => {}).then(run) : run()
+  const entry = { owner, token, pending }
+  writeQueues.set(store, entry)
+  const clear = () => { if (writeQueues.get(store) === entry) writeQueues.delete(store) }
+  pending.then(clear, clear)
+  return pending
+}
+
+async function persistChangeNow(store, owner, mutate) {
   assertOwner(store, owner)
   const token = store.getState().getScopeToken?.()
   const before = clone(store.getState().S)
@@ -112,7 +129,7 @@ async function persistChange(store, owner, mutate) {
 /** Draft saves intentionally leave the profile, generated routines and schedule untouched. */
 export async function saveTrainingDraft(store, owner, draft) {
   const clean = cleanDraft(draft, owner)
-  await persistChange(store, owner, state => { state.onboardingDraft = clean })
+  await persistChange(store, owner, state => { if (!state.onboardingDone) state.onboardingDraft = clean })
   return clean
 }
 
@@ -142,6 +159,7 @@ export async function completeTrainingOnboarding(store, owner, draft) {
   const destination = values.intention === 'professional' ? '/student/professionals/add' : '/plan'
   if (store.getState().S.onboardingDone) return destination
   await persistChange(store, owner, state => {
+    if (state.onboardingDone) return
     state.profile = { ...state.profile, name: values.name, completedAt: Date.now() }
     if (values.intention === 'self') {
       const startWeight = fromDisplayMass(decimalNumber(values.startWeight), values.unit)
@@ -151,7 +169,6 @@ export async function completeTrainingOnboarding(store, owner, draft) {
         goal: values.goal, experience: values.experience, preferredWorkoutMinutes: values.preferredWorkoutMinutes,
         ...(values.sex === 'male' || values.sex === 'female' ? { sex: values.sex } : {}),
       }
-      if (values.sex === 'male' || values.sex === 'female') state.body = values.sex
       state.displayUnit = values.unit
       state.targetW = fromDisplayMass(decimalNumber(values.targetWeight), values.unit)
       state.planMode = values.planMode

@@ -6,6 +6,7 @@ import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { bwSheet, goalSheet, customExSheet, topWeightSheet, planToolsSheet, planImportSheet } from './sheets.jsx'
 import { parsePlan } from './lib/plan-share.js'
+import { todayISO } from './lib/format.js'
 
 const mocks = vi.hoisted(() => ({ navigate: vi.fn() }))
 vi.mock('./lib/nav.js', () => ({ nav: mocks.navigate }))
@@ -44,6 +45,25 @@ afterEach(() => {
 })
 
 describe('additional local sheet saves', () => {
+  it.each([['kg', '82,5', 82.5], ['lb', '180.5', 81.875423]])('accepts direct %s entry and preserves its draft across unrelated store updates', async (unit, raw, expectedKg) => {
+    useStore.getState().update(s => { s.displayUnit = unit })
+    bwSheet()
+    mount()
+    const input = container.querySelector('.bw-read input')
+    expect(input).not.toBeNull()
+    await act(async () => {
+      input.focus()
+      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, raw)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await act(async () => useStore.getState().update(s => {
+      s.restSec = 75
+      s.bodyweight.push({ d: todayISO(), w: 75 })
+    }))
+    expect(input.value).toBe(raw)
+    await act(async () => primary().click())
+    expect(useStore.getState().S.bodyweight[0].w).toBeCloseTo(expectedKg, 1)
+  })
   it.each(['dismissed sheet', 'changed account'])('does not apply a stale pointer save during activation feedback (%s)', async cancellation => {
     vi.useFakeTimers()
     const started = []

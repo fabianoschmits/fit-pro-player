@@ -30,6 +30,25 @@ export default function Settings() {
   const auth = useAuth()
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
+  const accountSync = useStore(s => s.accountSync)
+  const persistence = useStore(s => s.persistence)
+  const sessionRecovery = useStore(s => s.sessionRecovery)
+  const [online, setOnline] = useState(() => navigator.onLine !== false)
+  useEffect(() => {
+    const refresh = () => setOnline(navigator.onLine !== false)
+    window.addEventListener('online', refresh); window.addEventListener('offline', refresh)
+    return () => { window.removeEventListener('online', refresh); window.removeEventListener('offline', refresh) }
+  }, [])
+  const pending = accountSync?.pending > 0 || sessionRecovery?.pending > 0 || Object.values(S._pendingSync || {}).some(Boolean)
+  const accountStatus = persistence?.state === 'error' ? t('Could not save on this device. Export a backup before closing the app.')
+    : !online ? t('Offline — changes will sync when connected')
+    : sessionRecovery?.state === 'auth-required' ? t('Sign in again to send this workout.')
+    : sessionRecovery?.state === 'remote-active' ? t('This workout is open on another device.')
+    : sessionRecovery?.state === 'takeover-required' ? t('This workout is open on another device. Continue it here to send your changes.')
+    : accountSync?.state === 'error' || sessionRecovery?.state === 'failed' ? t('Could not sync. Your device copy is preserved.')
+    : accountSync?.state === 'saving' || sessionRecovery?.state === 'saving' ? t('Syncing…')
+    : sessionRecovery?.state === 'waiting' ? t('Waiting to sync')
+    : pending ? t('Changes waiting to sync') : t('Account is up to date')
   const replaceState = useStore(s => s.replaceState)
   const leaveApp = useStore(s => s.leaveApp || s.setGuest)
   const clearAnonymousState = useStore(s => s.clearAnonymousState)
@@ -100,7 +119,7 @@ export default function Settings() {
         <Row icon="reset" iconTint="var(--blue)" title={t('Reset demo data')} accessory="chevron"
           onClick={() => confirmSheet({ title: t('Reset demo data?'), message: t('Puts the example plan, workouts and weigh-ins back the way they started.'), confirmText: t('Reset'), onConfirm: () => { resetDemo(); nav('/home'); toast(t('Demo data reset')) } })} />
       </> : auth.status === 'authenticated' ? <>
-        <Row icon="personCircle" iconTint="var(--grey)" title={auth.user?.email || t('Account')} subtitle={t('Account is up to date')} /><Row icon="shield" title={t('Data and privacy')} accessory="chevron" onClick={()=>nav('/settings?section=data')}/>
+        <Row icon="personCircle" iconTint="var(--grey)" title={auth.user?.email || t('Account')} subtitle={accountStatus} /><Row icon="shield" title={t('Data and privacy')} accessory="chevron" onClick={()=>nav('/settings?section=data')}/>
       </> : supabaseConfigured ? <>
         <Row icon="lock" iconTint="var(--teal)" title={t('Protect your training')} subtitle={t('Create an account to sign in on another device. Your training stays on this device.')}
           accessory="chevron" onClick={() => openAuthSheet('entry')} />
@@ -182,7 +201,7 @@ export default function Settings() {
           className="seg-inline"
           options={[{ value: 'male', label: t('Male') }, { value: 'female', label: t('Female') }]}
           value={S.body === 'female' ? 'female' : 'male'}
-          onChange={v => update(s => { s.body = v; s.profile = { ...s.profile, sex: v } })}
+          onChange={v => update(s => { s.body = v })}
         />
       </Row>
       <div className="lrow" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 12, paddingTop: 13, paddingBottom: 14 }}>

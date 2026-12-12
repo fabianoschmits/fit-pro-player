@@ -93,9 +93,9 @@ describe('ProfileHeader editorial hero', () => {
     const progress = container.querySelector('[role="progressbar"]')
     expect(header.getAttribute('aria-label')).toBe(preview.name)
     expect(container.querySelector('.profile-hero-name').textContent).toBe(preview.name)
-    expect(container.querySelector('.profile-hero-facts').textContent).toBe('-- anos · -- m · -- kg')
-    expect(progress.hasAttribute('aria-valuenow')).toBe(false)
-    expect(progress.getAttribute('aria-valuetext')).toBe('--')
+    expect(container.querySelector('.profile-hero-facts').textContent).toBe('')
+    expect(progress).toBeNull()
+    expect(header.textContent).toContain('Definir meta')
   })
 
   it('continues rotating the motivational phrase', async () => {

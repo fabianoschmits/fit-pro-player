@@ -60,7 +60,7 @@ export default function PersonalData() {
   const [avatarEditing, setAvatarEditing] = useState(false)
   const [avatarDraft, setAvatarDraft] = useState(profile.avatarId)
   const [avatarError, setAvatarError] = useState('')
-  const commit = (key, value) => { update(state => { state.profile = { ...normalizeProfile(state.profile, state.body), [key]: value }; if (key === 'sex') state.body = value }); return confirmPersonalSave() }
+  const commit = (key, value) => { update(state => { state.profile = { ...normalizeProfile(state.profile, state.body), [key]: value } }); return confirmPersonalSave() }
   return <main className="narrow personal-data-page fpp-ui-view fpp-screen-personal">
     <AppHeader title="Dados pessoais" subtitle="Mantenha seu perfil atualizado" backTo="/more" />
     <section className={`personal-avatar-card ${avatarEditing ? 'is-editing' : ''}`} data-profile-field="avatarId">

@@ -1,10 +1,10 @@
 import PeriodizationContext from '../components/training/PeriodizationContext.jsx'
 import { resolvePeriodizedPlan } from '../lib/training-periodization-core.js'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { useStore } from '../store/useStore.js'
-import { maybeOpenPwaInstallPrompt } from '../components/PwaInstallPrompt.jsx'
+import { PwaInstallInvitation } from '../components/PwaInstallPrompt.jsx'
 import { exOr, exerciseName } from '../lib/exercises.js'
 import { effectiveRoutine, effectiveRoutineId, streakWeeks, lastBW, workoutVolume, setsDone, setsDoneActive } from '../lib/history.js'
 import { fmtNum, fmtDate, fmtDur, fmtTrainingVolume, todayISO, isoOf, DAYS, exCount, sentenceCase, workoutDuration } from '../lib/format.js'
@@ -68,7 +68,6 @@ export default function Home() {
   const themeIcon = lightTheme ? 'moon' : 'sun'
   const themeLabel = lightTheme ? t('Dark') : t('Light')
 
-  useEffect(() => maybeOpenPwaInstallPrompt(), [S.onboardingDone, S.pwaInstallPrompt])
 
   const today = new Date()
   const isoToday = todayISO()
@@ -286,5 +285,6 @@ export default function Home() {
       </div>
       <div className="list home-recent-list">{recentWorkouts.map(workout => <WorkoutRow key={workout.id} w={workout} onClick={() => workoutDetailSheet(workout)} />)}</div>
     </section>}
+    <PwaInstallInvitation />
   </div>
 }

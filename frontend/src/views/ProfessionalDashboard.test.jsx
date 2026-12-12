@@ -25,3 +25,15 @@ it('opens a pending request profile without accepting from the dashboard',async(
  details.open = true
  expect(details.open).toBe(true)
 })
+
+it('uses the full attention total without confusing it with a paginated preview',async()=>{
+ mocks.repo.studentPage.mockResolvedValueOnce({items:[{studentUserId:'pending',displayName:'Pending'}],total:27,hasMore:true})
+ await act(async()=>root.render(<MemoryRouter><ProfessionalDashboard/></MemoryRouter>))
+ expect(container.querySelector('.management-overview a[href$="status=attention"] strong').textContent).toBe('27')
+ expect(container.querySelector('section a[href$="status=attention"]')).not.toBeNull()
+})
+
+it('shows an unknown attention count when the filtered endpoint does not provide a total',async()=>{
+ await act(async()=>root.render(<MemoryRouter><ProfessionalDashboard/></MemoryRouter>))
+ expect(container.querySelector('.management-overview a[href$="status=attention"] strong').textContent).toBe('—')
+})

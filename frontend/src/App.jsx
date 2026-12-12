@@ -222,10 +222,10 @@ export function ProfileHeader({ S, preview }) {
   }
 
   const facts = [
-    t('{0} years', age ?? '--'),
-    `${heightText(profile?.heightCm) || '--'} m`,
-    `${currentWeight ? weightText(toDisplayMass(currentWeight, S.displayUnit || 'kg')) : '--'} ${S.displayUnit || 'kg'}`,
-  ]
+    age != null ? t('{0} years', age) : null,
+    profile?.heightCm > 0 ? `${heightText(profile.heightCm)} m` : null,
+    currentWeight > 0 ? `${weightText(toDisplayMass(currentWeight, S.displayUnit || 'kg'))} ${S.displayUnit || 'kg'}` : null,
+  ].filter(Boolean)
   useEffect(() => {
     setMessageIsVisible(true)
     if (S.motivationTone === 'off') return undefined
@@ -303,6 +303,7 @@ export function ProfileHeader({ S, preview }) {
         )}
       </div>
       <div className="profile-hero-goal">
+        {goalProgressPercent == null ? <button type="button" className="profile-hero-define-goal" onClick={() => { void loadSheets().then(module => module.goalSheet()) }}>{t('Set goal')}</button> : <>
         <div className="profile-hero-goal-head" aria-hidden="true">
           <span>{t('Weight goal')}</span>
           <strong>{goalProgressPercent == null ? '--' : `${goalProgressPercent}%`}</strong>
@@ -322,6 +323,7 @@ export function ProfileHeader({ S, preview }) {
             transition={reduceMotion ? { duration: 0 } : { duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }}
           />
         </div>
+        </>}
       </div>
     </div>
   </header>

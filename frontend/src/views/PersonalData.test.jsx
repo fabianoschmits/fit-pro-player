@@ -164,3 +164,15 @@ it('does not offer a refit when saving the preference fails', async () => {
   expect(field.className).toContain('is-editing')
   expect(field.querySelector('[data-state="error"]')).not.toBeNull()
 })
+
+it('keeps a diagram preference when personal sex is saved', async () => {
+  mocks.state.S.body = 'male'
+  mocks.update.mockImplementation(recipe => recipe(mocks.state.S))
+  await render()
+  const field = container.querySelector('[data-profile-field="sex"]')
+  await act(async () => field.querySelector('.personal-edit').click())
+  await act(async () => [...field.querySelectorAll('button')].find(button => button.textContent === 'Feminino').click())
+  await act(async () => field.querySelector('.personal-save').click())
+  expect(mocks.state.S.profile.sex).toBe('female')
+  expect(mocks.state.S.body).toBe('male')
+})

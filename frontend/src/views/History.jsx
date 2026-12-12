@@ -5,6 +5,8 @@ import { t, dateLocale } from '../lib/i18n.js'
 import { WorkoutRow, workoutDetailSheet } from '../sheets.jsx'
 import AppHeader from '../components/AppHeader.jsx'
 import Icon from '../components/Icon.jsx'
+import { routineName } from '../lib/starter.js'
+import { SearchField, TextField } from '../components/ui.jsx'
 import { Link, useSearchParams, useLocation } from 'react-router-dom'
 
 export default function History() {
@@ -28,7 +30,15 @@ export default function History() {
       if(requested) setParams(previous=>{const next=new URLSearchParams(previous);next.delete('workout');return next},{replace:true,state:location.state})
     }
   },[sheets,requested,setParams,location.state])
-  const groups = [...S.workouts].reverse().reduce((result, workout) => {
+  const query=params.get('q') || '', routine=params.get('routine') || '', from=params.get('from') || '', to=params.get('to') || ''
+  const changeFilter=(key,value)=>setParams(previous=>{const next=new URLSearchParams(previous);value?next.set(key,value):next.delete(key);return next},{replace:true,state:location.state})
+  const routines = new Map((S.routines || []).map(item=>[item.id,item]))
+  const filtered=S.workouts.filter(workout=>{
+    const day=String(workout.d || '').slice(0,10)
+    const label=routines.has(workout.routineId)?routineName(routines.get(workout.routineId)):''
+    return (!routine || workout.routineId===routine) && (!from || day>=from) && (!to || day<=to) && (!query.trim() || `${workout.name || ''} ${label}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
+  })
+  const groups = [...filtered].reverse().reduce((result, workout) => {
     const key = String(workout.d || '').slice(0, 7) || 'unknown'
     if (!result.has(key)) result.set(key, [])
     result.get(key).push(workout)
@@ -37,6 +47,13 @@ export default function History() {
   return <div className="history-view page-scenery fpp-ui-view fpp-screen-history">
     <AppHeader title={t('History')} subtitle={t('{0} workouts', S.workouts.length)} backTo={location.state?.historyBackTo?.startsWith('/progress') ? location.state.historyBackTo : '/progress'} className="history-titlebar" />
     <Link className="btn btn-ghost" to="/progress/weekly" state={{ weeklyBackTo: '/progress/history' }}>{t('View weekly summary')}</Link>
+    {S.workouts.length>0&&<div className="fpp-filter-stack">
+      <SearchField aria-label={t('Buscar no histórico')} placeholder={t('Buscar no histórico')} value={query} onChange={event=>changeFilter('q',event.target.value)} onClear={()=>changeFilter('q','')}/>
+      <label className="fpp-form-field"><span>{t('Routine')}</span><select value={routine} onChange={event=>changeFilter('routine',event.target.value)}><option value="">{t('Todos os treinos')}</option>{[...new Set(S.workouts.map(workout=>workout.routineId).filter(Boolean))].map(id=><option key={id} value={id}>{routines.has(id)?routineName(routines.get(id)):S.workouts.find(workout=>workout.routineId===id)?.name || t('Routine')}</option>)}</select></label>
+      <label className="fpp-form-field"><span>{t('De')}</span><TextField type="date" value={from} onChange={event=>changeFilter('from',event.target.value)}/></label>
+      <label className="fpp-form-field"><span>{t('Até')}</span><TextField type="date" value={to} onChange={event=>changeFilter('to',event.target.value)}/></label>
+      {!filtered.length&&<p role="status">{t('Nenhum treino encontrado.')}</p>}
+    </div>}
     {requested && !selected && <div role="status"><p>{t('Treino indisponível')}</p><button type="button" className="btn ghost" onClick={clearSelection}>{t('Close')}</button></div>}
     {S.workouts.length ? <div className="history-groups">{[...groups].map(([month, workouts]) => {
       const date = new Date(`${month}-01T12:00:00`)

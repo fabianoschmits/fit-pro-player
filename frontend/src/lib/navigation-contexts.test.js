@@ -2,9 +2,14 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import {
   resolveNavigationContext,
+  uniqueNavigationDestinations,
 } from './navigation-contexts.js'
 
 describe('navigation-contexts resolver', () => {
+  it('deduplicates the extra action against a resumable workout and plan', () => {
+    const result = uniqueNavigationDestinations([{k:'start',action:true},{k:'plan',to:'/plan'},{k:'extra-start',to:'/workout'},{k:'extra-plan',to:'/plan'},{k:'history',to:'/history'}])
+    expect(result.map(item=>item.k)).toEqual(['start','plan','history'])
+  })
   beforeEach(() => {
     window.sessionStorage.clear()
   })

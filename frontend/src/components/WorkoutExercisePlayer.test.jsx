@@ -51,6 +51,15 @@ afterEach(async () => {
 })
 
 describe('workout exercise player', () => {
+  it('labels completed, current and pending series independently', () => {
+    mutate(entry => { entry.sets = [{ w: 60, r: 8, done: true }, { w: 60, r: 8, done: false }, { w: 60, r: 8, done: false }] })
+    render()
+    const segments = [...container.querySelectorAll('.wp-series-segment')]
+    expect(segments[0].getAttribute('title')).toContain('Pronto')
+    expect(segments[1].getAttribute('title')).toContain('Série atual')
+    expect(segments[2].getAttribute('title')).toContain('Pendentes')
+    expect(container.querySelector('.wp-series-status').textContent).toContain('Séries concluídas: 1')
+  })
   it('shows the execution signal only while a set is running and removes it on completion and rest', async () => {
     render()
     expect(container.querySelector('.wp-execution-signal')).toBeNull()

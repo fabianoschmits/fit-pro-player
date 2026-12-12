@@ -10,7 +10,7 @@ vi.mock('../store/useStore.js', () => ({ useStore: selector => selector(state) }
 vi.mock('../lib/i18n.js', () => ({ t: value => value, dateLocale: () => 'pt-BR' }))
 vi.mock('../components/AppHeader.jsx', () => ({ default: ({ title, backTo }) => <header data-back-to={backTo}>{title}</header> }))
 vi.mock('../store/useUI.js',()=>({useUI:Object.assign(selector=>selector(state),{getState:()=>state})}))
-vi.mock('../sheets.jsx', () => ({ WorkoutRow: () => null, workoutDetailSheet: vi.fn(()=>{state.sheets=[{id:'selected-workout'}];return {id:'selected-workout'}}) }))
+vi.mock('../sheets.jsx', () => ({ WorkoutRow: ({w}) => <div data-workout={w.id}>{w.name}</div>, workoutDetailSheet: vi.fn(()=>{state.sheets=[{id:'selected-workout'}];return {id:'selected-workout'}}) }))
 
 import History from './History.jsx'
 import { workoutDetailSheet } from '../sheets.jsx'
@@ -59,4 +59,14 @@ it('shows an unavailable ID without opening another workout',async()=>{
   await act(async()=>root.render(<MemoryRouter initialEntries={['/progress/history?workout=missing']}><History/></MemoryRouter>))
   expect(workoutDetailSheet).not.toHaveBeenCalled()
   expect(container.textContent).toContain('Treino indisponível')
+})
+
+it('filters existing history by name, routine and period without changing the exact workout link',async()=>{
+ vi.mocked(workoutDetailSheet).mockClear()
+ state.S={routines:[{id:'r',name:'Legs'}],workouts:[{id:'a',name:'Morning',routineId:'r',d:'2026-12-10'},{id:'b',name:'Evening',routineId:'other',d:'2026-11-10'}]}
+ await act(async()=>root.render(<MemoryRouter initialEntries={['/progress/history?q=legs&routine=r&from=2026-12-01&to=2026-12-12&workout=b']}><History/><Location/></MemoryRouter>))
+ expect(container.querySelector('[data-workout="a"]')).not.toBeNull()
+ expect(container.querySelector('[data-workout="b"]')).toBeNull()
+ expect(workoutDetailSheet).toHaveBeenCalledExactlyOnceWith(state.S.workouts[1])
+ expect(container.querySelector('output').textContent).toContain('workout=b')
 })

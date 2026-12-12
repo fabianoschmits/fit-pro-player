@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
-import { DEF, useStore } from '../store/useStore.js'
+import { DEF, normalizeState, useStore } from '../store/useStore.js'
 import { todayISO } from './format.js'
+import { preferenceValues } from './domain-sync-state.js'
 import {
   completeTrainingOnboarding, createTrainingDraft, onboardingOwner, readTrainingDraft, saveTrainingDraft,
 } from './onboarding.js'
@@ -191,4 +192,55 @@ describe('account-scoped training onboarding', () => {
     expect(useStore.getState().S.onboardingDone).toBe(false)
     expect(useStore.getState().S.routines).toEqual([{ id: 'bruna-plan', name: 'Treino de Bruna', ex: [] }])
   })
+})
+
+it('keeps the appearance diagram separate from the onboarding sex selection', async () => {
+  const draft = ready()
+  draft.values.sex = 'female'
+  await completeTrainingOnboarding(useStore, owner, draft)
+  expect(useStore.getState().S.profile.sex).toBe('female')
+  expect(useStore.getState().S.body).toBe('male')
+})
+
+it('does not recreate a draft after completion', async () => {
+  await completeTrainingOnboarding(useStore, owner, ready())
+  await saveTrainingDraft(useStore, owner, ready())
+  expect(useStore.getState().S.onboardingDraft).toBeNull()
+})
+
+it('serializes draft writes before completion so late drafts cannot restore setup', async () => {
+  let release
+  let writes = 0
+  useStore.setState({ flushPersistence: () => ++writes === 1 ? new Promise(resolve => { release = resolve }) : Promise.resolve(true) })
+  const first = saveTrainingDraft(useStore, owner, { ...ready(), step: 1 })
+  const second = saveTrainingDraft(useStore, owner, { ...ready(), step: 2 })
+  const completed = completeTrainingOnboarding(useStore, owner, ready())
+  const stale = saveTrainingDraft(useStore, owner, { ...ready(), step: 2 })
+  expect(useStore.getState().S.onboardingDraft.step).toBe(1)
+  release(true)
+  await Promise.all([first, second, completed, stale])
+  expect(useStore.getState().S.onboardingDone).toBe(true)
+  expect(useStore.getState().S.onboardingDraft).toBeNull()
+})
+
+it('starts a new account draft without waiting for the old account native flush', async () => {
+  let release
+  let writes = 0
+  useStore.setState({ flushPersistence: () => ++writes === 1 ? new Promise(resolve => { release = resolve }) : Promise.resolve(true) })
+  const oldWrite = saveTrainingDraft(useStore, owner, ready()).catch(error => error)
+  await useStore.getState().activateLocalScope(accountB)
+  const otherOwner = onboardingOwner(useStore, { id: accountB })
+  const draft = ready(); draft.values.name = 'Bruna'
+  const nextWrite = saveTrainingDraft(useStore, otherOwner, draft)
+  try { expect(useStore.getState().S.onboardingDraft?.values.name).toBe('Bruna') }
+  finally { release(true); await Promise.all([oldWrite, nextWrite]) }
+})
+
+
+it('preserves distinct body and sex through normalization and the preferences sync payload', () => {
+  const state = normalizeState({ body: 'female', profile: { sex: 'male' } })
+  expect(state.body).toBe('female')
+  expect(state.profile.sex).toBe('male')
+  expect(preferenceValues(state)).toMatchObject({ body: 'female', profile: { sex: 'male' } })
+  expect(normalizeState({ body: 'female' }).profile.sex).toBe('female')
 })

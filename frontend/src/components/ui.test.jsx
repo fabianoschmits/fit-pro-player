@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { Window } from 'happy-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppHeader } from './AppHeader.jsx'
+import { bindUI, SelectRow } from './ui.jsx'
 
 const mocks = vi.hoisted(() => ({ navigate: vi.fn() }))
 vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.navigate }))
@@ -29,6 +30,15 @@ afterEach(() => {
 })
 
 describe('AppHeader', () => {
+  it('exposes the selected picker option accessibly', () => {
+    let content
+    bindUI({ getState: () => ({ openSheet: render => { content = render(() => {}) } }) })
+    act(() => root.render(<SelectRow title="Idioma" value="pt" options={[{value:'pt',label:'Português'},{value:'en',label:'English'}]} onChange={() => {}} />))
+    act(() => container.querySelector('button').click())
+    act(() => root.render(content))
+    expect(container.querySelector('[aria-pressed="true"]').textContent).toContain('Português')
+    expect(container.querySelector('[aria-pressed="false"]').textContent).toContain('English')
+  })
   it('passes explicit return state without changing legacy navigation calls', () => {
     const backState = { homeWeek: { week: '2026-11-16', scopeKey: 'visitor' } }
     act(() => root.render(<AppHeader title="Resumo" backTo="/home" backState={backState} />))

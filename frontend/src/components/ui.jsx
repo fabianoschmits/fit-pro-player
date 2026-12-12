@@ -31,7 +31,8 @@ export function NumberField({ value = undefined, onChange = undefined, decimal =
   const [draft, setDraft] = useState(null)
   const committed = useRef(null)
   // null and undefined are the same "empty" here — a nullable field's key is dropped once cleared.
-  if (draft !== null && (committed.current ?? null) !== (value ?? null)) { setDraft(null); committed.current = null }
+  if (draft !== null && (committed.current ?? null) !== (value ?? null) &&
+    !(Number.isFinite(committed.current) && Number.isFinite(value) && Math.abs(committed.current - value) < 1e-8)) { setDraft(null); committed.current = null }
   const commit = raw => {
     let s = raw.replace(/,/g, '.').replace(/[^0-9.]/g, '')
     const i = s.indexOf('.')
@@ -329,7 +330,7 @@ export function SelectRow({ icon = undefined, iconTint = undefined, title, value
         <h3>{sheetTitle || title}</h3>
         <div className="sect-b">
           {options.map(o => (
-            <button type="button" key={o.value} className="lrow tap" onClick={() => { close(); onChange(o.value) }}>
+            <button type="button" key={o.value} className="lrow tap" aria-pressed={o.value === value} onClick={() => { close(); onChange(o.value) }}>
               <span className="lrow-m"><span className="lrow-t">{o.label}</span>
                 {o.subtitle && <span className="lrow-s">{o.subtitle}</span>}</span>
               {o.value === value && <Icon name="check" className="lrow-k" />}

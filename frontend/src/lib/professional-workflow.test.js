@@ -274,3 +274,9 @@ it('persists library application with the synchronized expected revision and pre
   expect(rpc.mock.calls).toEqual([['save_personal_library_plan', { p_title: 'Meu plano' }], ['apply_library_plan', { p_plan_id: 'self-id', p_expected_revision: 7 }]])
   await expect(repo.applyLibraryPlan('pro-id', 6)).rejects.toMatchObject({ code: '40001' })
 })
+
+it('keeps missing program and dashboard counts unknown instead of NaN or fabricated zero', async () => {
+ const repo=createProfessionalWorkflowRepository({client:{rpc:async(name)=>({data:name==='professional_programs_page'?{items:[{id:'p',title:'Draft'}],total:1,offset:0,has_more:false}:{today:[]},error:null})}})
+ expect((await repo.programPage()).items[0]).toMatchObject({workoutCount:null,studentCount:null})
+ expect(await repo.dashboardSummary({localDate:'2026-12-12',timeZone:'UTC'})).toMatchObject({activeStudents:null,todayWorkouts:null,attentionStudents:null})
+})

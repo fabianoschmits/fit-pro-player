@@ -49,7 +49,7 @@ const schema = {deviceTimer:record(fields('version timerId sessionId sessionStar
  customEx:list(record({...fields('id name n bp tg eq custom muscle equipment mode secondary instructions image desc'),sm:list(scalar),muscleGroups:list(scalar),muscleWeights:dictionary(id,scalar)})),
  assignedProgram:assigned,_pendingSync:record(fields('plan preferences body history')),_pendingWorkoutDeletes:list(scalar),
  pendingProfessionalEvents:list(record({...fields('id accountId kind assignmentId programId versionId createdAt occurredAt type status executionId dayKey attempts lastError blocked'),payload:record({periodization:normalizePeriodizationSnapshot,comparison,flex,...fields('source workoutId workoutName start end massUnit durationMs'),prescription:list(prescription),entries:list(entry),workout})})),
- professionalProgramDrafts:dictionary(id,record({title:scalar,workspace:record({routines:list(routine),week:dictionary(day,scalar)}),...fields('revision sentRevision updatedAt')})),
+ professionalProgramDrafts:dictionary(id,record({title:scalar,description:scalar,workspace:record({routines:list(routine),week:dictionary(day,scalar)}),...fields('revision sentRevision updatedAt')})),
  _syncBases:record({plan:wirePlan,preferences:wirePreference,body:wireBody}),_syncConflicts:record({plan:conflict(wirePlan),preferences:conflict(wirePreference),body:conflict(wireBody)}),
 }
 export const projectPersistedState = record(schema)

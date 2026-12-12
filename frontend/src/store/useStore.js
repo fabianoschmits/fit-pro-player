@@ -359,14 +359,13 @@ export const useStore = create((set, get) => {
       if (MOBILE && saveTm) saveNative(activeScope, get().S, scopeGeneration)
       const generation = ++scopeGeneration
       activeScope = scope
-      set({ accountHistory: { accountId: scope.userId, state: 'idle', complete: false } })
       disposeSessionRecovery()
       clearTimeout(saveTm); saveTm = null
       const local = readScopedState(scope, localStorage, DEF)
       const restored = normalizeState(local.state)
       if (local.status === 'valid' && canWriteActiveSession(storageKeyForScope(scope))) writeScopedState(scope, restored, localStorage)
       const pendingSync = ['plan', 'body', 'preferences'].filter(domain => restored._pendingSync?.[domain]).length
-      set({ S: restored, ready: false, persistence: { state: local.status === 'invalid' || local.status === 'error' ? 'error' : 'saved', error: local.status === 'invalid' ? 'invalid-local-cache' : local.status === 'error' ? 'local-read-failed' : null }, accountSync: { state: pendingSync ? 'queued' : 'saved', pending: pendingSync, error: null }, sessionRecovery: { state: 'idle', pending: 0, error: null } })
+      set({ S: restored, accountHistory: { accountId: scope.userId, state: 'idle', complete: false }, ready: false, persistence: { state: local.status === 'invalid' || local.status === 'error' ? 'error' : 'saved', error: local.status === 'invalid' ? 'invalid-local-cache' : local.status === 'error' ? 'local-read-failed' : null }, accountSync: { state: pendingSync ? 'queued' : 'saved', pending: pendingSync, error: null }, sessionRecovery: { state: 'idle', pending: 0, error: null } })
       if (MOBILE) {
         const nativeState = await nativeLoad(scope)
         if (generation !== scopeGeneration || scope !== activeScope) return false

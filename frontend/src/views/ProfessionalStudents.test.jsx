@@ -8,7 +8,7 @@ vi.mock('../auth/AuthProvider.jsx',()=>({useAuth:()=>({user:{id:'pro'}})}))
 vi.mock('../lib/professional-workflow.js',()=>({createProfessionalWorkflowRepository:()=>mocks.repo}))
 import ProfessionalStudents from './ProfessionalStudents.jsx'
 let root,container
-beforeEach(()=>{vi.useFakeTimers();globalThis.IS_REACT_ACT_ENVIRONMENT=true;mocks.repo.studentPage.mockResolvedValue({items:[{studentUserId:'s',displayName:'Ana',currentProgram:{title:'ABC'},attentionReasons:[]}],total:1});container=document.createElement('div');root=createRoot(container)})
+beforeEach(()=>{vi.useFakeTimers();globalThis.IS_REACT_ACT_ENVIRONMENT=true;mocks.repo.studentPage.mockReset().mockResolvedValue({items:[{studentUserId:'s',displayName:'Ana',currentProgram:{title:'ABC'},attentionReasons:[]}],total:1});container=document.createElement('div');root=createRoot(container)})
 afterEach(async()=>{await act(async()=>root.unmount());vi.useRealTimers();vi.clearAllMocks()})
 const render=async()=>{await act(async()=>root.render(<MemoryRouter><ProfessionalStudents/></MemoryRouter>));await act(async()=>vi.advanceTimersByTimeAsync(220))}
 it('opens the student from a card and sends filters to the server',async()=>{await render();expect(container.querySelector('a[href="/professional/students/s"]')).not.toBeNull();await act(async()=>[...container.querySelectorAll('button')].find(x=>x.textContent==='Sem plano').click());await act(async()=>vi.advanceTimersByTimeAsync(220));expect(mocks.repo.studentPage).toHaveBeenLastCalledWith({search:'',status:'without_program',offset:0,limit:20})})
@@ -21,4 +21,23 @@ it('defaults to active and can inspect inactive students without losing their pr
  await act(async()=>vi.advanceTimersByTimeAsync(220))
  expect(container.textContent).toContain('Vínculo encerrado')
  expect(container.querySelector('a[href="/professional/students/s"]')).not.toBeNull()
+})
+
+it('hides old actionable student results immediately when a filter changes',async()=>{
+ await render()
+ mocks.repo.studentPage.mockReturnValueOnce(new Promise(()=>{}))
+ await act(async()=>[...container.querySelectorAll('button')].find(x=>x.textContent==='Sem plano').click())
+ expect(container.querySelector('a[href="/professional/students/s"]')).toBeNull()
+})
+
+it('stops obsolete paginated requests when a new filter is selected',async()=>{
+ let resolve
+ mocks.repo.studentPage.mockReturnValueOnce(new Promise(r=>resolve=r))
+ await act(async()=>root.render(<MemoryRouter initialEntries={['/professional/students?offset=20']}><ProfessionalStudents/></MemoryRouter>))
+ await act(async()=>vi.advanceTimersByTimeAsync(220))
+ await act(async()=>[...container.querySelectorAll('button')].find(x=>x.textContent==='Sem plano').click())
+ await act(async()=>resolve({items:[{studentUserId:'old',displayName:'Old',attentionReasons:[]}],hasMore:true,total:40}))
+ expect(mocks.repo.studentPage).not.toHaveBeenCalledWith(expect.objectContaining({status:'active',offset:20}))
+ await act(async()=>vi.advanceTimersByTimeAsync(220))
+ expect(container.textContent).not.toContain('Old')
 })

@@ -16,7 +16,7 @@ import { useFppActivation } from './useFppActivation.js'
 import './tabbar-motion.css'
 import { getVisualId, findIconMorph } from './icon-morph-registry.jsx'
 
-import { resolveNavigationContext } from '../lib/navigation-contexts.js'
+import { resolveNavigationContext, uniqueNavigationDestinations } from '../lib/navigation-contexts.js'
 
 const NAVIGATION_LAYOUT_KEY = 'fpp_navigation_layout_v1'
 const PIVOT_WIDTH = 28
@@ -206,6 +206,17 @@ export default function TabBar({ onStart }) {
     nav('/workout')
   }
   const go = to => { setMoreOpen(false); nav(to) }
+  const menuKeys = event => {
+    const buttons = [...rootRef.current.querySelectorAll('[role="menuitem"]:not(:disabled)')]
+    const current = buttons.indexOf(document.activeElement)
+    let next
+    if (event.key === 'ArrowDown') next = (current + 1) % buttons.length
+    if (event.key === 'ArrowUp') next = (current - 1 + buttons.length) % buttons.length
+    if (event.key === 'Home') next = 0
+    if (event.key === 'End') next = buttons.length - 1
+    if (event.key === 'Tab') { setMoreOpen(false); moreTrigger.current?.focus() }
+    if (next !== undefined) { event.preventDefault(); buttons[next]?.focus() }
+  }
 
   const canDrag = free || moveReady
   const SNAP_THRESHOLD = 64
@@ -283,13 +294,17 @@ export default function TabBar({ onStart }) {
   const navItems = resolved.items
   if (!navItems.length) return null
   const currentKey = resolved.activeKey
-  const extraNav = resolved.contextId === 'home'
+  const preferredExtra = resolved.contextId === 'home'
     ? (communityBlocked||communityChecking?{icon:'person',label:'Conta',to:'/account'}:{ icon: 'heart', label: 'Comunidade', to: '/community' })
     : resolved.contextId === 'training'
       ? { icon: 'dumbbell', label: t('Start workout'), to: '/workout' }
       : resolved.contextId === 'workout'
         ? { icon: 'list', label: t('Exercises'), to: '/library' }
         : { icon: 'calendar', label: t('Plan'), to: '/plan' }
+  const candidates = [preferredExtra,
+    { icon: 'history', label: t('History'), to: '/history' },
+    { icon: 'person', label: t('Account'), to: '/account' }]
+  const extraNav = uniqueNavigationDestinations([...navItems, ...candidates])[navItems.length]
   // Expand toward the side with room, preserving the pivot's chosen location.
   const opensLeft = free && position.x > (viewportWidth - PIVOT_WIDTH) / 2
   const opensDown = free && position.y < (viewportHeight - menuHeight) / 2
@@ -306,9 +321,10 @@ export default function TabBar({ onStart }) {
 
     <nav className="corner-nav-rail" aria-label={t('Main navigation')}>
       <button type="button" ref={moreTrigger} className="corner-nav-more-trigger"
-        aria-label={moreOpen ? t('Close more options') : t('Open more options')} aria-expanded={moreOpen} aria-controls="corner-nav-more"
+        aria-label={moreOpen ? t('Close more options') : t('Open more options')} aria-haspopup="menu" aria-expanded={moreOpen} aria-controls="corner-nav-more"
         tabIndex={open ? undefined : -1} aria-hidden={!open} inert={!open}
         onPointerDown={beginDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onLostPointerCapture={endDrag}
+        onKeyDown={event => { if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); setMoreOpen(true) } }}
         onClick={event => { if (event.detail === 0 || Date.now() >= ignoreClickUntil.current) setMoreOpen(value => !value) }}><Icon name={opensDown ? 'chevronDown' : 'chevronUp'} /></button>
       <div className="corner-nav-shell">
         <div id="corner-nav-main" className="corner-nav-main">
@@ -318,7 +334,7 @@ export default function TabBar({ onStart }) {
           </button>
         </div>
       </div>
-      <div id="corner-nav-more" className={'corner-nav-more' + (moreOpen ? ' is-visible' : '')} role="menu" aria-label={t('Mais opções')} aria-hidden={!moreOpen} inert={!moreOpen}>
+      <div id="corner-nav-more" className={'corner-nav-more' + (moreOpen ? ' is-visible' : '')} role="menu" aria-label={t('Mais opções')} aria-hidden={!moreOpen} inert={!moreOpen} onKeyDown={menuKeys}>
         {groups.map(([group, links], groupIndex) => <section key={group}>
           <h2>{group}</h2>
           {links.map((item, index) => <button tabIndex={moreOpen ? undefined : -1}

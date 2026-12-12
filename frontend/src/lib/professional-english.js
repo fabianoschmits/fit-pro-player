@@ -489,5 +489,17 @@ export default {
   "Salvo": "Saved",
   "Sua imagem principal está pronta para compartilhar.": "Your main image is ready to share.",
   "Treino concluído": "Workout completed",
-  "exercícios": "exercises"
+  "exercícios": "exercises",
+  "Buscar no histórico": "Search workout history",
+  "Todos os treinos": "All workouts",
+  "De": "From",
+  "Até": "To",
+  "Nenhum treino encontrado.": "No workouts found.",
+  "Nenhum modelo encontrado.": "No templates found.",
+  "Nenhum modelo ainda.": "No templates yet.",
+  "Ver todos os alunos que precisam de atenção": "View all students needing attention",
+  "Encerrar treino mais cedo?": "End workout early?",
+  "Salvar e encerrar": "Save and finish",
+  "Treino salvo · encerrado mais cedo": "Session saved — workout ended early",
+  "Série atual": "Current set",
 }
