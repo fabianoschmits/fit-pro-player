@@ -10,7 +10,6 @@ vi.mock('html-to-image', () => ({ toPng: mocks.toPng }))
 vi.mock('../lib/workout-share.js', () => ({ shareWorkoutImage: mocks.share }))
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false } }))
 vi.mock('./WorkoutShareLayouts.jsx', () => ({
-  WORKOUT_SHARE_LAYOUTS: [{ id: 'premium', name: 'Premium' }, { id: 'minimal', name: 'Minimal' }],
   LayoutDashboard: ({ innerRef }) => <div ref={innerRef} className="workout-story-canvas"><div className="share-card-map"><svg><path /></svg></div></div>,
 }))
 
@@ -50,6 +49,13 @@ afterEach(() => {
 })
 
 describe('workout share action lifetime', () => {
+  it('offers only the main story without a model picker', () => {
+    expect(container.querySelector('.workout-story-canvas')).not.toBeNull()
+    expect(container.querySelector('[role="tablist"]')).toBeNull()
+    expect(container.querySelector('[role="tab"]')).toBeNull()
+    expect(buttons()).toHaveLength(1)
+  })
+
   it('draws the lion mark into the exported PNG at its card position', async () => {
     const draws = []
     const logo = { getBoundingClientRect: () => ({ left: 34, top: 56, width: 28, height: 14 }) }
@@ -91,14 +97,13 @@ describe('workout share action lifetime', () => {
     expect(context.imageSmoothingQuality).toBe('high')
   })
 
-  it('rescales the newly selected layout to the story preview frame', () => {
+  it('rescales the main story when the preview frame changes size', () => {
     container.querySelector('.workout-share-scaler-outer').getBoundingClientRect = () => ({ width: 180, height: 320 })
     act(() => resizeObservers[0].callback([{ contentRect: { width: 180, height: 320 } }]))
     expect(container.querySelector('.workout-story-canvas').style.transform).toBe('scale(0.16666666666666666)')
 
-    act(() => container.querySelectorAll('[role="tab"]')[1].click())
-
-    expect(container.querySelector('.workout-story-canvas').style.transform).toBe('scale(0.16666666666666666)')
+    act(() => resizeObservers[0].callback([{ contentRect: { width: 270, height: 480 } }]))
+    expect(container.querySelector('.workout-story-canvas').style.transform).toBe('scale(0.25)')
   })
 
   it('reports a saved image when platform sharing falls back to a download', async () => {

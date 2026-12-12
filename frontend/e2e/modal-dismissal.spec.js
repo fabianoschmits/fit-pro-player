@@ -61,42 +61,33 @@ test('workout sharing keeps the generated card visible from history', async ({ p
   expect(layout.cardWidth).toBeLessThanOrEqual(layout.previewWidth + 1)
 })
 
-test('workout sharing selects one of eleven card layouts with a horizontal swipe', async ({ page }) => {
+test('workout sharing keeps the main story after a horizontal swipe', async ({ page }) => {
   await openWorkoutHistory(page)
   await page.locator('.sheet').getByRole('button', { name: 'Compartilhar treino', exact: true }).click()
-
   const shareSheet = page.locator('.sheet.share-sheet-modal')
-  const picker = shareSheet.getByRole('tablist', { name: 'Modelos de compartilhamento' })
-  await expect(picker.getByRole('tab')).toHaveCount(11)
-  await expect(picker.getByRole('tab', { selected: true })).toHaveText('Premium')
-
+  await expect(shareSheet.getByRole('tablist')).toHaveCount(0)
   const preview = shareSheet.locator('.workout-share-preview-area')
   await preview.dragTo(preview, { sourcePosition: { x: 280, y: 220 }, targetPosition: { x: 30, y: 220 } })
-
-  await expect(picker.getByRole('tab', { selected: true })).toHaveText('Minimal')
+  await expect(shareSheet.locator('.workout-story-canvas')).toHaveClass(/share-premium/)
 })
 
-test('all share compositions keep five exercise rows and footer within the story', async ({ page }, testInfo) => {
+test('main share composition keeps five exercise rows and footer within the story', async ({ page }, testInfo) => {
   await openWorkoutHistory(page, true)
   await page.locator('.sheet').getByRole('button', { name: 'Compartilhar treino', exact: true }).click()
-  const tabs = page.getByRole('tablist', { name: 'Modelos de compartilhamento' }).getByRole('tab')
-  for (let i = 0; i < 11; i++) {
-    await tabs.nth(i).click()
-    const card = page.locator('.workout-story-canvas')
-    const sprite = card.locator('.share-highlight-sprite')
-    await expect(sprite).toHaveAttribute('data-exercise-id', '0025')
-    await expect(sprite).toHaveAttribute('src', /bench-press\/frame-4/)
-    await expect.poll(() => sprite.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true)
-    await expect.poll(() => card.evaluate(el => {
-      const bounds = el.getBoundingClientRect()
-      const selectors = ['.share-card-logo', '.share-card-title', '.share-card-stats', '.share-card-muscles-panel', '.share-card-exercises', '.share-card-footer', '.share-card-exercise:last-child', '.share-exercise-highlight', '.share-highlight-sprite']
-      return selectors.every(selector => {
-        const rect = el.querySelector(selector).getBoundingClientRect()
-        return rect.width > 0 && rect.height > 0 && rect.left >= bounds.left - 1 && rect.right <= bounds.right + 1 && rect.top >= bounds.top - 1 && rect.bottom <= bounds.bottom + 1
-      })
-    })).toBe(true)
-    await card.screenshot({ path: testInfo.outputPath(`layout-${i}.png`), animations: 'disabled' })
-  }
+  const card = page.locator('.workout-story-canvas')
+  const sprite = card.locator('.share-highlight-sprite')
+  await expect(sprite).toHaveAttribute('data-exercise-id', '0025')
+  await expect(sprite).toHaveAttribute('src', /bench-press\/frame-4/)
+  await expect.poll(() => sprite.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true)
+  await expect.poll(() => card.evaluate(el => {
+    const bounds = el.getBoundingClientRect()
+    const selectors = ['.share-card-logo', '.share-card-title', '.share-card-stats', '.share-card-muscles-panel', '.share-card-exercises', '.share-card-footer', '.share-card-exercise:last-child', '.share-exercise-highlight', '.share-highlight-sprite']
+    return selectors.every(selector => {
+      const rect = el.querySelector(selector).getBoundingClientRect()
+      return rect.width > 0 && rect.height > 0 && rect.left >= bounds.left - 1 && rect.right <= bounds.right + 1 && rect.top >= bounds.top - 1 && rect.bottom <= bounds.bottom + 1
+    })
+  })).toBe(true)
+  await card.screenshot({ path: testInfo.outputPath('main-story.png'), animations: 'disabled' })
 })
 
 test('shares the compact workout card with its exercise illustration as a PNG', async ({ page }, testInfo) => {

@@ -6,18 +6,9 @@ import { useStore } from '../store/useStore.js'
 import './BodyMap.jsx'
 import Icon from './Icon.jsx'
 import { Button } from './ui.jsx'
-import '../workout-themes.css'
-import '../workout-share-layouts.css'
-import { LayoutDashboard as ShareCardLayout, WORKOUT_SHARE_LAYOUTS } from './WorkoutShareLayouts.jsx'
+import { LayoutDashboard as ShareCardLayout } from './WorkoutShareLayouts.jsx'
 import { shareWorkoutImage } from '../lib/workout-share.js'
 import { FppActionFeedback } from './FppFeedback.jsx'
-
-// The Dashboard layout is the default "gamer card" layout
-
-
-function WorkoutStoryPreview({ w, st, innerRef, themeId, layoutId }) {
-  return <ShareCardLayout w={w} st={st} innerRef={innerRef} themeId={themeId} layoutId={layoutId} />
-}
 
 const loadShareImage = source => new Promise((resolve, reject) => {
   const image = new Image()
@@ -81,38 +72,11 @@ export function WorkoutShareModal({ w, onClose }) {
   const st = useStore(s => s.S)
   const [generating, setGenerating] = useState(false)
   const [phase, setPhase] = useState('generating')
-  const [layoutIndex, setLayoutIndex] = useState(0)
   const [shareOutcomes, setShareOutcomes] = useState({ share: 'shared', more: 'shared' })
   const [error, setError] = useState(null)
   const operation = useRef(false)
   const canvasRef = useRef(null)   // points to .workout-story-canvas (1080×1920)
   const outerRef = useRef(null)    // points to the visible scaler container
-  const layoutSwipe = useRef(null)
-  const layoutTabs = useRef([])
-  const activeLayout = WORKOUT_SHARE_LAYOUTS[layoutIndex]
-
-  useEffect(() => {
-    layoutTabs.current[layoutIndex]?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
-  }, [layoutIndex])
-
-  const selectLayout = nextIndex => {
-    if (operation.current) return
-    setLayoutIndex(Math.max(0, Math.min(WORKOUT_SHARE_LAYOUTS.length - 1, nextIndex)))
-  }
-
-  const startLayoutSwipe = (x, y) => {
-    layoutSwipe.current = { x, y }
-  }
-
-  const finishLayoutSwipe = (x, y) => {
-    const start = layoutSwipe.current
-    layoutSwipe.current = null
-    if (!start) return
-    const distanceX = x - start.x
-    const distanceY = y - start.y
-    if (Math.abs(distanceX) < 42 || Math.abs(distanceX) <= Math.abs(distanceY)) return
-    selectLayout(layoutIndex + (distanceX < 0 ? 1 : -1))
-  }
 
   // Scale the canvas to fit the visible preview frame
   useEffect(() => {
@@ -131,7 +95,7 @@ export function WorkoutShareModal({ w, onClose }) {
     obs.observe(outerRef.current)
     scaleCanvas(outerRef.current.getBoundingClientRect())
     return () => obs.disconnect()
-  }, [layoutIndex])
+  }, [])
 
   // ── Generate PNG ─────────────────────────────────────────────────────────
   const generateImage = async () => {
@@ -253,17 +217,13 @@ export function WorkoutShareModal({ w, onClose }) {
         className="workout-share-preview-area"
         data-nodrag
         id="workout-share-preview"
-        role="tabpanel"
-        aria-labelledby={`share-layout-${activeLayout.id}`}
-        onTouchStart={event => startLayoutSwipe(event.touches[0].clientX, event.touches[0].clientY)}
-        onTouchEnd={event => finishLayoutSwipe(event.changedTouches[0].clientX, event.changedTouches[0].clientY)}
-        onMouseDown={event => startLayoutSwipe(event.clientX, event.clientY)}
-        onMouseUp={event => finishLayoutSwipe(event.clientX, event.clientY)}
+        role="region"
+        aria-label={t('Workout summary')}
       >
         <div ref={outerRef} className="workout-share-scaler-outer">
           <div className="workout-share-scaler-inner">
-            <div className="workout-share-card-transition" key={activeLayout.id}>
-              <WorkoutStoryPreview w={w} st={st} innerRef={canvasRef} themeId="t1" layoutId={activeLayout.id} />
+            <div className="workout-share-card-transition">
+              <ShareCardLayout w={w} st={st} innerRef={canvasRef} />
             </div>
           </div>
         </div>
@@ -276,36 +236,6 @@ export function WorkoutShareModal({ w, onClose }) {
 
       {/* Pinned action buttons */}
       <div className="workout-share-actions">
-        <div className="workout-share-layout-picker" role="tablist" aria-label={t('Share styles')} data-nodrag>
-          <div className="workout-share-layout-dots">
-            {WORKOUT_SHARE_LAYOUTS.map((layout, index) => (
-              <button
-                key={layout.id}
-                type="button"
-                role="tab"
-                aria-selected={index === layoutIndex}
-                id={`share-layout-${layout.id}`}
-                aria-controls="workout-share-preview"
-                tabIndex={index === layoutIndex ? 0 : -1}
-                disabled={generating}
-                ref={node => { layoutTabs.current[index] = node }}
-                onKeyDown={event => {
-                  const next = event.key === 'ArrowRight' ? (index + 1) % WORKOUT_SHARE_LAYOUTS.length
-                    : event.key === 'ArrowLeft' ? (index + WORKOUT_SHARE_LAYOUTS.length - 1) % WORKOUT_SHARE_LAYOUTS.length
-                    : event.key === 'Home' ? 0 : event.key === 'End' ? WORKOUT_SHARE_LAYOUTS.length - 1 : null
-                  if (next === null) return
-                  event.preventDefault()
-                  selectLayout(next)
-                  layoutTabs.current[next]?.focus()
-                }}
-                className="workout-share-layout-dot"
-                onClick={() => selectLayout(index)}
-              >
-                <span>{layout.name}</span>
-              </button>
-            ))}
-          </div>
-        </div>
         <Button
           variant="primary"
           activation="animated"

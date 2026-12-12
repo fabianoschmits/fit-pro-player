@@ -15,43 +15,23 @@ async function openShare(page) {
   await expect(page.locator('.share-highlight-sprite')).toBeVisible()
 }
 
-test('share picker offers readable, reachable choices on narrow and short phones', async ({ page }, info) => {
+test('main share preview and action fit narrow and short phones without a model picker', async ({ page }, info) => {
   await page.setViewportSize({ width: 320, height: 640 })
   await openShare(page)
   const sheet = page.locator('.share-sheet-modal')
   await page.screenshot({ path: info.outputPath('share-mobile.png') })
   await expect(sheet).toHaveAccessibleName('Compartilhar treino')
   await expect(sheet.getByRole('button', { name: 'Fechar', exact: true })).toBeVisible()
-  const tabs = sheet.getByRole('tab')
-  await expect(tabs).toHaveCount(11)
+  await expect(sheet.getByRole('tablist')).toHaveCount(0)
+  await expect(sheet.getByRole('tab')).toHaveCount(0)
   for (const viewport of [{ width: 320, height: 640 }, { width: 390, height: 844 }, { width: 667, height: 375 }]) {
     await page.setViewportSize(viewport)
     await expect.poll(() => sheet.evaluate(el => {
       const bounds = el.getBoundingClientRect()
       return bounds.left >= -1 && bounds.right <= innerWidth + 1 && bounds.top >= -1 && bounds.bottom <= innerHeight + 1
     })).toBe(true)
-    await expect.poll(() => tabs.evaluateAll(items => items.every(item => {
-      const bounds = item.getBoundingClientRect()
-      return bounds.width >= 44 && bounds.height >= 44
-    }))).toBe(true)
     await expect(sheet.locator('.share-btn-action')).toBeInViewport()
   }
-  await page.setViewportSize({ width: 320, height: 640 })
-  const preview = sheet.locator('.workout-share-preview-area')
-  for (let index = 1; index <= 5; index++) {
-    await preview.dragTo(preview, { sourcePosition: { x: 270, y: 100 }, targetPosition: { x: 30, y: 100 } })
-    await expect(tabs.nth(index)).toHaveAttribute('aria-selected', 'true')
-    expect(await tabs.nth(index).evaluate(el => {
-      const bounds = el.getBoundingClientRect()
-      const track = el.closest('.workout-share-layout-picker').getBoundingClientRect()
-      return bounds.left >= track.left - 1 && bounds.right <= track.right + 1
-    })).toBe(true)
-  }
-  await tabs.first().click()
-  await tabs.first().focus()
-  await page.keyboard.press('ArrowRight')
-  await expect(tabs.nth(1)).toBeFocused()
-  await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true')
   await sheet.getByRole('button', { name: 'Fechar', exact: true }).click()
   await expect(sheet).toHaveCount(0)
   await expect(page.locator('.sheet')).toBeVisible()
