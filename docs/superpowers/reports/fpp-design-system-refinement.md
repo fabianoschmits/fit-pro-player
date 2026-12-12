@@ -174,4 +174,12 @@ Sem novas dependências, rotas comerciais, requests adicionais, migrations ou al
 
 Limites: Chromium automatizado e fixtures não certificam teclado físico iOS/Android, Live Activities, share nativo real nem todos leitores de tela/traduções humanas. Viewport de teclado é simulado. Tema claro recebeu amostra de quatro telas e contraste de18 pares; não se declara matriz completa. Resultados intermediários vermelhos em diretórios antigos foram substituídos por rodadas finais identificadas, não tratados como aprovação.
 
-Rollout desta rodada: gates locais concluídos; commit, prévia READY e produção serão registrados abaixo após confirmação remota. A publicação anterior não contém esta rodada até esse registro.
+### Rollout confirmado — 2026-12-12
+
+Código final: **0a96e3b5107382c6b89530bc740372f47d54196e**, enviado à `feat/fpp-design-system-refinement`. Nenhum merge, force push ou alteração de main; main remota permanece `f191eadd2a4d8efb751f55fb8ce850abfbc7c9b6`. Workspace original mantém os dois hashes registrados na abertura. Capturas locais continuam fora dos commits.
+
+Prévia **READY**, SHA confirmado: https://fit-pro-player-e6rfibbty-fabianoschmits-9996s-projects.vercel.app — `dpl_6U1hjYzP4otKN2yRLAQDRMh32zQq`. HTTP200 por acesso autenticado Vercel, proteção existente preservada.
+
+Produção **READY**, mesmo SHA confirmado: https://www.fitpp.com.br — `dpl_3sxpS3cgaop1UMBicqVteh4NNWJV`, URL imutável https://fit-pro-player-69a9iduff-fabianoschmits-9996s-projects.vercel.app. Aliases www.fitpp.com.br/fitpp.com.br confirmados. Deploy de produção usa a configuração existente de produção; nenhuma variável ou migration alterada nesta rodada. Builds remotos naturais de preview/produção; um único build local final.
+
+Smoke real após publicação: HTTP200; Home original com avatar decodificado e mensagem, sete dias do Plano, Evolução em duas colunas, Premium preto e 11 modelos no seletor. Zero erros JavaScript. Browser isolado, fixture local e todas requisições Supabase abortadas; nenhum login ou dado de usuário real. Capturas Home/compartilhamento e resultado em `output/mobile-review/release/`. SW HTTP200, precache presente e `Cache-Control: public, max-age=0, must-revalidate`. Limites de certificação acima permanecem explícitos. Commit posterior deste relatório contém somente documentação, sem novo código de aplicação.
