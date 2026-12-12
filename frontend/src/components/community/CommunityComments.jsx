@@ -5,6 +5,7 @@ import { motion } from 'framer-motion'
 import Icon from '../Icon.jsx'
 import { useDialogFocus } from '../../lib/dialog-focus.js'
 import { usePageScrollLock } from '../../lib/page-scroll-lock.js'
+import useChatViewport from '../useChatViewport.js'
 
 const PAGE_SIZE = 10
 
@@ -26,6 +27,7 @@ export function commentDescendants(comments, id) {
 }
 
 export default function CommunityComments({ post, client, userId = undefined, ownIdentity, onClose, onSubmit, onCommentsChange, onOpenUser, onReport, highlightCommentId = null, AvatarComponent: Avatar }) {
+  const viewportRoot = useChatViewport()
   const comments = useMemo(() => post.comments || [], [post.comments])
   const [body, setBody] = useState(''), [replyTo, setReplyTo] = useState(null), [editing, setEditing] = useState(null)
   const [menu, setMenu] = useState(null), [highlight, setHighlight] = useState(null), [expanded, setExpanded] = useState(() => new Set())
@@ -154,7 +156,7 @@ export default function CommunityComments({ post, client, userId = undefined, ow
       {replies.length>(replyCounts[comment.id] || PAGE_SIZE) && <button className="community-comments-more" onClick={()=>setReplyCounts(counts=>({...counts,[comment.id]:(counts[comment.id] || PAGE_SIZE)+PAGE_SIZE}))}>Carregar mais respostas</button>}</>}
     </div>
   }
-  return <div className="community-overlay" onMouseDown={event => event.target === event.currentTarget && onClose()}><motion.div ref={dialog} role="dialog" aria-modal="true" aria-label="Comentários" className="community-sheet community-comments-sheet" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}>
+  return <div ref={viewportRoot} className="community-overlay" onMouseDown={event => event.target === event.currentTarget && onClose()}><motion.div ref={dialog} role="dialog" aria-modal="true" aria-label="Comentários" className="community-sheet community-comments-sheet" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}>
     <div className="community-sheet-handle" /><div className="community-sheet-title"><h2 id="community-comments-title">Comentários</h2><button aria-label="Fechar comentários" onClick={onClose}><Icon name="xmark" /></button></div>
     <div className="community-comments-scroll">{roots.filter((item,index)=>index<visibleCount || submittedIds.has(item.id)).map(item => renderThread(item))}
       {roots.length>visibleCount && <button className="community-comments-more" onClick={()=>setVisibleCount(count=>count+PAGE_SIZE)}>Carregar mais comentários</button>}

@@ -122,10 +122,11 @@ export default function WorkoutExercisePlayer({ entryIdx, compact = undefined, l
     }, 700)
     onField(i, col.f, value)
   }
-  const cell = (s, i, col, cls) => {
+  const cell = (s, i, col, cls, labelled = false) => {
     const decFloats = floats.filter(f => f.btnKey === `${col.f}-dec`)
     const incFloats = floats.filter(f => f.btnKey === `${col.f}-inc`)
     return <div className={'stp ' + cls}>
+      {labelled && <span className="wp-set-field-label">{col.hd}</span>}
       <button type="button" className="wp-bump-btn" aria-label={`${t('Decrease')} ${col.hd}`} disabled={fieldsLocked} onClick={() => bump(s, i, col, -1)}>
         <Icon name="minus" />
         {decFloats.map(f => <span key={f.id} className="wp-bump-float wp-bump-float--minus" aria-hidden="true">{f.symbol}</span>)}
@@ -218,7 +219,7 @@ export default function WorkoutExercisePlayer({ entryIdx, compact = undefined, l
             {!warm && warmBefore && <div className="setsep" />}
             <div className={'setrow' + (warm ? ' is-warmup' : '') + (s.done ? ' done' : '') + (i === currentIndex ? ' is-current' : '') + (col3 ? ' eff3' : '')} aria-current={i === currentIndex ? 'step' : undefined}>
               <div className="n">{number}</div>
-              {columns.map(({ col, cls }) => <Fragment key={col.f}>{cell(s, i, col, cls)}</Fragment>)}
+              {columns.map(({ col, cls }) => <Fragment key={col.f}>{cell(s, i, col, cls, true)}</Fragment>)}
               {s.done ? <Check checked onChange={() => onToggle(i)} playMode disabled={locked || anyRunning} className="set-action"
                 ariaLabel={`${warm ? t('Warm-up') : t('Sets')} ${number}: ${t('Done')}`} />
                 : <span className="wp-set-status" aria-label={i === runningIndex ? t('Performing set') : t('Start set')}><Icon name={i === runningIndex ? 'flame' : i === currentIndex && resting ? 'moon' : 'play'} /></span>}

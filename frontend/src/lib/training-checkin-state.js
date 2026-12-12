@@ -34,7 +34,8 @@ export async function openTrainingCheckin(workoutId, closeCurrent = undefined, o
  const store = useStore.getState()
  if (checkinScopeKey(store) !== ownerScope || !store.S.workouts.some(workout => workout.id === workoutId)) return
  closeCurrent?.()
- useUI.getState().openSheet(close => React.createElement(TrainingCheckinSheet, { key: ownerScope + workoutId, workoutId, ownerScope, close, onReturn, initialView }))
+ const closeGuard = { current: () => true }
+ useUI.getState().openSheet(close => React.createElement(TrainingCheckinSheet, { key: ownerScope + workoutId, workoutId, ownerScope, close, onReturn, initialView, closeGuard }), { beforeClose: () => closeGuard.current() })
 }
 
 export function resolveTrainingCheckin(workoutId,ownerScope,choice) {

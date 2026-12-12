@@ -12,7 +12,7 @@
 .weekly-selector-row>div{display:grid;text-align:center;gap:5px;min-width:0;font-size:14px}
 .weekly-selector-row span{color:var(--label-2);font-size:12px}
 .weekly-date-picker{display:flex;align-items:center;justify-content:center;gap:12px;font-size:12px;color:var(--label-2)}
-.weekly-date-picker input{min-width:0;max-width:165px;min-height:44px;background:var(--surface);border:1px solid var(--surface-border);border-radius:var(--r);color:var(--label);padding:8px;font:inherit;color-scheme:light dark}
+.weekly-date-picker input{min-width:0;max-width:165px;min-height:44px;background:var(--surface);border:1px solid var(--surface-border);border-radius:var(--r);color:var(--label);padding:8px;font:inherit;font-size:16px;color-scheme:light dark}
 .weekly-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-block:16px}
 .weekly-metric{margin:0;padding:14px;display:grid;align-content:start;gap:10px;min-width:0}
 .weekly-metric>span{display:flex;gap:6px;align-items:center;color:var(--label-2);font-size:12px;min-height:32px;line-height:1.35}
@@ -54,7 +54,7 @@
 @media(min-width:900px){.weekly-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.weekly-section{padding:22px}.weekly-muscle-ranking{grid-template-columns:repeat(2,minmax(0,1fr))}.weekly-bodymap{height:450px}.weekly-selector{max-width:600px;margin-inline:auto}.weekly-progress-view>.weekly-section,.weekly-progress-view>.weekly-insights,.weekly-progress-view>.weekly-workouts{max-width:850px;margin-inline:auto}}
 @media(prefers-reduced-motion:reduce){.weekly-progress-view *,.weekly-preview *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
-.weekly-muscle-picker{display:grid;gap:8px;margin-top:16px;font-size:12px;color:var(--label-2)}.weekly-muscle-picker select{width:100%;min-width:0;min-height:44px;padding:8px;background:var(--surface);color:var(--label);border:1px solid var(--surface-border);border-radius:var(--r);font:inherit}.weekly-progress-view select:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.weekly-muscle-picker{display:grid;gap:8px;margin-top:16px;font-size:12px;color:var(--label-2)}.weekly-muscle-picker select{width:100%;min-width:0;min-height:44px;padding:8px;background:var(--surface);color:var(--label);border:1px solid var(--surface-border);border-radius:var(--r);font:inherit;font-size:16px}.weekly-progress-view select:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 
 .weekly-expansion{border-top:1px solid var(--sep-op);padding-block:8px}
 .weekly-expansion>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}

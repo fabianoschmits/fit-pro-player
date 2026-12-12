@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({ repo: {} }))
 vi.mock('./ConsoleAccess.jsx', () => ({ useConsoleAccess: () => ({ userId: 'admin-1', allowed: true, repo: mocks.repo }), AccessGate: ({ children }) => children }))
 vi.mock('./ConsoleLayout.jsx', () => ({ default: ({ children }) => children }))
+vi.mock('../../lib/supabase-client.js', () => ({ getBrowserSupabaseClient: () => null }))
 import { ConsoleUserPage } from './ConsoleUserPage.jsx'
 import { ConsoleProfessionals } from './ConsoleProfessionals.jsx'
 let root, host
@@ -20,6 +21,14 @@ beforeEach(() => {
   }
 })
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); delete window.confirm; vi.useRealTimers(); vi.restoreAllMocks() })
+
+it('renders readable profile values instead of persisted enum identifiers',async()=>{
+ mocks.repo.userTraining.mockResolvedValueOnce({hasSnapshot:true,profile:{sex:'male',goal:'build_muscle'},routines:[],week:{},workoutCount:0,recentWorkouts:[],bodyweight:[]})
+ await act(async()=>root.render(<MemoryRouter initialEntries={['/console/users/user-1?section=training']}><Routes><Route path="/console/users/:userId" element={<ConsoleUserPage/>}/></Routes></MemoryRouter>))
+ const value=label=>[...host.querySelectorAll('.cx-kv')].find(row=>row.querySelector('dt').textContent===label)?.querySelector('dd').textContent
+ expect(value('Sexo')).toBe('Masculino')
+ expect(value('Objetivo')).toBe('Ganhar massa muscular')
+})
 
 it.each(['account', 'verification'])('refreshes the %s surface immediately after a successful write', async surface => {
   vi.useFakeTimers()

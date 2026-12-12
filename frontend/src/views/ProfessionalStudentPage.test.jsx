@@ -7,14 +7,29 @@ const mocks=vi.hoisted(()=>({repo:{version:vi.fn(),relationshipCycles:vi.fn().mo
 vi.mock('../auth/AuthProvider.jsx',()=>({useAuth:()=>({user:{id:'pro'}})}))
 vi.mock('../lib/professional-workflow.js',()=>({createProfessionalWorkflowRepository:()=>mocks.repo}))
 vi.mock('../components/AccountPhone.jsx',()=>({default:()=>null}))
+vi.mock('../components/professional/insights/ProfessionalInsightsPreview.jsx',()=>({default:()=> <section className="professional-insights-preview"/>}))
 import ProfessionalStudentPage from './ProfessionalStudentPage.jsx'
 import {useUI} from '../store/useUI.js'
 let root,container
 beforeEach(()=>{globalThis.IS_REACT_ACT_ENVIRONMENT=true;mocks.repo.clientDetail.mockResolvedValue({displayName:'Ana',assignments:[],executions:[]});mocks.repo.studentNote.mockResolvedValue({body:'Privado'});mocks.repo.studentNotes.mockResolvedValue([{id:'legacy-note',body:'Privado',createdAt:'2026-10-20T12:30:00Z'}]);mocks.repo.addStudentNote.mockResolvedValue({id:'new-note',body:'Nova anotação',createdAt:'2026-10-28T12:34:00Z'});mocks.repo.studentPlanDraft.mockResolvedValue(null);mocks.repo.executionPage.mockResolvedValue({items:[],total:0,offset:0,hasMore:false});container=document.createElement('div');root=createRoot(container)})
 afterEach(async()=>{await act(async()=>root.unmount());vi.clearAllMocks()})
-const render=()=>act(async()=>root.render(<MemoryRouter initialEntries={['/professional/students/s']}><Routes><Route path="/professional/students/:studentId" element={<ProfessionalStudentPage/>}/></Routes></MemoryRouter>))
+const render=(entry='/professional/students/s')=>act(async()=>root.render(<MemoryRouter initialEntries={[entry]}><Routes><Route path="/professional/students/:studentId" element={<ProfessionalStudentPage/>}/></Routes></MemoryRouter>))
 const fillTextArea=(textarea,value)=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(textarea,value);textarea.dispatchEvent(new Event('input',{bubbles:true}))}
 it('opens the linked student and leads directly to their plan',async()=>{await render();expect(container.textContent).toContain('Ana');expect(container.querySelector('a[href="/professional/students/s/plan"]')).not.toBeNull();expect(container.querySelector('select')).toBeNull();expect(mocks.repo.clientDetail).toHaveBeenCalledWith('s')})
+it.each(['history','notes','relationship'])('keeps %s focused while full student facts remain in the existing profile sheet',async section=>{
+ mocks.repo.clientDetail.mockResolvedValueOnce({displayName:'Ana',profile:{heightCm:170},assignments:[],executions:[]})
+ await render(`/professional/students/s?section=${section}`)
+ const identity=container.querySelector('.professional-student-identity')
+ expect(identity.querySelector('.professional-student-facts')).toBeNull()
+ expect(container.querySelector('.professional-insights-preview')).toBeNull()
+ expect(container.querySelector('a[href="/professional/students/s/periodization"]')).toBeNull()
+ expect(container.querySelector('.management-section-nav').previousElementSibling).toBe(identity)
+ await act(async()=>identity.querySelector('button[aria-haspopup="dialog"]').click())
+ const sheet=useUI.getState().sheets.at(-1)
+ await act(async()=>root.render(sheet.render(()=>{})))
+ expect(container.textContent).toContain('1,70 m')
+ useUI.setState({sheets:[]})
+})
 it('shows closed cycles and historical notes read-only without operational plan actions',async()=>{
  mocks.repo.relationshipCycles.mockResolvedValueOnce([{id:'r1',status:'revoked',created_at:'2026-08-12',revoked_at:'2026-10-25'}])
  mocks.repo.clientDetail.mockResolvedValueOnce(null)

@@ -1326,6 +1326,7 @@ export default {
   "Saving workout…": "Antrenman kaydediliyor…",
   "Continue here": "Burada devam et",
   "This workout contains exercises without animations. Replace them with exercises from the catalogue.": "Bu antrenmanda animasyonu olmayan egzersizler var. Bunları katalogdaki egzersizlerle değiştirin.",
+  "Share styles": "Paylaşım şablonları",
   ...trainingComparisonLocale('tr'),
   ...trainingCheckinLocale('tr'),
 }

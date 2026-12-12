@@ -111,6 +111,8 @@ week|semana|Woche|semana|semaine|settimana|tydzień|hafta|неделя|周|주|�
 
 // Shared refinement vocabulary; loaded through the existing locale packs.
 const refinementRows = `Draft|Rascunho|Entwurf|Borrador|Brouillon|Bozza|Szkic|Taslak|Черновик|草稿|초안|मसौदा
+Drafts|Rascunhos|Entwürfe|Borradores|Brouillons|Bozze|Szkice|Taslaklar|Черновики|草稿|초안|मसौदे
+Current cycle|Ciclo atual|Aktueller Zyklus|Ciclo actual|Cycle en cours|Ciclo attuale|Bieżący cykl|Mevcut döngü|Текущий цикл|当前周期|현재 주기|वर्तमान चक्र
 Templates|Modelos|Vorlagen|Plantillas|Modèles|Modelli|Szablony|Şablonlar|Шаблоны|模板|템플릿|टेम्पलेट
 Periodization|Periodização|Periodisierung|Periodización|Périodisation|Periodizzazione|Periodyzacja|Dönemleme|Периодизация|周期化|주기화|अवधि विभाजन
 BMI|IMC|BMI|IMC|IMC|IMC|BMI|VKİ|ИМТ|BMI|체질량 지수|बीएमआई

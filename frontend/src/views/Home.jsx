@@ -37,7 +37,7 @@ function nextPlannedWorkout(S, from) {
 
 function SessionMetrics({ workout, unit = undefined }) {
   return <div className="home-now-metrics">
-    <span><small>{t('Duration')}</small><b>{fmtDur(Math.max(0, (workout.end || workout.start) - workout.start))}</b></span>
+    <span><small>{t('Duration')}</small><b>{fmtDur(workoutDuration(workout))}</b></span>
     <span><small>{t('Sets')}</small><b>{setsDone(workout)}</b></span>
     <span><small>{t('Volume')}</small><b>{fmtTrainingVolume(workoutVolume(workout), unit).replace(/^Volume: /, '')}</b></span>
   </div>

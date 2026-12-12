@@ -9,7 +9,7 @@ const photo = { id: 'a', photo_date: '2026-01-01', width: 1000, height: 2000 }
 let root, container
 beforeEach(() => { globalThis.IS_REACT_ACT_ENVIRONMENT = true; container = document.createElement('div'); document.body.append(container); root = createRoot(container) })
 afterEach(async () => { await act(async () => root.unmount()); container.remove() })
-const render = async () => act(async () => root.render(<ProgressPhotoCompare before={photo} after={{ ...photo, id: 'b' }} beforeURL="/a.jpg" afterURL="/b.jpg" onSave={vi.fn()} />))
+const render = async (controls = true) => act(async () => root.render(<ProgressPhotoCompare before={photo} after={{ ...photo, id: 'b' }} beforeURL="/a.jpg" afterURL="/b.jpg" onSave={vi.fn()} controls={controls} />))
 
 it('inicia em 50%, limita teclado e não redimensiona camadas ao revelar', async () => {
   await render()
@@ -59,6 +59,27 @@ it('mantém o divisor acessível sem ferramentas de edição no demonstrador', a
   expect(container.querySelector('[role=slider]')).toBeTruthy()
   expect(container.querySelector('details,input')).toBeNull()
   expect(container.textContent).not.toMatch(/Ajustar|Centralizar|Detecção/)
+})
+
+it('troca do alinhamento para a prévia sem arrasto ou transformações ainda não salvas', async () => {
+  await render()
+  const original = [...container.querySelectorAll('img')].map(image => image.getAttribute('style'))
+  await act(async () => [...container.querySelectorAll('button')].find(button => button.textContent === 'Ajustar depois').click())
+  const zoom = container.querySelector('input[type=range]')
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(zoom, '1.5')
+    zoom.dispatchEvent(new Event('input', { bubbles: true })); zoom.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  await render(false)
+  expect(container.querySelector('.bp-photo-adjust-drag,input,details')).toBeNull()
+  const slider = container.querySelector('[role=slider]')
+  expect(slider).toBeTruthy()
+  expect([...container.querySelectorAll('img')].map(image => image.getAttribute('style'))).toEqual(original)
+  await act(async () => slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true })))
+  expect(slider.getAttribute('aria-valuenow')).toBe('0')
+  await render(true)
+  expect(container.querySelector('.bp-photo-adjust-drag')).toBeTruthy()
+  expect(container.querySelector('input[type=range]').value).toBe('1.5')
 })
 
 it('encerra o carregamento quando as imagens falham e mantém o erro visível', async () => {

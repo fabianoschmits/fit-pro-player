@@ -321,3 +321,14 @@ it('plots legacy exercise records with a calendar date but no session start', as
   expect(points.length).toBeGreaterThan(0)
   expect(points.every(point => Number.isFinite(point.t))).toBe(true)
 })
+
+it.each([['cardio', 12, 'km/h'], ['time', 45, 's'], ['reps', 44.092452, 'lb']])('keeps %s chart values in their actual unit when mass is displayed in pounds', async (mode, expected, unit) => {
+  resetFixture([workout('metric-unit', BASE_NOW, [{ id: '0025', target: { mode }, sets: [{ done: true, mode, w: 20, r: 8, sec: 45, speed: 12 }] }])])
+  mocks.S.displayUnit = 'lb'; mocks.charts.length = 0
+  const original = structuredClone(mocks.S.workouts)
+  await mountStats('exercises')
+  const chart = mocks.charts.at(-1)
+  expect(chart.unit).toBe(unit)
+  expect(chart.points[0].y).toBeCloseTo(expected, 6)
+  expect(mocks.S.workouts).toEqual(original)
+})

@@ -1326,6 +1326,7 @@ export default {
   "Saving workout…": "正在保存训练…",
   "Continue here": "在此继续",
   "This workout contains exercises without animations. Replace them with exercises from the catalogue.": "此训练包含没有动画的动作。请将其替换为目录中的动作。",
+  "Share styles": "分享模板",
   ...trainingComparisonLocale('zh'),
   ...trainingCheckinLocale('zh'),
 }

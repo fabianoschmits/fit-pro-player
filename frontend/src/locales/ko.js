@@ -1326,6 +1326,7 @@ export default {
   "Saving workout…": "운동 저장 중…",
   "Continue here": "여기서 계속",
   "This workout contains exercises without animations. Replace them with exercises from the catalogue.": "이 운동에는 애니메이션이 없는 동작이 포함되어 있습니다. 카탈로그에 있는 동작으로 교체하세요.",
+  "Share styles": "공유 템플릿",
   ...trainingComparisonLocale('ko'),
   ...trainingCheckinLocale('ko'),
 }

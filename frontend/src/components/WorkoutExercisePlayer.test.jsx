@@ -40,10 +40,10 @@ beforeEach(() => {
   root = createRoot(container)
 })
 
-afterEach(() => {
+afterEach(async () => {
   act(() => root.unmount())
-  useUI.getState().stopRest(false)
-  useUI.getState().stopWork()
+  await useUI.getState().stopRest(false)
+  await useUI.getState().stopWork()
   useUI.setState({ manualSet: null })
   container.remove()
   vi.clearAllTimers()
@@ -51,7 +51,7 @@ afterEach(() => {
 })
 
 describe('workout exercise player', () => {
-  it('shows the execution signal only while a set is running and removes it on completion and rest', () => {
+  it('shows the execution signal only while a set is running and removes it on completion and rest', async () => {
     render()
     expect(container.querySelector('.wp-execution-signal')).toBeNull()
 
@@ -65,7 +65,7 @@ describe('workout exercise player', () => {
 
     click('.wp-main-action')
     expect(container.querySelector('.wp-execution-signal')).toBeTruthy()
-    act(() => useUI.getState().startRest(5))
+    await act(async () => { await useUI.getState().startRest(5) })
     expect(container.querySelector('.wp-main-action.is-resting')).toBeTruthy()
     expect(container.querySelector('.wp-execution-signal')).toBeNull()
     expect(container.querySelector('.wp-main-action').disabled).toBe(true)
@@ -86,12 +86,12 @@ describe('workout exercise player', () => {
     expect(useUI.getState().manualSet).toBeNull()
   })
 
-  it('requires a fresh start after rest and never allows rest to complete the next row', () => {
-    act(() => useUI.getState().startRest(5))
+  it('requires a fresh start after rest and never allows rest to complete the next row', async () => {
+    await act(async () => { await useUI.getState().startRest(5) })
     render()
     expect(container.querySelector('.wp-main-action').disabled).toBe(true)
     expect(container.querySelector('.set-execution-hint.is-resting')).toBeTruthy()
-    act(() => useUI.getState().stopRest(false))
+    await act(async () => { await useUI.getState().stopRest(false) })
     expect(container.querySelector('.wp-main-action').disabled).toBe(false)
     expect(useUI.getState().manualSet).toBeNull()
     expect(rows()[0].done).toBe(false)
@@ -108,16 +108,16 @@ describe('workout exercise player', () => {
     expect(container.querySelector('.wp-main-action').classList.contains('set-start-action')).toBe(true)
   })
 
-  it('finishes a timed set with elapsed seconds through the existing timer state', () => {
+  it('finishes a timed set with elapsed seconds through the existing timer state', async () => {
     mutate(entry => { entry.target = { mode: 'time', bodyweight: true }; entry.sets = [{ sec: 45, w: 0, done: false }] })
     render({ onStartTimed: i => useUI.getState().startWork(45, 'Hold', elapsed => {
       mutate(entry => { entry.sets[i].sec = elapsed; entry.sets[i].done = true })
     }, { entryIdx: 0, setIdx: i, isLastSet: true }) })
-    click('.wp-main-action')
+    await act(async () => { container.querySelector('.wp-main-action').click() })
     expect(container.querySelector('.wp-main-action.is-executing .wp-execution-signal')).toBeTruthy()
-    act(() => vi.advanceTimersByTime(12000))
+    await act(async () => { await vi.advanceTimersByTimeAsync(12000) })
     expect(rows()[0].done).toBe(false)
-    click('.wp-main-action')
+    await act(async () => { container.querySelector('.wp-main-action').click() })
     expect(rows()[0]).toMatchObject({ done: true, sec: 12 })
     expect(useUI.getState().work.phase).toBe('done')
     expect(container.querySelector('.wp-execution-signal')).toBeNull()

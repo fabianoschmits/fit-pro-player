@@ -3,6 +3,7 @@ import { appErrorMessage } from '../../lib/app-errors.js'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { VERIFICATION_LABELS, verificationTone } from '../../lib/console.js'
+import { PROFILE_GOAL_LABELS } from '../../lib/profile.js'
 import LineChart from '../../components/LineChart.jsx'
 import ConsoleShell from './ConsoleLayout.jsx'
 import { useConsoleAccess, AccessGate } from './ConsoleAccess.jsx'
@@ -138,10 +139,10 @@ export function ConsoleUserPage() {
                   {!hasSnapshot
                     ? <p className="cx-muted">Sem dados ainda.</p>
                     : <dl className="cx-kv-list">
-                      <Kv label="Sexo" value={profile.sex} />
+                      <Kv label="Sexo" value={profile.sex === 'male' ? t('Male') : profile.sex === 'female' ? t('Female') : null} />
                       <Kv label="Altura" value={profile.heightCm != null ? `${profile.heightCm} cm` : null} />
                       <Kv label="Peso inicial" value={profile.startWeight != null ? `${profile.startWeight} kg` : null} />
-                      <Kv label="Objetivo" value={profile.goal} />
+                      <Kv label="Objetivo" value={PROFILE_GOAL_LABELS[profile.goal] ? t(PROFILE_GOAL_LABELS[profile.goal]) : null} />
                       <Kv label="Treinos" value={training.workoutCount} />
                       <Kv label="Sync" value={fmtDate(training.snapshotUpdatedAt)} />
                     </dl>

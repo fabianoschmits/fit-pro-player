@@ -1,5 +1,5 @@
 import { appErrorMessage } from '../lib/app-errors.js'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
@@ -675,14 +675,14 @@ function CompareView({ checkins }) {
     <section className="card bp-compare-controls">
       <div className="bp-section-head"><div><span className="bp-eyebrow">Comparação corporal</span><h2>Escolha dois momentos</h2></div></div>
       <div className="bp-date-selectors">
-        <label><span>{t("Home")}</span><select value={from.id} onChange={event => setFromId(event.target.value)}>{measuredCheckins.filter(item => item.date <= to.date).map(item => <option key={item.id} value={item.id}>{fmtDate(item.date, true)}</option>)}</select></label>
+        <label><span>{t('Prev')}</span><select value={from.id} onChange={event => setFromId(event.target.value)}>{measuredCheckins.filter(item => item.date <= to.date).map(item => <option key={item.id} value={item.id}>{fmtDate(item.date, true)}</option>)}</select></label>
         <Icon name="chevronRight" />
         <label><span>Final</span><select value={to.id} onChange={event => setToId(event.target.value)}>{measuredCheckins.filter(item => item.date >= from.date).map(item => <option key={item.id} value={item.id}>{fmtDate(item.date, true)}</option>)}</select></label>
       </div>
     </section>
     <section className="card bp-compare-table-card">
       <div className="bp-compare-table" role="table" aria-label="Comparação das circunferências corporais">
-        <div className="bp-compare-row header" role="row"><span role="columnheader">Região</span><span role="columnheader">{t("Home")}</span><span role="columnheader">Final</span><span role="columnheader">Variação</span></div>
+        <div className="bp-compare-row header" role="row"><span role="columnheader">Região</span><span role="columnheader">{t('Prev')}</span><span role="columnheader">Final</span><span role="columnheader">Variação</span></div>
         {rows.map(part => {
           const before = fromValues[part.id]
           const after = toValues[part.id]
@@ -775,6 +775,7 @@ export default function BodyProgress() {
 }
 
 export function MeasurementCorrection({point,partId,close}){
+ const inputId=useId()
  const [value,setValue]=useState(point.value),[error,setError]=useState(''),attempt=useRef(false),owner=useRef(useStore.getState().getScopeToken())
  const save=async()=>{
   const store=useStore.getState()
@@ -784,5 +785,5 @@ export function MeasurementCorrection({point,partId,close}){
   if(!await useStore.getState().flushPersistence())throw new Error('local-write-failed')
   return useStore.getState().isScopeCurrent(owner.current)
  }
- return <section><h3>Corrigir medida · {fmtDate(point.date,true)}</h3><NumberField value={value} onChange={setValue} decimal aria-label="Medida em centímetros" disabled={attempt.current}/>{error&&<p role="alert">{error}</p>}<Button onAction={save} onSuccess={close} onError={()=>setError(t('Não foi possível salvar neste dispositivo. Tente novamente.'))}>{t('Save')}</Button></section>
+ return <section className="bp-measurement-correction"><h3>Corrigir medida · {fmtDate(point.date,true)}</h3><label htmlFor={inputId}>Medida em centímetros</label><NumberField id={inputId} className="input" value={value} onChange={setValue} decimal aria-invalid={Boolean(error)} aria-describedby={error?`${inputId}-error`:undefined} disabled={attempt.current}/>{error&&<p id={`${inputId}-error`} role="alert">{error}</p>}<Button variant="primary" onAction={save} onSuccess={close} onError={()=>setError(t('Não foi possível salvar neste dispositivo. Tente novamente.'))}>{t('Save')}</Button></section>
 }

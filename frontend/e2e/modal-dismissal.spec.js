@@ -57,7 +57,8 @@ test('workout sharing keeps the generated card visible from history', async ({ p
   expect(layout.previewHeight).toBeGreaterThan(200)
   expect(layout.cardWidth).toBeGreaterThan(layout.previewHeight * 0.5)
   expect(layout.cardHeight).toBeGreaterThan(200)
-  expect(layout.sheetWidth).toBeCloseTo(layout.cardWidth, 0)
+  expect(layout.sheetWidth).toBeGreaterThanOrEqual(layout.cardWidth - 1)
+  expect(layout.cardWidth).toBeLessThanOrEqual(layout.previewWidth + 1)
 })
 
 test('workout sharing selects one of eleven card layouts with a horizontal swipe', async ({ page }) => {
@@ -65,7 +66,7 @@ test('workout sharing selects one of eleven card layouts with a horizontal swipe
   await page.locator('.sheet').getByRole('button', { name: 'Compartilhar treino', exact: true }).click()
 
   const shareSheet = page.locator('.sheet.share-sheet-modal')
-  const picker = shareSheet.getByRole('tablist', { name: 'Estilos de compartilhamento' })
+  const picker = shareSheet.getByRole('tablist', { name: 'Modelos de compartilhamento' })
   await expect(picker.getByRole('tab')).toHaveCount(11)
   await expect(picker.getByRole('tab', { selected: true })).toHaveText('Premium')
 
@@ -78,7 +79,7 @@ test('workout sharing selects one of eleven card layouts with a horizontal swipe
 test('all share compositions keep five exercise rows and footer within the story', async ({ page }, testInfo) => {
   await openWorkoutHistory(page, true)
   await page.locator('.sheet').getByRole('button', { name: 'Compartilhar treino', exact: true }).click()
-  const tabs = page.getByRole('tablist', { name: 'Estilos de compartilhamento' }).getByRole('tab')
+  const tabs = page.getByRole('tablist', { name: 'Modelos de compartilhamento' }).getByRole('tab')
   for (let i = 0; i < 11; i++) {
     await tabs.nth(i).click()
     const card = page.locator('.workout-story-canvas')

@@ -59,7 +59,7 @@
 .professional-picker-tools{flex:none;display:grid;gap:10px;min-width:0}
 .professional-picker-tools p{margin:0}
 .professional-picker-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.professional-picker-filters select{width:100%;min-width:0;min-height:44px;padding:8px;border:1px solid var(--sep);border-radius:var(--r-sm);color:var(--label);background:var(--field-fill);font:inherit;font-size:13px}
+.professional-picker-filters select{width:100%;min-width:0;min-height:44px;padding:8px;border:1px solid var(--control-border);border-radius:var(--r);color:var(--label);background:var(--field-fill);font:inherit;font-size:16px}
 .professional-picker-results{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
 .professional-picker-row{border-bottom:1px solid var(--sep);padding:0;background:var(--surface)}
 .professional-picker-row:last-child{border-bottom:0}
@@ -67,11 +67,11 @@
 .professional-picker-line{display:flex;align-items:center;gap:8px;padding:8px;min-width:0}
 .professional-picker-line .thumb{flex:none;width:40px;height:40px;border-radius:0}
 .professional-picker-name{flex:1;min-width:0}
-.professional-picker-name strong{display:block;font-size:13px;font-weight:550;line-height:1.4;overflow-wrap:anywhere}
-.professional-picker-name small{display:block;color:var(--label-2);font-size:11px;line-height:1.4;margin-top:2px;overflow-wrap:anywhere}
+.professional-picker-name strong{display:block;font-size:14px;font-weight:600;line-height:20px;overflow-wrap:anywhere}
+.professional-picker-name small{display:block;color:var(--label-2);font-size:13px;line-height:18px;margin-top:2px;overflow-wrap:anywhere}
 .professional-picker-preview-button{display:grid;place-items:center;flex:none;width:44px;height:44px;border:0;border-radius:var(--r-sm);background:transparent;color:var(--label-2);cursor:pointer}
 .professional-picker-preview-button:hover{background:var(--surface-2)}
-.professional-picker-line>.btn{flex:none;width:auto;min-height:44px;padding:8px;font-size:12px}
+.professional-picker-line>.btn{flex:none;width:auto;min-height:44px;padding:8px;font-size:13px}
 .professional-picker-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;border-top:1px solid var(--sep);padding-top:12px}
 .professional-picker-footer>.btn{width:auto;min-height:44px}
 .professional-day-count{margin-left:6px;font-size:11px;font-variant-numeric:tabular-nums;opacity:.7}
@@ -91,7 +91,7 @@
 .professional-prescription-advanced>summary::before{content:'›';font-size:20px}
 .professional-prescription-advanced[open]>summary::before{transform:rotate(90deg)}
 @media(min-width:900px){.management-layout .professional-prescription-editor>.program-fields{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:420px){.professional-picker-line{gap:4px;padding:6px}.professional-picker-line .thumb{width:32px;height:32px}.professional-picker-preview-button{width:44px}.professional-picker-name strong{font-size:12px}.professional-picker-line>.btn{padding-inline:6px;font-size:11px}}
+@media(max-width:420px){.professional-picker-filters{grid-template-columns:minmax(0,1fr)}.professional-picker-line{display:grid;grid-template-columns:32px minmax(0,1fr) 44px;gap:8px;padding:8px}.professional-picker-line .thumb{width:32px;height:32px}.professional-picker-preview-button{width:44px}.professional-picker-line>.btn{grid-column:2/-1;justify-self:stretch;width:100%;padding-inline:8px}}
 body:has(.app-status-global) #app{padding-bottom:170px}
 @media(min-width:900px){.professional-session-detail,.professional-version-compare{grid-template-columns:repeat(2,minmax(0,1fr))}.professional-session-detail>p{grid-column:1/-1}}
 @keyframes dialog-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
@@ -178,7 +178,7 @@ body:has(.app-status-global) #app{padding-bottom:170px}
 .management-accordion-toggle .management-toggle-badge{font-size:12px;font-weight:500;color:var(--management-muted);background:var(--surface);padding:2px 8px;border-radius:99px;border:1px solid var(--sep)}
 .management-scroll-panel{display:grid;gap:10px;max-height:220px;overflow-y:auto;padding:12px;border:1px solid var(--sep);border-top:none;border-radius:0 0 10px 10px;background:var(--surface);overscroll-behavior:contain}
 .management-choice-chips{display:flex;flex-wrap:wrap;gap:8px}
-.management-choice-chip{min-height:36px;padding:6px 12px;border:1px solid var(--sep);border-radius:999px;background:transparent;color:var(--label);font:inherit;font-size:12px;cursor:pointer}
+.management-choice-chip{min-height:44px;padding:8px 12px;border:1px solid var(--sep);border-radius:999px;background:transparent;color:var(--label);font:inherit;font-size:14px;line-height:20px;cursor:pointer}
 .management-choice-chip[aria-pressed="true"]{background:var(--acc-soft);border-color:var(--acc);font-weight:650}
 .management-choice-chip:disabled{opacity:.45;cursor:not-allowed}
 .management-chip-input{display:flex;gap:8px;align-items:center;min-width:0}
@@ -359,7 +359,11 @@ body:has(.app-status-global) #app{padding-bottom:170px}
 .management-button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:9px 14px;border-radius:10px;border:1px solid var(--sep);color:var(--label);background:var(--surface);font-size:14px;font-weight:600;text-decoration:none}
 .management-button-primary{background:var(--acc);color:var(--on-acc);border-color:transparent}
 .training-exercise-card { width:100%; min-width:0; padding:0; overflow:hidden; }
-.training-exercise-card .routine-item-main { width:100%; min-height:64px; padding:12px; text-align:left; }
+.training-exercise-card .routine-item-main { display:flex; align-items:center; gap:12px; width:100%; min-height:64px; padding:12px; text-align:left; }
+.training-exercise-card .routine-item-main > .grow { display:grid; gap:4px; min-width:0; flex:1; }
+.training-exercise-card .routine-item-main > .grow > .tt { display:block; font-size:15px; line-height:21px; font-weight:600; overflow-wrap:anywhere; }
+.training-exercise-card .routine-item-main > .grow > .ss { display:block; margin:0; font-size:14px; line-height:20px; white-space:normal; overflow-wrap:anywhere; }
+.training-exercise-card .routine-item-main > .grow > .ss + .ss { font-size:13px; line-height:18px; }
 .training-exercise-details { padding:12px; overflow-wrap:anywhere; }
 .training-exercise-details .exmedia { max-width:100%; }
 .training-plan-workspace, .plan-library { min-width:0; }
@@ -449,7 +453,10 @@ body:has(.app-status-global) #app{padding-bottom:170px}
 
 /* Shared workspace rhythm, including long translations and mobile actions. */
 .management-record.lrow{margin:0;border-radius:0;background:transparent;min-height:64px;border-bottom:1px solid var(--sep)}
-.professional-insights-preview{margin-block:24px}
+.professional-insights-preview{display:grid;gap:12px;margin-block:24px}
+.professional-insights-preview > p{margin:0}
+.professional-insights-preview > small{display:block;font-size:13px;line-height:18px;overflow-wrap:anywhere}
+.professional-insights-preview > .management-button{justify-self:start}
 .management-invite-list,.management-material-list,.management-person-list{display:grid;gap:0}
 .management-invite,.fpp-material-entry,.management-person-link{border-radius:0;border-bottom:1px solid var(--sep)}
 .management-personal-invite-actions .row-actions{flex-wrap:wrap;gap:8px}

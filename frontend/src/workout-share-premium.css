@@ -1,0 +1,45 @@
+/* First Instagram story model only. All measurements are on the 1080×1920 canvas. */
+.workout-story-canvas.share-premium{background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.share-premium-equipment{position:absolute;inset:0;width:100%;height:100%;color:#0f8b8d;opacity:.18;pointer-events:none}
+.share-premium .share-card-content{height:1920px;min-height:0;padding:112px 72px 144px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:96px 228px 260px 220px 466px minmax(180px,1fr) 64px;gap:20px}
+.share-premium .share-card-content>*{margin:0;min-width:0;min-height:0}
+.share-premium .share-card-brand{align-items:center;padding-bottom:16px;border-bottom:1px solid #303033}
+.share-premium .share-card-logo{width:116px;height:100px;object-fit:contain;filter:none}
+.share-premium .share-card-date{color:#b8b8c2;font-size:28px;letter-spacing:0}
+.share-premium .share-card-hero{display:flex;flex-direction:column;justify-content:center;gap:18px}
+.share-premium .share-card-badge{display:flex;align-items:center;gap:12px;align-self:flex-start;padding:0;background:none;border:0;color:#7ad1cd;font-size:28px;line-height:36px;border-radius:0;letter-spacing:0}
+.share-premium .share-card-badge .icn{width:30px;height:30px}
+.share-premium .share-card-title{margin:0;color:#fff;font-size:72px;line-height:1.06;letter-spacing:-.04em;font-weight:750;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.share-premium .share-card-title.is-long{font-size:56px;-webkit-line-clamp:3}
+.share-premium .share-card-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border-block:1px solid #303033}
+.share-premium .share-stat-box{background:none;border:0;border-radius:0;padding:16px 0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;box-shadow:none;gap:6px}
+.share-premium .share-stat-box:nth-child(even){padding-left:32px;border-left:1px solid #303033}
+.share-premium .share-stat-heading{display:flex;align-items:center;gap:10px}
+.share-premium .share-stat-heading .icn{width:26px;height:26px;color:#7ad1cd}
+.share-premium .share-stat-label{font-size:26px;font-weight:450;line-height:1.2;color:#b8b8c2;text-transform:none;letter-spacing:0}
+.share-premium .share-stat-value{font-size:56px;line-height:1.05;font-weight:700;color:#fff;letter-spacing:-.03em;margin:0;white-space:nowrap}
+.share-premium .share-card-muscles-panel{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:20px 0;background:none;border:0;border-radius:0;box-shadow:none}
+.share-premium .share-muscles-info{flex:1;min-width:0}
+.share-premium h2{font-size:30px;line-height:1.2;font-weight:650;color:#fff;margin:0 0 16px;letter-spacing:-.015em}
+.share-premium .share-muscles-chips{display:flex;flex-wrap:wrap;gap:10px 16px;margin:0}
+.share-premium .share-muscles-chips span{font-size:26px;line-height:1.35;color:#b8b8c2}
+.share-premium .share-muscles-map-wrapper{width:380px;height:230px;flex-shrink:0}
+.share-premium .share-card-map{width:100%;height:100%;filter:none}
+.share-premium .share-card-map .bodymap{width:100%;height:100%;gap:24px;padding:0;margin:0}
+.share-premium .share-card-map .bm-v{width:calc(50% - 12px);height:100%;max-height:none}
+.share-premium .share-card-exercises{padding:20px 0 0;background:none;border:0;border-top:1px solid #303033;border-radius:0;box-shadow:none;overflow:hidden}
+.share-premium .share-card-exercise-list{display:grid;gap:0}
+.share-premium .share-card-exercise{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:8px 0;border-bottom:1px solid #202023;min-height:54px}
+.share-premium .share-premium-exercise-copy{display:grid;gap:3px;min-width:0}
+.share-premium .share-card-exercise-name{font-size:26px;line-height:1.2;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-weight:550;color:#fff}
+.share-premium .share-premium-exercise-copy small{color:#b8b8c2;font-size:20px;line-height:1.2}
+.share-premium .share-card-exercise-load{flex-shrink:0;font-size:28px;font-weight:600;color:#7ad1cd;white-space:nowrap}
+.share-premium .share-card-empty,.share-premium .share-premium-more{margin:8px 0;color:#b8b8c2;font-size:24px}
+.share-premium .share-exercise-highlight{grid-area:auto;display:flex;align-items:center;gap:20px;padding:20px 28px;background:#101012;border:1px solid #303033;border-radius:20px;overflow:hidden}
+.share-premium .share-highlight-copy{flex:1;min-width:0}
+.share-premium .share-highlight-label{font-size:24px;color:#b8b8c2;font-weight:450}
+.share-premium .share-highlight-copy h2{font-size:30px;margin:10px 0;line-height:1.15}
+.share-premium .share-highlight-copy strong{font-size:42px;color:#7ad1cd}
+.share-premium .share-highlight-copy p{font-size:22px;line-height:1.3;color:#b8b8c2;margin:8px 0 0}
+.share-premium .share-highlight-sprite{width:300px;height:100%;max-height:220px;object-fit:contain;flex-shrink:0}
+.share-premium .share-card-footer{grid-row:7;display:flex;flex-direction:row;align-items:flex-end;justify-content:space-between;gap:20px;padding-top:20px;border-top:1px solid #303033;color:#b8b8c2;font-size:24px;letter-spacing:0}

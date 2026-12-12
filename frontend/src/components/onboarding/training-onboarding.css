@@ -36,8 +36,8 @@
 .training-body-map .bodymap { height: 100%; width: 100%; }
 .training-body-map .bm-v { height: 100%; width: 100%; }
 .training-body-choice .journey-note { display: block; margin-top: 9px; }
-.training-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 7px; }
-.training-days button { padding: 12px 2px; font-size: 12px; min-width: 0; }
+.training-days { display: flex; gap: 7px; overflow-x: auto; padding-block: 4px; }
+.training-days button { flex: 1 0 44px; min-width: 44px; padding: 12px 4px; font-size: 14px; }
 .training-callout { display: flex; align-items: flex-start; gap: 11px; padding: 15px; border-left: 2px solid #0f8b8d; background: color-mix(in srgb, #0f8b8d 9%, var(--surface)); color: var(--label-2); font-size: 13px; line-height: 1.55; margin: 0; }
 .training-callout > .icon { flex: 0 0 19px; margin-top: 2px; color: var(--journey-accent, #18b7ba); }
 .training-review__heading { display: flex; gap: 15px; align-items: center; padding-bottom: 20px; border-bottom: 1px solid var(--surface-border); }

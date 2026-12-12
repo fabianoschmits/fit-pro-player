@@ -11,7 +11,7 @@ const goals = {lose_weight:'Perder peso',build_muscle:'Ganhar massa muscular',im
 const levels = {beginner:'Iniciante',intermediate:'Intermediário',advanced:'Avançado'}
 const date = value => value ? professionalDate(value.length === 10 ? `${value}T12:00:00` : value) : missing
 
-export default function ProfessionalStudentIdentity({data, action = undefined}) {
+export default function ProfessionalStudentIdentity({data, action = undefined, compact = false}) {
  const profile = data.profile || {}
  const weights = [...(data.weightHistory || [])].sort((a,b)=>b.measured_on.localeCompare(a.measured_on) || String(b.created_at || '').localeCompare(String(a.created_at || '')))
  const weight = currentProfileWeight({profile,bodyweight:weights.map(row=>({w:Number(row.weight_kg),d:row.measured_on,t:Date.parse(row.created_at)||0}))})
@@ -28,13 +28,13 @@ export default function ProfessionalStudentIdentity({data, action = undefined}) 
   <h3>Medidas corporais</h3>
   {data.measurements?.length ? data.measurements.map(row=><section key={row.id}><h4>{date(row.measured_on)}</h4>{details(Object.entries(row.measurements_cm || {}).map(([part,value])=>[BODY_MEASUREMENT_BY_ID[part]?.label || part,`${weightText(Number(value))} cm`]))}{row.note && <p>{row.note}</p>}</section>) : <p>Nenhuma medida registrada.</p>}
  </section>)
- return <section className="card professional-student-identity" data-facts={fields.length} aria-label={`Resumo de ${data.displayName}`}>
+ return <section className="card professional-student-identity" data-facts={fields.length} data-compact={compact || undefined} aria-label={`Resumo de ${data.displayName}`}>
   <div className="professional-student-heading">
    <ManagementAvatar name={data.displayName} avatarRef={data.avatarRef} userId={data.studentUserId}/>
    <div className="professional-student-heading-text"><h2>{data.displayName}</h2><p>Aluno desde {professionalDate(data.relationshipCreatedAt)}</p></div>
    {action && <div className="professional-student-contact-action">{action}</div>}
   </div>
-  {details(fields)}
+  {!compact && details(fields)}
   <button type="button" className="professional-student-expand" aria-label={`Ver perfil completo de ${data.displayName}`} aria-haspopup="dialog" onClick={open}>Expandir<span aria-hidden="true">＋</span></button>
  </section>
 }

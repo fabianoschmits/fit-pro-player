@@ -15,10 +15,16 @@ test('student summary stays compact on mobile and expands the full body history'
   await expect(card).toContainText('85 kg')
   for (const width of [390,360,320,430]) {
     await page.setViewportSize({width,height:844})
-    const box = await card.boundingBox()
-    expect(box.height).toBeLessThan(240)
-    const tops = await card.locator('dt').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().top))
-    expect(Math.max(...tops)-Math.min(...tops)).toBeLessThan(2)
+    const facts = await card.locator('.professional-student-facts').evaluate(element => ({
+      columns: getComputedStyle(element).gridTemplateColumns.split(' ').length,
+      labels: [...element.querySelectorAll('dt')].map(node => Number.parseFloat(getComputedStyle(node).fontSize)),
+      values: [...element.querySelectorAll('dd')].map(node => Number.parseFloat(getComputedStyle(node).fontSize)),
+      clipped: [...element.querySelectorAll('dt,dd')].some(node => node.scrollWidth > node.clientWidth + 1),
+    }))
+    expect(facts.columns).toBe(2)
+    expect(facts.labels.every(size => size >= 13)).toBe(true)
+    expect(facts.values.every(size => size >= 16)).toBe(true)
+    expect(facts.clipped).toBe(false)
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true)
   }
   await page.setViewportSize({width:390,height:844})

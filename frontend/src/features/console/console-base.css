@@ -433,8 +433,8 @@
 }
 .cx-week-day--on .cx-week-name { color: var(--acc); font-weight: 600; }
 @media (max-width: 400px) {
-  .cx-week-strip { grid-template-columns: repeat(4, 1fr); }
-  .cx-week-day:nth-child(n+5) { display: none; }
+  .cx-week-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 8px; }
+  .cx-week-name { font-size: 12px; line-height: 16px; max-width: 100%; }
 }
 
 /* ── list row (workouts etc) ─────────────────────── */

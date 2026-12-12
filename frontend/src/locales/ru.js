@@ -1326,6 +1326,7 @@ export default {
   "Saving workout…": "Сохранение тренировки…",
   "Continue here": "Продолжить здесь",
   "This workout contains exercises without animations. Replace them with exercises from the catalogue.": "Эта тренировка содержит упражнения без анимации. Замените их упражнениями из каталога.",
+  "Share styles": "Шаблоны публикации",
   ...trainingComparisonLocale('ru'),
   ...trainingCheckinLocale('ru'),
 }

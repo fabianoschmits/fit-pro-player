@@ -25,21 +25,24 @@ export default function ProgressPhotoCompare({ before, after, beforeURL, afterUR
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [loaded, setLoaded] = useState({ before: false, after: false })
+  const activeEditing = controls ? editing : null
+  useEffect(() => { if (!controls) drag.current = null }, [controls])
   const moveDivider = event => {
     if(insightJourney && !interacted.current){interacted.current=true;trackInsight('photo_comparison_interacted',{flow:'photos',step:'interact',journey_id:insightJourney})}
     const rect = stage.current.getBoundingClientRect()
     setDivider(Math.max(0, Math.min(100, (event.clientX - rect.left) / rect.width * 100)))
   }
-  const imageTransform = photo => editing === photo.id ? draft : baseTransform(photo)
-  const editedPhoto = editing === before.id ? before : after
+  const imageTransform = photo => activeEditing === photo.id ? draft : baseTransform(photo)
+  const editedPhoto = activeEditing === before.id ? before : after
   const beginEdit = photo => { setEditing(photo.id); setDraft(baseTransform(photo)); setError('') }
   const confirm = async () => {
+    if (!activeEditing) return
     setSaving(true)
     setError('')
     try { await onSave(editedPhoto, draft); setEditing(null) } catch (failure) { setError(appErrorMessage(failure, 'Não foi possível salvar o alinhamento. Tente novamente.')) } finally { setSaving(false) }
   }
-  const alignmentControls = editing ? <div className="card bp-photo-adjust">
-    <strong>Ajustar alinhamento · {editing === before.id ? 'Antes' : 'Depois'}</strong>
+  const alignmentControls = activeEditing ? <div className="card bp-photo-adjust">
+    <strong>Ajustar alinhamento · {activeEditing === before.id ? 'Antes' : 'Depois'}</strong>
     <p>Arraste a foto ou use os controles. A escala preserva as proporções do corpo.</p>
     {[
       { name: 'scale', label: 'Zoom', min: .1, max: 4, step: .01 },
@@ -57,7 +60,7 @@ export default function ProgressPhotoCompare({ before, after, beforeURL, afterUR
       {!loaded.before || !loaded.after ? <div className="bp-photo-loading"><FppActionFeedback state="loading">Carregando imagens…</FppActionFeedback></div> : null}
       <div className="bp-photo-label before">ANTES <small>{before.date_label || fmtDate(before.photo_date)}</small></div>
       <div className="bp-photo-label after">DEPOIS <small>{after.date_label || fmtDate(after.photo_date)}</small></div>
-      {!editing && <button type="button" className="bp-photo-divider" role="slider" aria-label="Divisor antes e depois" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(divider)} aria-valuetext={`${Math.round(divider)}% antes`} aria-orientation="horizontal" style={{ left: `${divider}%` }}
+      {!activeEditing && <button type="button" className="bp-photo-divider" role="slider" aria-label="Divisor antes e depois" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(divider)} aria-valuetext={`${Math.round(divider)}% antes`} aria-orientation="horizontal" style={{ left: `${divider}%` }}
         onPointerDown={event => { if (event.button !== 0) return; event.currentTarget.setPointerCapture(event.pointerId); moveDivider(event) }}
         onPointerMove={event => { if (event.currentTarget.hasPointerCapture(event.pointerId)) moveDivider(event) }}
         onPointerUp={event => { if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId) }}
@@ -66,7 +69,7 @@ export default function ProgressPhotoCompare({ before, after, beforeURL, afterUR
           if (event.key in changes) { event.preventDefault(); setDivider(n => Math.max(0, Math.min(100, n + changes[event.key]))) }
           if (event.key === 'Home' || event.key === 'End') { event.preventDefault(); setDivider(event.key === 'Home' ? 0 : 100) }
         }}><span aria-hidden="true"><Icon name="chevronLeft" /><Icon name="chevronRight" /></span></button>}
-      {editing && <div className="bp-photo-adjust-drag" aria-label="Arraste para posicionar a foto; também há controles abaixo" onPointerDown={event => {
+      {activeEditing && <div className="bp-photo-adjust-drag" aria-label="Arraste para posicionar a foto; também há controles abaixo" onPointerDown={event => {
         if (saving || event.button !== 0) return
         drag.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY, transform: draft }
         event.currentTarget.setPointerCapture(event.pointerId)
@@ -78,7 +81,7 @@ export default function ProgressPhotoCompare({ before, after, beforeURL, afterUR
     </div>
     {error && <FppActionFeedback state="error">{error}</FppActionFeedback>}
     {children}
-    {controls && (collapsibleControls ? <details className="bp-photo-disclosure" open={Boolean(editing) || undefined}><summary>Ajustar alinhamento</summary>{alignmentControls}
+    {controls && (collapsibleControls ? <details className="bp-photo-disclosure" open={Boolean(activeEditing) || undefined}><summary>Ajustar alinhamento</summary>{alignmentControls}
       {(!before.auto_transform || !after.auto_transform) && <p className="bp-neutral-note">Detecção sem confiança suficiente em uma das fotos. Usamos o enquadramento original; ajuste o alinhamento se desejar.</p>}
     </details> : alignmentControls)}
   </section>

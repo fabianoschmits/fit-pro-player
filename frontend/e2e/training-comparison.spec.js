@@ -26,6 +26,23 @@ async function historyAccount(page, workouts, { theme = 'dark', userId = USER } 
 const screen = page => page.locator('.training-comparison-view')
 const noOverflow = async page => expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
 
+test('mobile comparison reveals every reference and returns to the selected map', async ({ page }, testInfo) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await historyAccount(page, [completed('mobile-comparison')])
+  await page.goto('/#/progress/training-map')
+  for (const width of [320, 390, 430]) {
+    await page.setViewportSize({ width, height: 844 })
+    const disclosure = page.locator('.tc-map-workspace > details')
+    await expect(page.locator('.tc-map-panel:visible')).toHaveCount(1)
+    await disclosure.locator('summary').click()
+    await expect(page.locator('.tc-map-panel:visible')).toHaveCount(3)
+    await noOverflow(page)
+    await page.screenshot({ path: testInfo.outputPath(`training-comparison-expanded-${width}.png`), fullPage: true })
+    await disclosure.locator('summary').click()
+    await expect(page.locator('.tc-map-panel:visible')).toHaveCount(1)
+  }
+})
+
 for (const theme of ['dark', 'light']) {
   test(`progress, completed Home, history, session and muscle selection fit ${theme}`, async ({ page }, testInfo) => {
     const mobile = testInfo.project.name.includes('mobile')

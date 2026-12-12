@@ -23,3 +23,5 @@
 .training-checkin-reason-count { display:flex; justify-content:space-between; gap:12px; padding:6px 0; }
 
 .training-checkin-edit-fields{display:grid;gap:12px;border:0;padding:0;min-width:0}
+.training-checkin-sheet .training-checkin-privacy-row{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;text-align:left}
+.training-checkin-privacy-row>.training-checkin-privacy-summary{min-width:0;color:var(--label-2);font-size:13px;line-height:18px;white-space:normal;overflow-wrap:anywhere}

@@ -67,14 +67,14 @@
 .fpp-journey .input, .fpp-journey .field, .fpp-journey textarea, .fpp-journey select { min-width: 0; width: 100%; min-height: 48px; background: var(--journey-input); color: var(--journey-text); border: 1px solid var(--journey-line); border-radius: 9px; padding: 12px 14px; box-shadow: none; font: inherit; font-size: 15px; }
 .fpp-journey input::placeholder, .fpp-journey textarea::placeholder { color: var(--journey-muted); opacity: .7; }
 .fpp-journey .btn { min-height: 48px; border-radius: 9px; font-size: 14px; font-weight: 700; }
-.fpp-journey .btn.primary { background: var(--journey-accent); color: #fff; border-color: var(--journey-accent); }
+.fpp-journey .btn.primary { background: var(--journey-accent); color: var(--on-acc); border-color: var(--journey-accent); }
 .fpp-journey button:disabled { cursor: default; }
 .fpp-journey .auth-form { position: static; width: 100%; max-width: none; min-height: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 18px; justify-content: flex-start; }
 .fpp-journey .auth-form > label { display: grid; gap: 7px; margin: 0; color: var(--journey-text); font-size: 13px; font-weight: 600; line-height: 1.5; letter-spacing: 0; }
 .fpp-journey .auth-form .input { display: block; height: 48px; min-height: 48px; margin: 0; padding: 12px 14px; background: var(--journey-input); border: 1px solid var(--journey-line); border-radius: 9px; color: var(--journey-text); font-size: 15px; }
 .fpp-journey .auth-form .input:focus { background: var(--journey-input); border-color: var(--journey-focus); }
 .fpp-journey .auth-form .btn { width: 100%; min-height: 48px; margin: 0; background: var(--journey-surface); color: var(--journey-text); border: 1px solid var(--journey-line); border-radius: 9px; font-size: 14px; font-weight: 700; }
-.fpp-journey .auth-form .btn.primary { background: var(--journey-accent); color: #fff; border-color: var(--journey-accent); }
+.fpp-journey .auth-form .btn.primary { background: var(--journey-accent); color: var(--on-acc); border-color: var(--journey-accent); }
 .fpp-journey .auth-form .auth-account-type { margin: 0 0 4px; padding: 0; border: 0; min-width: 0; }
 .fpp-journey .auth-account-type legend { color: var(--journey-muted); padding: 0 0 10px; font-size: 12px; font-weight: 600; }
 .fpp-journey .auth-password-field { display: flex; position: relative; }
@@ -88,9 +88,9 @@
 .fpp-journey .fpp-phone-field label, .fpp-journey .fpp-phone-hint { color: var(--journey-muted); }
 .fpp-journey .auth-form .fpp-phone-field > label { color: var(--journey-text); font-size: 13px; font-weight: 600; }
 .fpp-journey .fpp-phone-country > summary, .fpp-journey .fpp-phone-country-menu { background: var(--journey-input); border-color: var(--journey-line); color: var(--journey-text); }
-.fpp-journey .auth-form .auth-consent { display: flex; align-items: flex-start; gap: 10px; color: var(--journey-muted); font-size: 11px; font-weight: 400; line-height: 1.6; }
+.fpp-journey .auth-form .auth-consent { display: flex; align-items: flex-start; gap: 10px; color: var(--journey-muted); font-size: 13px; font-weight: 400; line-height: 1.5; min-height: 44px; }
 .fpp-journey .auth-consent input { appearance: auto; width: 17px; height: 17px; min-width: 17px; margin: 1px 0 0; accent-color: var(--journey-accent); }
-.fpp-journey .auth-form .link { width: fit-content; max-width: 100%; min-height: 40px; align-self: center; border: 0; background: none; padding: 6px 2px; margin: -6px 0; color: var(--journey-muted); font-size: 12px; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.fpp-journey .auth-form .link { width: fit-content; max-width: 100%; min-height: 44px; align-self: center; border: 0; background: none; padding: 6px 2px; margin: -6px 0; color: var(--journey-muted); font-size: 12px; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 .fpp-journey .auth-form #auth-error, .fpp-journey .auth-email-status { margin: 0; color: #ff9d98; font-size: 12px; line-height: 1.5; }
 .fpp-journey .auth-form #auth-error:empty { display: none; }
 .fpp-journey .auth-form [role="status"] { margin: 0; padding: 12px; color: var(--journey-text); background: color-mix(in srgb, var(--journey-accent) 14%, transparent); border-radius: 9px; font-size: 13px; }
@@ -101,7 +101,7 @@
 .fpp-journey .auth-result__icon svg { width: 26px; height: 26px; }
 .sheet.auth-fullscreen:has(.fpp-journey) { position: fixed; inset: 0; width: 100vw; max-width: none; margin: 0; padding: 0; background: var(--bg, #000); animation: none; }
 .sheet.auth-fullscreen:has(.fpp-journey)::before { display: none; }
-:root[data-theme="light"] .fpp-journey { --journey-bg: var(--bg, #eef2f6); --journey-surface: var(--surface, #fff); --journey-input: #fff; --journey-line: #cbd3da; --journey-text: #142027; --journey-muted: #56636c; --journey-focus: #0f8b8d; }
+:root[data-theme="light"] .fpp-journey { --journey-bg: var(--bg, #eef2f6); --journey-surface: var(--surface, #fff); --journey-input: #fff; --journey-line: var(--control-border); --journey-text: #142027; --journey-muted: #56636c; --journey-focus: #0f8b8d; }
 :root[data-theme="light"] .fpp-journey .fpp-journey__logo { filter: brightness(.18); }
 :root[data-theme="light"] .fpp-journey .auth-form #auth-error, :root[data-theme="light"] .fpp-journey .auth-email-status { color: #ac2822; }
 @media (min-width: 761px) and (max-height: 800px) {
@@ -148,7 +148,7 @@
 .account-restore .btn { justify-self: start; min-height: 44px; }
 
 /* Account surfaces consume the same semantic tokens as the application. */
-.fpp-journey{--journey-bg:var(--bg);--journey-surface:var(--surface);--journey-input:var(--surface);--journey-line:var(--surface-border);--journey-text:var(--label);--journey-muted:var(--label-2);--journey-accent:var(--acc);--journey-focus:var(--focus-ring)}
+.fpp-journey{--journey-bg:var(--bg);--journey-surface:var(--surface);--journey-input:var(--surface);--journey-line:var(--control-border);--journey-text:var(--label);--journey-muted:var(--label-2);--journey-accent:var(--acc);--journey-focus:var(--focus-ring)}
 .fpp-journey .fpp-journey__aside{border-radius:12px}
 .fpp-journey .fpp-journey__heading h1{font-size:28px;line-height:1.2;letter-spacing:-.02em}
 .fpp-journey .journey-choice>svg{color:var(--acc-text)}

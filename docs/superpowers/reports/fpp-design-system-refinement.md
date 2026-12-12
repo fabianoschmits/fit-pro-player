@@ -132,3 +132,46 @@ Banco:as versões202612010003/004/005 constam no histórico remoto. Conferência
 Smoke em produção com browser isolado, fixture somente local e todas requisições Supabase abortadas:Home original, avatar efetivamente decodificado/opacidade final, mensagem, quatro análises e lista de periodização aprovados, sem erros JavaScript. Primeira captura ocorreu durante carregamento; captura refeita após Home e avatar concluírem. Não foi usado login de usuário real. A captura final está no artefato local de testes release-home.png.
 
 Pendências de certificação (não funcionalidades falsas):Android/iOS/Live Activities, teclado físico/iOS e zoom200% real não verificados em dispositivo; revisão linguística humana e inspeção visual individual de cada R/S/combinação não executadas. Paginação do conteúdo de conversa continua sob o contrato existente; laboratório preserva seus temas. Auditoria anterior e limites conhecidos de clientes antigos/Web Locks permanecem válidos. Sem migrations adicionais ou nova auditoria geral.
+
+
+## Revisão mobile e compartilhamento — 2026-12-12
+
+Pedido posterior concluído no código: revisão tela por tela e de superfícies mobile; Home original preservada; somente o primeiro modelo de compartilhamento redesenhado. Esta seção registra a rodada posterior às 47 tarefas, sem substituir as evidências históricas acima.
+
+### Cobertura e evidências
+
+Conferência automatizada e independente: App.jsx possui 83 declarações únicas, sendo 82 paths explícitos e fallback `*`; landing `/` fica fora de Routes. Os 82 paths têm evidência de navegador, incluindo 11 aliases (seis redirects e cinco aliases profissionais). O fallback também foi verificado com rota desconhecida → Home. Cobertura não equivale a todas combinações possíveis de dados, permissões, temas e dispositivos.
+
+| Família | Revisão efetiva e artefatos locais |
+| --- | --- |
+| Pessoal | Home, Plano, rotina/editor, Biblioteca, execução, Flex, timer, conclusão, Evolução e suas análises, BodyMap, semanal, histórico, medidas, peso, fotografias e ciclos. `output/mobile-review/personal/coverage.json`: 77 capturas, 81 entradas incluindo quatro verificações de aliases. Estados populados, vazios, erro, edição, privacidade e somente leitura. |
+| Profissional, aluno e Console | Dashboard, perfil/edição, convites, alunos/resumo/plano/rotina/histórico/anotações/vínculo, solicitações, modelos/programs, materiais, conexão/convite; Insights; ciclos profissionais e de aluno; todas famílias Console, FAQ, suporte, sistema, sprites, laboratórios e experimentos. `frontend/test-results-management/mobile-review/management/manifest.json`: 63 capturas e seis aliases; `test-results-management-details/mobile-review/management-details/`: cinco manifests e 28 capturas adicionais de detalhes, revisões, tabelas e seções compactas. |
+| Conta, público, comunidade e suporte | Landing, autenticação e recuperação, onboarding aluno/profissional, restauração de conta, conta/More, dados pessoais, grupos de Settings, privacidade/jurídico, FAQ/chamados; feed, perfis, notificações, comentários, denúncia, compositor, inbox e conversa. `output/mobile-review/social/coverage-manifest.json`; matriz principal de 44 capturas, incluindo viewport de teclado simulado, mais duas de entry/recovery_sent: os oito estados AuthSheet estão representados. |
+| Experimentos e gates finais | `/tests/home-glass` com URL e componente reais e cinco painéis de `/motion-feedback`: seis capturas em `output/mobile-review/experiments/`. Root: seletor, exportação PNG, todos os 11 modelos sem cortes, privacidade, duração da Home, tema claro de Plano/Evolução/Biblioteca/Conta e fallback; `frontend/test-results-final-mobile/` e `test-results-final-light/`. |
+
+Capturas foram inspecionadas por família, com novas capturas dos achados corrigidos. Não foram apenas rotas resolvidas para fallback. As fixtures são sintéticas e as requisições externas de dados pessoais são interceptadas; nenhum usuário real foi acessado. Artefatos grandes permanecem locais; os specs reproduzem a inspeção e não adicionam imagens ao bundle.
+
+### Alterações entregues
+
+- **Compartilhamento:** Premium preto 1080×1920, anilhas vetoriais discretas, identidade FPP, hierarquia de título/métricas, séries e cargas efetivamente concluídas, BodyMap oficial, cinco exercícios e destaque com sprite existente. PNG final exportado e inspecionado, inclusive pixels do BodyMap. Outros dez modelos conservam o ramo e os estilos originais. Transporte, adapters nativos/web, captura e composição de logo não foram substituídos.
+- **Seletor:** sheet ocupa a largura mobile e respeita visualViewport/safe areas; prévia proporcional, Fechar explícito e ações alcançáveis em tela curta. Modelos com nomes, alvos44, teclado e seleção visível também após swipes. Reutiliza o feedback existente; sem animação que atrase exportação.
+- **Plano/Evolução/execução:** sete dias sempre acessíveis em rail local; nomes e métricas legíveis; visão geral em duas colunas mobile; editor de rotina recupera o sublinhado intencional. Séries expandidas recebem labels e controles44/campos16. Conversão kg/lb do gráfico fica restrita a métricas de massa, sem converter minutos/repetições de modalidades de tempo/cardio.
+- **Fotos e check-in:** prévia usa alinhamento salvo, sem overlay de edição nem perder draft ao voltar. Check-in confirma descarte quando alterado e bloqueia fechamento durante gravação/retry; preserva consentimento, escopo e sincronização. Linha de privacidade não sobrepõe textos. Datas, correção de medidas e campos ficam legíveis.
+- **Profissional/aluno:** cabeçalhos24 e fatos em duas colunas; seções secundárias usam identidade compacta com Expandir para dados completos. Preview de exercício separa nome/prescrição/músculos; formulários/seletores16 e ações44. Ciclos mantêm cards de bloco e steps com accent; correções de tradução de Rascunhos/Ciclo atual. Insights mantém evidência individual e ganha contraste adequado e ação Arquivar traduzida.
+- **Console:** sete dias preservados a320; tabelas de Sistema rolam no próprio contêiner; seletores responsivos de sprites corrigidos; notificações/ações em lote atingíveis. Sexo/objetivo usam labels traduzidos existentes, sem expor enums crus.
+- **Conta/social/suporte:** contraste do CTA real de landing/auth, links/controles44 e campos16; dias de onboarding rolam localmente. FAQ/filtros/consentimento de diagnóstico legíveis. Comentários, denúncia e compositor usam o hook existente de viewport; ações DM acessíveis por toque e nomes extensos limitados. Privacidade tem scroll, foco contido e Escape conforme consentimento prévio; jurídico com alvos44.
+- **Home:** única alteração funcional formata `durationMs` histórico pelo helper existente, corrigindo “NaN min”. Nenhuma alteração visual no avatar, mensagens, metas, IMC ou calendário original.
+
+Sem novas dependências, rotas comerciais, requests adicionais, migrations ou alterações de motor/contratos de backend nesta rodada. Persistência, Web Locks, snapshots, timer/deadline e histórico foram preservados. Revisão independente não encontrou regressão importante; o achado menor do tab selecionado fora da área visível foi corrigido e coberto por swipes repetidos.
+
+### Validação desta rodada
+
+- Rodada final: **82 testes unitários em dez arquivos aprovados**; sete casos de check-in/tradução rechecados após o ajuste de assinatura e tradução, sem novas falhas. Rodadas intermediárias sobrepõem casos e não foram somadas.
+- Browser: sete cenários pessoais e regressão BodyMap; sete sociais mais um de entry/recovery_sent; dois de matriz management e seis de detalhes; dez gates finais root (nove mobile/exportação/contraste e um light/fallback), todos aprovados. Evidências e seleções exatas estão nos specs `mobile-polish*.spec.js`, `training-comparison.spec.js`, `modal-dismissal.spec.js` e `design-refinement.spec.js`. Matrizes são dirigidas, sem suíte indiscriminada.
+- **ESLint completo aprovado**; arquivos finais alterados rechecados. **TypeScript aprovado** após corrigir a inferência de callback sem alterar sua semântica. **i18n aprovado:** 11 packs, 2133 chaves por pack, 1258 chamadas literais e 1324 exercícios pt-BR.
+- **Um único build local `build:vercel` aprovado:** 2413 módulos; bundle principal322,47KB gzip; precache362 entradas/~22,79MB. Avisos conhecidos de import dinâmico de sheets e tempo de plugins, sem erro.
+- **Mesmo dist aprovado no PWA offline:** reload totalmente offline recupera deadline ajustado, mantém referências/snapshots e conclui sem duplicar treino ou duração.
+
+Limites: Chromium automatizado e fixtures não certificam teclado físico iOS/Android, Live Activities, share nativo real nem todos leitores de tela/traduções humanas. Viewport de teclado é simulado. Tema claro recebeu amostra de quatro telas e contraste de18 pares; não se declara matriz completa. Resultados intermediários vermelhos em diretórios antigos foram substituídos por rodadas finais identificadas, não tratados como aprovação.
+
+Rollout desta rodada: gates locais concluídos; commit, prévia READY e produção serão registrados abaixo após confirmação remota. A publicação anterior não contém esta rodada até esse registro.

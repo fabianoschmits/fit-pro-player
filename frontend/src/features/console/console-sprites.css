@@ -4,6 +4,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 /* Queue Switcher Tab: 100 Prioritários vs Fila Geral */
@@ -35,6 +36,7 @@
   cursor: pointer;
   transition: all 0.15s ease;
   white-space: nowrap;
+  min-height: 44px;
 }
 
 .console-sprites-queue-tab:hover {
@@ -98,7 +100,10 @@
   background: transparent;
   color: var(--label-2, #888);
   cursor: pointer;
-  padding: 4px;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  padding: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -198,9 +203,12 @@
   padding: 3px;
   border-radius: 10px;
   border: 1px solid var(--sep, rgba(255, 255, 255, 0.08));
+  max-width: 100%;
+  overflow-x: auto;
 }
 
 .console-sprites-tab {
+  flex: none;
   border: none;
   background: transparent;
   color: var(--label-2, #888);
@@ -211,6 +219,7 @@
   cursor: pointer;
   transition: all 0.15s ease;
   white-space: nowrap;
+  min-height: 44px;
 }
 
 .console-sprites-tab:hover {
@@ -282,8 +291,8 @@
 
 /* Action button: mark completed (+) */
 .console-sprite-check-btn {
-  width: 28px;
-  height: 28px;
+  width: 44px;
+  height: 44px;
   border-radius: 7px;
   border: 1px solid var(--sep, rgba(255, 255, 255, 0.14));
   background: rgba(255, 255, 255, 0.05);
@@ -332,10 +341,11 @@
 }
 
 .console-sprite-name-pt {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--label, #fff);
-  line-height: 1.25;
+  line-height: 20px;
+  overflow-wrap: anywhere;
 }
 
 .console-sprite-id-badge {
@@ -350,9 +360,10 @@
 }
 
 .console-sprite-name-en {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--label-2, #888);
-  line-height: 1.2;
+  line-height: 18px;
+  overflow-wrap: anywhere;
 }
 
 .console-sprite-meta-row {
@@ -407,10 +418,11 @@
   border: none;
   background: transparent;
   color: var(--acc, #45d9b7);
-  font-size: 10.5px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  padding: 1px 3px;
+  min-height: 44px;
+  padding: 8px 4px;
   border-radius: 4px;
 }
 
@@ -450,9 +462,10 @@
   justify-content: center;
   gap: 4px;
   min-width: 96px;
-  padding: 4px 7px;
+  min-height: 44px;
+  padding: 8px;
   border-radius: 5px;
-  font-size: 10.5px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -505,9 +518,10 @@
   background: transparent;
   border: none;
   color: var(--label-2, #888);
-  font-size: 11px;
+  font-size: 13px;
   cursor: pointer;
-  padding: 2px 4px;
+  min-height: 44px;
+  padding: 8px 4px;
 }
 
 .console-sprite-restore-btn:hover {
@@ -524,7 +538,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: max(16px, var(--sat)) max(16px, env(safe-area-inset-right, 0px)) max(16px, var(--sab)) max(16px, env(safe-area-inset-left, 0px));
   animation: fadeInModal 0.2s ease;
 }
 
@@ -539,7 +553,7 @@
   border-radius: 14px;
   max-width: 800px;
   width: 100%;
-  max-height: 88vh;
+  max-height: min(90dvh, calc(100dvh - max(16px, var(--sat)) - max(16px, var(--sab))));
   display: flex;
   flex-direction: column;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
@@ -555,6 +569,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
+  gap: 12px;
   padding: 16px 20px;
   border-bottom: 1px solid var(--sep, rgba(255, 255, 255, 0.08));
 }
@@ -578,7 +593,10 @@
   border: none;
   color: var(--label-2, #888);
   cursor: pointer;
-  padding: 4px;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  padding: 8px;
   border-radius: 6px;
   display: flex;
   align-items: center;
@@ -606,6 +624,8 @@
   padding: 16px 20px;
   overflow-y: auto;
   flex: 1;
+  min-height: 0;
+  overscroll-behavior: contain;
   background: color-mix(in srgb, var(--surface, #1e2422) 80%, black);
 }
 
@@ -631,6 +651,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
+  flex-wrap: wrap;
   padding: 12px 20px;
   border-top: 1px solid var(--sep, rgba(255, 255, 255, 0.08));
 }
@@ -641,22 +662,22 @@
 }
 
 @media (max-width: 600px) {
-  .console-sprites-item {
+  .console-sprite-item {
     flex-wrap: wrap;
   }
-  .console-sprites-actions-col {
+  .console-sprite-actions-col {
     width: 100%;
     align-items: stretch;
     margin-top: 6px;
   }
-  .console-sprites-copy-group {
+  .console-sprite-copy-group {
     flex-direction: row;
+    flex-wrap: wrap;
     width: 100%;
   }
   .console-sprite-copy-btn {
-    flex: 1;
-    font-size: 10.5px;
-    padding: 6px 4px;
+    flex: 1 1 120px;
+    padding: 8px;
     min-width: 0;
   }
 }

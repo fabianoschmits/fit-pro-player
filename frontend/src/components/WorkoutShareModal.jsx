@@ -4,7 +4,7 @@ import { t } from '../lib/i18n.js'
 import { useStore } from '../store/useStore.js'
 
 import './BodyMap.jsx'
-import './Icon.jsx'
+import Icon from './Icon.jsx'
 import { Button } from './ui.jsx'
 import '../workout-themes.css'
 import '../workout-share-layouts.css'
@@ -77,7 +77,7 @@ export async function composeShareImageWithLogo(cardDataUrl, logo, card, {
 }
 
 // ── Main modal component ───────────────────────────────────────────────────
-export function WorkoutShareModal({ w }) {
+export function WorkoutShareModal({ w, onClose }) {
   const st = useStore(s => s.S)
   const [generating, setGenerating] = useState(false)
   const [phase, setPhase] = useState('generating')
@@ -88,7 +88,12 @@ export function WorkoutShareModal({ w }) {
   const canvasRef = useRef(null)   // points to .workout-story-canvas (1080×1920)
   const outerRef = useRef(null)    // points to the visible scaler container
   const layoutSwipe = useRef(null)
+  const layoutTabs = useRef([])
   const activeLayout = WORKOUT_SHARE_LAYOUTS[layoutIndex]
+
+  useEffect(() => {
+    layoutTabs.current[layoutIndex]?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
+  }, [layoutIndex])
 
   const selectLayout = nextIndex => {
     if (operation.current) return
@@ -127,24 +132,6 @@ export function WorkoutShareModal({ w }) {
     scaleCanvas(outerRef.current.getBoundingClientRect())
     return () => obs.disconnect()
   }, [layoutIndex])
-
-  // The modal is as wide as its 9:16 preview. This must not run from the
-  // preview observer itself: changing the sheet width would resize that target
-  // again and can create an observer feedback loop in Chromium.
-  useEffect(() => {
-    const syncSheetWidth = () => {
-      const outer = outerRef.current
-      const sheet = outer?.closest('.sheet.share-sheet-modal')
-      if (!outer || !sheet) return
-      const previewWidth = `${Math.round(outer.getBoundingClientRect().width)}px`
-      if (sheet.style.getPropertyValue('--share-preview-width') !== previewWidth) {
-        sheet.style.setProperty('--share-preview-width', previewWidth)
-      }
-    }
-    syncSheetWidth()
-    window.addEventListener('resize', syncSheetWidth)
-    return () => window.removeEventListener('resize', syncSheetWidth)
-  }, [])
 
   // ── Generate PNG ─────────────────────────────────────────────────────────
   const generateImage = async () => {
@@ -257,10 +244,17 @@ export function WorkoutShareModal({ w }) {
 
   return (
     <div className="workout-share-sheet">
+      <header className="workout-share-heading">
+        <h3>{t('Compartilhar treino')}</h3>
+        <button type="button" className="iconbtn" aria-label={t('Close')} onClick={onClose} disabled={generating}><Icon name="xmark" /></button>
+      </header>
       {/* Story preview frame */}
       <div
         className="workout-share-preview-area"
         data-nodrag
+        id="workout-share-preview"
+        role="tabpanel"
+        aria-labelledby={`share-layout-${activeLayout.id}`}
         onTouchStart={event => startLayoutSwipe(event.touches[0].clientX, event.touches[0].clientY)}
         onTouchEnd={event => finishLayoutSwipe(event.changedTouches[0].clientX, event.changedTouches[0].clientY)}
         onMouseDown={event => startLayoutSwipe(event.clientX, event.clientY)}
@@ -282,8 +276,7 @@ export function WorkoutShareModal({ w }) {
 
       {/* Pinned action buttons */}
       <div className="workout-share-actions">
-        <div className="workout-share-layout-picker" role="tablist" aria-label="Estilos de compartilhamento" data-nodrag>
-          <span className="workout-share-layout-name" aria-live="polite">{activeLayout.name}</span>
+        <div className="workout-share-layout-picker" role="tablist" aria-label={t('Share styles')} data-nodrag>
           <div className="workout-share-layout-dots">
             {WORKOUT_SHARE_LAYOUTS.map((layout, index) => (
               <button
@@ -291,11 +284,24 @@ export function WorkoutShareModal({ w }) {
                 type="button"
                 role="tab"
                 aria-selected={index === layoutIndex}
-                aria-label={`Selecionar estilo ${layout.name}`}
+                id={`share-layout-${layout.id}`}
+                aria-controls="workout-share-preview"
+                tabIndex={index === layoutIndex ? 0 : -1}
+                disabled={generating}
+                ref={node => { layoutTabs.current[index] = node }}
+                onKeyDown={event => {
+                  const next = event.key === 'ArrowRight' ? (index + 1) % WORKOUT_SHARE_LAYOUTS.length
+                    : event.key === 'ArrowLeft' ? (index + WORKOUT_SHARE_LAYOUTS.length - 1) % WORKOUT_SHARE_LAYOUTS.length
+                    : event.key === 'Home' ? 0 : event.key === 'End' ? WORKOUT_SHARE_LAYOUTS.length - 1 : null
+                  if (next === null) return
+                  event.preventDefault()
+                  selectLayout(next)
+                  layoutTabs.current[next]?.focus()
+                }}
                 className="workout-share-layout-dot"
                 onClick={() => selectLayout(index)}
               >
-                <span className="sr-only">{layout.name}</span>
+                <span>{layout.name}</span>
               </button>
             ))}
           </div>

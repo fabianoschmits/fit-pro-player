@@ -8,6 +8,7 @@ import { loadOfWorkouts, rankOf, MUSCLE_NAME } from '../lib/muscles.js'
 import BodyMap from './BodyMap.jsx'
 import Icon from './Icon.jsx'
 import '../workout-share-compact.css'
+import '../workout-share-premium.css'
 
 const SHARE_FRAME_LOADERS = import.meta.glob('../assets/exercise-sprites/*/frames.js', { import: 'default' })
 
@@ -15,7 +16,7 @@ export function selectShareExerciseFrame(frames) {
   return Array.isArray(frames) && frames.length > 1 ? frames[Math.min(3, frames.length - 1)] : null
 }
 
-function ExerciseHighlight({ row, unit = undefined }) {
+function ExerciseHighlight({ row, unit = undefined, labelFirst = false }) {
   const [asset, setAsset] = useState(null)
   const slug = exerciseGuideAsset(row)?.slug
   useEffect(() => {
@@ -34,7 +35,7 @@ function ExerciseHighlight({ row, unit = undefined }) {
         <span className="share-highlight-label">{t('Destaque do treino')}</span>
         <h2>{row.name}</h2>
         <strong>{row.maxWeight > 0 ? `${fmtNum(toDisplayMass(row.maxWeight, unit))} ${unit}` : t('Peso corporal')}</strong>
-        <p>{row.completedSets} {t('séries')} · {row.reps} {t('repetições')}</p>
+        <p>{labelFirst ? `${t('Sets')}: ${row.completedSets} · ${t('Reps')}: ${row.reps}` : <>{row.completedSets} {t('séries')} · {row.reps} {t('repetições')}</>}</p>
       </div>
       {ready && asset.source && <img className="share-highlight-sprite" src={asset.source} alt={row.name} data-exercise-id={row.id} />}
     </section>
@@ -128,6 +129,7 @@ function formatWorkoutTitle(name) {
 
 function PerformanceCard({ w, st, innerRef, themeId, layoutId = 'premium' }) {
   const summary = buildWorkoutShareSummary(w, st)
+  if (layoutId === 'premium') return <PremiumPerformanceCard summary={summary} st={st} innerRef={innerRef} themeId={themeId} />
   const tagsToShow = summary.muscleTags.slice(0, 3)
 
   return (
@@ -258,6 +260,69 @@ function PerformanceCard({ w, st, innerRef, themeId, layoutId = 'premium' }) {
             <span>www.fitpp.com.br</span>
           </div>
         </footer>
+      </div>
+    </div>
+  )
+}
+
+// The first model has its own composition. Other models retain their markup,
+// metrics and skins until they are reviewed separately.
+function PremiumPerformanceCard({ summary, st, innerRef, themeId }) {
+  const rows = summary.exerciseRows.filter(row => row.completedSets > 0)
+  const completedSets = rows.reduce((total, row) => total + row.completedSets, 0)
+  const metrics = [
+    ['clock', summary.duration, t('Duration')],
+    ['list', completedSets, t('Sets')],
+    ['dumbbell', rows.length, t('Exercises')],
+    ['plate', summary.topLoad.weight > 0 ? summary.topLoadLabel : '—', t('Maior carga')],
+  ]
+  return (
+    <div ref={innerRef} className={`workout-story-canvas share-premium share-layout-premium ${summary.highlight ? 'has-highlight' : ''} ${themeId || ''}`}>
+      <svg className="share-premium-equipment" viewBox="0 0 1080 1920" aria-hidden="true">
+        <g fill="none" stroke="currentColor" strokeWidth="2">
+          <circle cx="1070" cy="240" r="284" /><circle cx="1070" cy="240" r="244" /><circle cx="1070" cy="240" r="54" />
+          <rect x="1030" y="14" width="80" height="28" rx="14" />
+          <rect x="1030" y="14" width="80" height="28" rx="14" transform="rotate(120 1070 240)" />
+          <rect x="1030" y="14" width="80" height="28" rx="14" transform="rotate(240 1070 240)" />
+          <circle cx="-50" cy="1580" r="250" /><circle cx="-50" cy="1580" r="220" /><circle cx="-50" cy="1580" r="44" />
+          <rect x="-90" y="1382" width="80" height="28" rx="14" transform="rotate(90 -50 1580)" />
+        </g>
+      </svg>
+      <div className="share-card-content">
+        <header className="share-card-brand">
+          <img src="/brand-logo.png" alt="Fit Pro Player" className="share-card-logo" />
+          <span className="share-card-date">{summary.date}</span>
+        </header>
+        <section className="share-card-hero">
+          <span className="share-card-badge"><Icon name="check" />{t('Treino concluído')}</span>
+          <h1 className={`share-card-title${summary.name.length > 48 ? ' is-long' : ''}`}>{summary.name}</h1>
+        </section>
+        <section className="share-card-stats" aria-label={t('Workout summary')}>
+          {metrics.map(([icon, value, label]) => <div className="share-stat-box" key={icon}>
+            <div className="share-stat-heading"><Icon name={icon} /><small className="share-stat-label">{label}</small></div>
+            <strong className="share-stat-value">{value}</strong>
+          </div>)}
+        </section>
+        <section className="share-card-muscles-panel">
+          <div className="share-muscles-info">
+            <h2>{t('Músculos trabalhados')}</h2>
+            <div className="share-muscles-chips">{summary.muscleTags.slice(0, 5).map(tag => <span key={tag}>{tag}</span>)}</div>
+          </div>
+          <div className="share-muscles-map-wrapper"><div className="share-card-map">
+            <BodyMap load={summary.load} body={st.body || 'male'} view="both" decorative captureSafe />
+          </div></div>
+        </section>
+        <section className="share-card-exercises">
+          <h2>{t('O que você treinou')}</h2>
+          <div className="share-card-exercise-list">{rows.slice(0, 5).map((row, index) => <div className="share-card-exercise" key={`${row.id}-${index}`}>
+            <div className="share-premium-exercise-copy"><span className="share-card-exercise-name">{row.name}</span><small>{t('Sets')}: {row.completedSets}</small></div>
+            <strong className="share-card-exercise-load">{row.maxWeight > 0 ? `${fmtNum(toDisplayMass(row.maxWeight, summary.displayUnit))} ${summary.displayUnit}` : t('Peso corporal')}</strong>
+          </div>)}</div>
+          {!rows.length && <p className="share-card-empty">{t('Nenhum exercício registrado')}</p>}
+          {rows.length > 5 && <p className="share-premium-more">+{rows.length - 5} {t('exercícios')}</p>}
+        </section>
+        {summary.highlight && <ExerciseHighlight row={summary.highlight} unit={summary.displayUnit} labelFirst />}
+        <footer className="share-card-footer"><span>FIT PRO PLAYER</span><span>fitpp.com.br</span></footer>
       </div>
     </div>
   )

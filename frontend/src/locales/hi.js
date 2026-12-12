@@ -1326,6 +1326,7 @@ export default {
   "Saving workout…": "वर्कआउट सेव हो रहा है…",
   "Continue here": "यहाँ जारी रखें",
   "This workout contains exercises without animations. Replace them with exercises from the catalogue.": "इस वर्कआउट में बिना एनीमेशन वाले व्यायाम हैं। उन्हें कैटलॉग के व्यायामों से बदलें।",
+  "Share styles": "शेयर करने के डिज़ाइन",
   ...trainingComparisonLocale('hi'),
   ...trainingCheckinLocale('hi'),
 }

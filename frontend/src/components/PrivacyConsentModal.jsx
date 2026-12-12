@@ -4,6 +4,8 @@ import { useAuth } from '../auth/AuthProvider.jsx'
 import { getBrowserSupabaseClient } from '../lib/supabase-client.js'
 import { DEFAULT_PRIVACY_CONSENT, readPrivacyConsent, savePrivacyConsent, setAnalyticsConsentAccount, hasPendingAnalyticsRevocation, setPendingAnalyticsRevocation } from '../lib/privacy-consent.js'
 import { Button } from './ui.jsx'
+import Icon from './Icon.jsx'
+import { useDialogFocus } from '../lib/dialog-focus.js'
 
 const REMOTE_PURPOSE = 'cookie_preferences'
 
@@ -23,6 +25,8 @@ export default function PrivacyConsentModal() {
   const [ready, setReady] = useState(false)
   const [visible, setVisible] = useState(false)
   const [saveError, setSaveError] = useState('')
+  const surface = useRef(null)
+  useDialogFocus(surface, { active: ready && visible, onClose: consent ? () => { setVisible(false); setCustomizing(false) } : undefined })
 
   useEffect(() => {
     let active = true
@@ -77,8 +81,8 @@ export default function PrivacyConsentModal() {
   return <div className="privacy-consent-backdrop" role="presentation" onClick={event => {
     if (event.target === event.currentTarget && consent) closeAfterSave()
   }}>
-    <section className="privacy-consent-modal" role="dialog" aria-modal="true" aria-labelledby="privacy-consent-title">
-      <div className="privacy-consent-heading"><div><span className="privacy-consent-kicker">PRIVACIDADE</span><h2 id="privacy-consent-title">Privacidade e cookies</h2></div><button type="button" className="privacy-consent-settings" aria-label="Personalizar privacidade" onClick={() => setCustomizing(value => !value)}>⚙</button></div>
+    <section ref={surface} tabIndex={-1} className="privacy-consent-modal" role="dialog" aria-modal="true" aria-labelledby="privacy-consent-title">
+      <div className="privacy-consent-heading"><div><span className="privacy-consent-kicker">PRIVACIDADE</span><h2 id="privacy-consent-title">Privacidade e cookies</h2></div><button type="button" className="privacy-consent-settings" aria-label="Personalizar privacidade" onClick={() => setCustomizing(value => !value)}><Icon name="gear" /></button></div>
       <p>Usamos dados necessários para o app funcionar. Você pode escolher se permite recursos opcionais.</p>
       {!customizing ? <div className="privacy-consent-actions"><Button feedback="persistence" variant="primary" onAction={() => save(all)} onSuccess={closeAfterSave} loadingLabel="Salvando…" successLabel="Salvo" errorLabel="Tentar novamente">Aceitar</Button><button type="button" className="btn ghost" onClick={() => setCustomizing(true)}>Personalizar</button></div> : <>
         <div className="privacy-consent-options">

@@ -440,52 +440,53 @@
 }
 
 .workout-player-page .wp-series-details .exercise-input-card {
-  --wp-cols: 1;
   padding: 8px 6px;
-  overflow-x: hidden;
   max-width: 100%;
   box-sizing: border-box;
 }
-.workout-player-page .wp-series-details .exercise-input-card:has(.r-sp) { --wp-cols: 2; }
-.workout-player-page .wp-series-details .exercise-input-card:has(.eff3) { --wp-cols: 3; }
-.workout-player-page .wp-series-details :is(.setrow, .sethead) {
+.workout-player-page .wp-series-details .sethead { display: none; }
+.workout-player-page .wp-series-details .setrow {
   display: grid;
-  grid-template-columns: 32px repeat(var(--wp-cols), minmax(0, 1fr)) 40px;
-  gap: 6px;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  gap: 8px;
   min-width: 0;
   width: 100%;
   box-sizing: border-box;
   margin-inline: 0;
   padding-inline: 0;
 }
-.workout-player-page .wp-series-details .sethead { text-transform: none; letter-spacing: 0; color: var(--label-2); }
-.workout-player-page .wp-series-details .sethead :is(.n-sp) { width: 32px; }
-.workout-player-page .wp-series-details .sethead :is(.ck-sp) { width: 40px; }
-.workout-player-page .wp-series-details .setrow .n { justify-self: center; }
+.workout-player-page .wp-series-details .setrow .n { justify-self: start; }
+.workout-player-page .wp-series-details .setrow > :is(.chk,.wp-set-status) { grid-column: 2; grid-row: 1; }
 .workout-player-page .wp-series-details .wp-table-cell { min-width: 0; }
 .workout-player-page .wp-series-details .setrow .stp {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px minmax(40px, .65fr) 44px;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 4px;
   min-width: 0;
   width: 100%;
 }
+.workout-player-page .wp-set-field-label { min-width: 0; font-size: 13px; line-height: 18px; overflow-wrap: anywhere; color: var(--label-2); }
 .workout-player-page .wp-series-details .setrow .stp button {
-  width: 32px;
-  min-width: 28px;
-  height: 40px;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
   flex: none;
   padding: 0;
 }
 .workout-player-page .wp-series-details .setrow .stp .num {
-  min-height: 40px;
-  font-size: 15px;
+  min-height: 44px;
+  font-size: 16px;
   min-width: 0;
   padding: 0 2px;
 }
 .workout-player-page .wp-series-details .setrow .chk,
-.workout-player-page .wp-set-status { display: grid; place-items: center; width: 40px; height: 40px; }
+.workout-player-page .wp-set-status { display: grid; place-items: center; width: 44px; height: 44px; }
 .workout-player-page .wp-set-status { color: var(--label-3); }
 .workout-player-page .wp-series-details .wp-add-set-btn {
   width: 100%;
-  min-height: 42px;
+  min-height: 44px;
   margin-top: 8px;
   border-radius: 10px;
   border: 1px dashed var(--sep-op);
@@ -632,12 +633,13 @@ body:has(.workout-player-page) #timer .btn { min-height: 44px; }
 }
 
 .workout-player-page .workout-exercise-queue-item { position: relative; width: 144px; min-width: 144px; display: flex; }
-.workout-player-page .workout-exercise-edit { position: absolute; z-index: 1; top: 2px; right: 2px; width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--acc); font-size: 14px; cursor: pointer; }
+.workout-player-page .workout-exercise-queue-item:has(>.workout-exercise-edit) { width: 192px; min-width: 192px; gap: 4px; align-items: flex-start; }
+.workout-player-page .workout-exercise-edit { order: 1; flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--acc); font-size: 20px; cursor: pointer; }
 .workout-player-page .workout-exercise-edit:disabled { opacity: .32; cursor: default; }
 .workout-player-page .workout-exercise-edit:focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; border-radius: 5px; }
 .workout-player-page .workout-exercise-remove { color: var(--red); }
 .workout-player-page .workout-exercise-queue-actions { display: flex; flex-direction: column; gap: 6px; align-self: center; flex-shrink: 0; }
-.workout-player-page .wp-queue-details .workout-exercise-queue-actions .workout-exercise-add { width: 32px; min-width: 32px; height: 44px; padding: 0; font-size: 16px; }
+.workout-player-page .wp-queue-details .workout-exercise-queue-actions .workout-exercise-add { width: 44px; min-width: 44px; height: 44px; padding: 0; font-size: 20px; }
 
 .workout-player-page .wp-series-segment.is-executing { position: relative; }
 .workout-player-page .wp-series-segment.is-executing .wp-execution-signal { inset: -2px; padding: 1px; border-radius: inherit; }

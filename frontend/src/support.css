@@ -25,7 +25,7 @@
 .support-search:focus { background: var(--bg); }
 .support-category-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; max-width: 100%; scrollbar-width: none; }
 .support-category-row::-webkit-scrollbar { display: none; }
-.support-filter { border: 1px solid var(--line); color: var(--muted); background: transparent; border-radius: 999px; padding: 8px 12px; white-space: nowrap; cursor: pointer; flex: none; }
+.support-filter { min-height: 44px; font: inherit; font-size: 14px; border: 1px solid var(--line); color: var(--muted); background: transparent; border-radius: 999px; padding: 8px 12px; white-space: nowrap; cursor: pointer; flex: none; }
 .support-filter.active { color: var(--ink); border-color: var(--acc); background: color-mix(in srgb, var(--acc) 14%, transparent); }
 .support-faq-list, .support-ticket-list { display: grid; gap: 10px; width: 100%; max-width: 100%; box-sizing: border-box; }
 .support-faq-item {
@@ -61,11 +61,15 @@
 @keyframes support-answer-enter { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
 .support-form, .support-reply { display: grid; gap: 16px; margin-top: 18px; width: 100%; max-width: 100%; box-sizing: border-box; }
 .support-form label { display: grid; gap: 8px; color: var(--muted); font-size: .9rem; width: 100%; box-sizing: border-box; }
-.support-form select, .support-form input, .support-form textarea { width: 100%; box-sizing: border-box; max-width: 100%; }
+.support-form .support-diagnostics-consent { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 14px; line-height: 1.5; cursor: pointer; }
+.support-diagnostics-consent input { flex: 0 0 24px; width: 24px; height: 24px; margin: 0; accent-color: var(--acc); }
+.support-form select, .support-form input:not([type="checkbox"]), .support-form textarea { width: 100%; box-sizing: border-box; max-width: 100%; }
 .support-form select { appearance: none; }
 .support-field-error, .support-error { color: var(--red, #ff6b6b); overflow-wrap: anywhere; }
 .support-success { color: var(--teal, #55d6be); overflow-wrap: anywhere; }
 .support-list-actions { display: flex; justify-content: flex-end; margin: 18px 0; gap: 8px; align-items: center; width: 100%; box-sizing: border-box; flex-wrap: wrap; }
+.support-ticket-filter { display: grid; gap: 8px; margin-bottom: 16px; color: var(--label-2); font-size: 13px; }
+.support-ticket-filter select { width: 100%; min-height: 44px; font-size: 16px; }
 .support-status {
   display: inline-flex; align-items: center; gap: 5px;
   border-radius: 999px; padding: 4px 10px; font-size: .72rem; font-style: normal; white-space: nowrap;
@@ -397,5 +401,5 @@
 .chat-page :is(button,summary){min-width:44px;min-height:44px}
 .chat-page :is(input,textarea){font-size:16px}
 .chat-header .app-header{min-height:52px}
-.support-form :is(input,select,textarea){font-size:16px;border-radius:10px}
+.support-form :is(input:not([type="checkbox"]),select,textarea){font-size:16px;border-radius:10px}
 .support-ticket-list{border-radius:12px;overflow:hidden}

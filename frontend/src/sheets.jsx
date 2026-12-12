@@ -1224,7 +1224,7 @@ function DayAssign({ day, close }) {
 }
 export const dayAssignSheet = day => ui().openSheet(close => <DayAssign day={day} close={close} />)
 
-export const workoutShareSheet = w => ui().openSheet(() => <WorkoutShareModal w={w} />, { className: 'share-sheet-modal' })
+export const workoutShareSheet = w => ui().openSheet((_complete, sheet) => <WorkoutShareModal w={w} onClose={() => ui().requestCloseSheet(sheet.id, 'button')} />, { className: 'share-sheet-modal', title: t('Compartilhar treino') })
 
 function WorkoutSetLabel({ label = undefined }) {
   const rir = label.match(/^(.*?)( \(RIR [^)]+\))$/)

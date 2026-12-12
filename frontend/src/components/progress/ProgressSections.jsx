@@ -390,7 +390,7 @@ export default function ProgressSections({ section = 'overview' }) {
   const onE1 = showE1 && exMetric === 'e1rm'
   const onEff = showEff && exMetric === 'effort'
   const topPts = exPts.map((p, i) => ({
-    t: p.t, y: displayMass(p.y), d: p.d,
+    t: p.t, y: curCardio || curTimed ? p.y : displayMass(p.y), d: p.d,
     // 0 RIR (nothing left) is a full dot, 4+ a faint one; unrated sessions keep the plain line.
     m: exRir[i] == null ? null : 1 - Math.min(4, Math.max(0, exRir[i])) / 4,
     note: exRir[i] == null ? undefined : hd + ' ' + fmtNum(toScale(kind, exRir[i]))

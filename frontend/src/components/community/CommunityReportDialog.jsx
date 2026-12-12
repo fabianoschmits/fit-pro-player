@@ -7,10 +7,12 @@ import Icon from '../Icon.jsx'
 import { createSupportRepository } from '../../lib/support.js'
 import { useDialogFocus } from '../../lib/dialog-focus.js'
 import { useFppAction } from '../useFppAction.js'
+import useChatViewport from '../useChatViewport.js'
 
 const reasons = [['spam', 'Spam ou atividade suspeita'], ['harassment', 'Assédio ou discurso de ódio'], ['inappropriate', 'Conteúdo impróprio'], ['misinformation', 'Informação enganosa'], ['other', 'Outro motivo']]
 
 export default function CommunityReportDialog({ client, target = undefined, onClose }) {
+  const viewportRoot = useChatViewport()
   const dialog = useRef(null), repository = useMemo(() => createSupportRepository({ client }), [client])
   const [reason, setReason] = useState(''), [description, setDescription] = useState(''), [error, setError] = useState(''), [success, setSuccess] = useState(false)
   const action = useFppAction({
@@ -24,7 +26,7 @@ export default function CommunityReportDialog({ client, target = undefined, onCl
   useDialogFocus(dialog, { onClose, locked: action.locked, titleId: 'community-report-title' })
   const submit = event => { event.preventDefault(); void action.run(event) }
   const contentName = target.targetKind === 'post' ? 'esta publicação' : 'este comentário'
-  return <div className="community-overlay community-overlay--report" onMouseDown={event => event.target === event.currentTarget && !action.locked && onClose()}>
+  return <div ref={viewportRoot} className="community-overlay community-overlay--report" onMouseDown={event => event.target === event.currentTarget && !action.locked && onClose()}>
     <motion.form ref={dialog} role="dialog" aria-modal="true" aria-label="Denunciar conteúdo" className="community-report-dialog" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }} onSubmit={submit}>
       <div className="community-sheet-title"><h2 id="community-report-title">Denunciar conteúdo</h2><button type="button" aria-label="Fechar denúncia" disabled={action.locked} onClick={onClose}><Icon name="xmark" /></button></div>
       <div className="community-report-body"><div className="community-report-person">{target.avatarRef && isAvatarId(target.avatarRef) ? <img src={avatarSrc(target.avatarRef)} alt="" /> : <b>{(target.authorName || 'U')[0]}</b>}<p>Denunciando conteúdo de <strong>{target.authorName || 'Usuário'}</strong>.</p></div><p>Conte o que aconteceu com {contentName}. A pessoa denunciada não verá sua identidade.</p><fieldset><legend>Motivo da denúncia</legend><div className="community-report-options">{reasons.map(([value, label]) => <label key={value}><input type="radio" name="community-report-reason" value={value} checked={reason === value} onChange={() => { setReason(value); setError('') }} /> <span>{label}</span></label>)}</div></fieldset>

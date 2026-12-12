@@ -1326,6 +1326,7 @@ export default {
   "Saving workout…": "Zapisywanie treningu…",
   "Continue here": "Kontynuuj tutaj",
   "This workout contains exercises without animations. Replace them with exercises from the catalogue.": "Ten trening zawiera ćwiczenia bez animacji. Zastąp je ćwiczeniami z katalogu.",
+  "Share styles": "Szablony udostępniania",
   ...trainingComparisonLocale('pl'),
   ...trainingCheckinLocale('pl'),
 }

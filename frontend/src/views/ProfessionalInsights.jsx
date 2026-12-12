@@ -60,7 +60,7 @@ export default function ProfessionalInsights(){
  <Link className="management-button management-button-primary" to={actionPath}>{t(actionPath.endsWith('/plan')?selected.suggestedAction:'View student history')} ›</Link>
  <Button disabled={busy} onClick={()=>mark('reviewed')}>{t('Mark as reviewed')}</Button>
  <details><summary>{t('Follow up later')}</summary>{[1,3,7].map(days=><Button key={days} disabled={busy} onClick={()=>mark('snoozed',days)}>{t('In {0} days',days)}</Button>)}</details>
- <Button variant="ghost" disabled={busy} onClick={()=>mark(selected.status==='archived'?'new':'archived')}>{t(selected.status==='archived'?'Restore follow-up':'Archive')}</Button>
+ <Button variant="ghost" disabled={busy} onClick={()=>mark(selected.status==='archived'?'new':'archived')}>{t(selected.status==='archived'?'Restore follow-up':'Arquivar')}</Button>
  </>:<>
  <div className="professional-insights-metrics">{[['Active students',counts.activeStudents],['Students needing attention',counts.pendingStudents],['New alerts',counts.newAlerts],['Reviewed',counts.reviewedAlerts]].map(([key,value])=><div className="card" key={key}><strong>{value}</strong><span>{t(key)}</span></div>)}</div>
  <p className="small dim">{t('Indicators refer to loaded students.')} {data?.items?.length||0} / {data?.total||0}</p>
