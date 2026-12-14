@@ -61,7 +61,7 @@ it('offers recovery and releases detached blockers only after confirmed discard'
  window.confirm.mockReturnValue(true);act(()=>form.confirmDiscard());expect(form.draft.title).toBe('');expect(form.dirty).toBe(false);expect(form.recovered).toBe(false);expect(canReloadForUpdate({})).toBe(true)
 })
 
-function ModelForm(){form=useFormDraft({draftKey:'model:scoped-reload',persistModel:true,initialValue:{workspace:{routines:[],week:{}},metadata:{title:'Original',description:''}}});return null}
+function ModelForm({initialTitle='Original'}={}){form=useFormDraft({draftKey:'model:scoped-reload',persistModel:true,initialValue:{workspace:{routines:[],week:{}},metadata:{title:initialTitle,description:''}}});return null}
 function RecoverableModelForm(){form=useFormDraft({draftKey:'model:scoped-reload',persistModel:true,initialValue:{workspace:{routines:[],week:{}},metadata:{title:'Original',description:''}}});return <DraftRecovery memory={form}/>}
 it('persists model edits through account cache reload while isolating other accounts',async()=>{
  const owner='cccccccc-cccc-4ccc-8ccc-cccccccccccc',other='dddddddd-dddd-4ddd-8ddd-dddddddddddd'
@@ -94,6 +94,29 @@ describe('durable model draft writes', () => {
   act(() => root.render(<ModelForm />))
  })
  afterEach(() => { vi.restoreAllMocks(); useStore.setState({ flushPersistence: originalFlush }); writer?.dispose() })
+ it('final release persists immutable base metadata through real cache recovery',async()=>{
+  await act(async()=>{await edit()})
+  const base={title:'Original',description:'',objective:''}
+  expect(JSON.parse(localStorage.getItem(cache)).state.professionalProgramDrafts[key].baseMetadata).toEqual(base)
+  act(()=>root.render(null))
+  await act(async()=>{await useStore.getState().activateLocalScope(other)})
+  await act(async()=>{await useStore.getState().activateLocalScope(owner)})
+  act(()=>root.render(<ModelForm initialTitle="External rename"/>))
+  expect(form.baseMetadata).toEqual(base)
+  expect(form.draft.metadata.title).toBe('Unsaved private model')
+ })
+ it('final release restores a fresh baseline after confirmed legacy draft discard',async()=>{
+  act(()=>root.render(null))
+  act(()=>useStore.getState().update(state=>{state.professionalProgramDrafts={[key]:{title:'Legacy draft',description:'',workspace:{routines:[],week:{}}}}}))
+  await act(async()=>{await useStore.getState().activateLocalScope(other)})
+  await act(async()=>{await useStore.getState().activateLocalScope(owner)})
+  claim()
+  act(()=>root.render(<ModelForm/>))
+  expect(form.baseMetadata).toBeNull()
+  await act(async()=>{expect(await form.discardDraft()).toBe(true)})
+  expect(form.baseMetadata).toEqual({title:'Original',description:'',objective:''})
+  expect(JSON.parse(localStorage.getItem(cache)).state.professionalProgramDrafts[key]).toBeUndefined()
+ })
 
  it('retains a quota-failed edit and retries its real scoped cache write', async () => {
   const write = vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new Error('quota') })

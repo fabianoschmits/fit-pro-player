@@ -26,7 +26,8 @@ useStore.subscribe(() => {
 })
 const subscribe = listener => { listeners.add(listener); const off = useStore.subscribe(listener); return () => { listeners.delete(listener); off() } }
 const writes = new Map()
-const modelValue = draft => ({ title: draft.metadata.title || '', description: draft.metadata.description || '', workspace: draft.workspace, updatedAt: new Date().toISOString() })
+const baseMetadataOf = value => value && typeof value.title === 'string' && typeof value.description === 'string' && typeof value.objective === 'string' ? {title:value.title,description:value.description,objective:value.objective} : null
+const modelValue = entry => ({ title: entry.draft.metadata.title || '', description: entry.draft.metadata.description || '', objective: entry.draft.metadata.objective || '', baseMetadata: entry.baseMetadata, workspace: entry.draft.workspace, updatedAt: new Date().toISOString() })
 const currentEntry = entry => useStore.getState().isScopeCurrent(entry.token) && drafts.get(entry.key)
 const writable = entry => !useUI.getState().sessionReadOnly && canWriteActiveSession(storageKeyForScope(entry.token.scope))
 function setEntry(entry, patch) {
@@ -47,7 +48,7 @@ function persistDraft(entry, draftKey, mode = 'edit') {
       const saved = store.update(state => {
         state.professionalProgramDrafts ||= {}
         if (removing) delete state.professionalProgramDrafts[draftKey]
-        else state.professionalProgramDrafts[draftKey] = modelValue(entry.draft)
+        else state.professionalProgramDrafts[draftKey] = modelValue(entry)
       })
       if (saved === false) {
         // update sets S even when quota rejects its synchronous cache write.
@@ -64,7 +65,7 @@ function persistDraft(entry, draftKey, mode = 'edit') {
         if ((latest.version || 0) !== version) throw new Error('draft-changed')
         const draft = mode === 'discard' ? latest.initial : latest.draft
         latest.release?.()
-        setEntry(entry, { draft, initial: mode === 'save' ? draft : latest.initial, dirty: false, release: null })
+        setEntry(entry, { draft, baseMetadata: {title:draft.metadata.title || '',description:draft.metadata.description || '',objective:draft.metadata.objective || ''}, initial: mode === 'save' ? draft : latest.initial, dirty: false, release: null })
       }
       if (drafts.get(entry.key)?.request === request) setEntry(entry, { persistenceState: 'saved' })
       return true
@@ -76,7 +77,7 @@ function persistDraft(entry, draftKey, mode = 'edit') {
         const beforeRestore = useStore.getState().S
         const restored = useStore.getState().update(state => {
           state.professionalProgramDrafts ||= {}
-          state.professionalProgramDrafts[draftKey] = modelValue(drafts.get(entry.key).draft)
+          state.professionalProgramDrafts[draftKey] = modelValue(drafts.get(entry.key))
         })
         if (restored === false && currentEntry(entry)) useStore.setState({ S: beforeRestore })
       }
@@ -100,8 +101,9 @@ export function useFormDraft({ draftKey, initialValue, persistModel = false }) {
     if (!drafts.has(key)) {
       const saved = persistModel ? useStore.getState().S.professionalProgramDrafts?.[draftKey] : null
       const compatible = saved && Array.isArray(saved.workspace?.routines) && saved.workspace.routines.every(routine=>routine && typeof routine.id === 'string' && Array.isArray(routine.ex)) && saved.workspace?.week && typeof saved.workspace.week === 'object' && !Array.isArray(saved.workspace.week) && typeof saved.title === 'string'
-      const draft = compatible ? {workspace:structuredClone(saved.workspace),metadata:{...initial.current.metadata,title:saved.title,description:saved.description || ''}} : initial.current
-      drafts.set(key, { key, token, draft, initial: initial.current, dirty: Boolean(compatible), version: 0, persistenceState: 'saved', release: compatible ? acquireUpdateBlocker() : null })
+      const draft = compatible ? {workspace:structuredClone(saved.workspace),metadata:{...initial.current.metadata,title:saved.title,description:saved.description || '',objective:saved.objective ?? initial.current.metadata.objective}} : initial.current
+      const baseMetadata = persistModel ? compatible ? baseMetadataOf(saved.baseMetadata) : {title:initial.current.metadata.title || '',description:initial.current.metadata.description || '',objective:initial.current.metadata.objective || ''} : null
+      drafts.set(key, { key, token, draft, baseMetadata, initial: initial.current, dirty: Boolean(compatible), version: 0, persistenceState: 'saved', release: compatible ? acquireUpdateBlocker() : null })
       watch()
     }
     return drafts.get(key)
@@ -130,7 +132,7 @@ export function useFormDraft({ draftKey, initialValue, persistModel = false }) {
     resumeDraft(); return true
   }
   const confirmDiscard=()=>{if((drafts.get(entry.key) || entry).dirty&&!window.confirm(t('Discard')+'?'))return persistModel ? Promise.resolve(false) : false;return discardDraft()}
-  return { draft: entry.draft, dirty: entry.dirty, recovered:recovery.key===entry.key&&recovery.pending, resumeDraft, confirmDiscard, setDraft: value => change(value), clearDraft: () => change(value => value, 'save'), discardDraft,
+  return { draft: entry.draft, baseMetadata: entry.baseMetadata, dirty: entry.dirty, recovered:recovery.key===entry.key&&recovery.pending, resumeDraft, confirmDiscard, setDraft: value => change(value), clearDraft: () => change(value => value, 'save'), discardDraft,
     persistenceState: entry.persistenceState, persistenceBusy: persistModel && entry.persistenceState === 'saving',
     persistenceError: entry.persistenceState === 'error' ? t('Could not save on this device. Export a backup before closing the app.') : '',
     retryPersistence: () => {

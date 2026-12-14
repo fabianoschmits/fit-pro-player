@@ -10,6 +10,9 @@ import { useLocation, useNavigate, useParams, useSearchParams } from 'react-rout
 import { createProfessionalWorkflowRepository, programMuscleRoutine } from '../lib/professional-workflow.js'
 import { getBrowserSupabaseClient } from '../lib/supabase-client.js'
 import { useStore } from '../store/useStore.js'
+import { useUI } from '../store/useUI.js'
+import { canWriteActiveSession } from '../lib/active-session-writer.js'
+import { storageKeyForScope } from '../lib/local-state-scope.js'
 import ManagementLayout from '../components/ManagementLayout.jsx'
 import ProfessionalProgramEditor from '../components/ProfessionalProgramEditor.jsx'
 import { ActionGroup, Button, TextField } from '../components/ui.jsx'
@@ -26,6 +29,7 @@ function Templates({programId,creating,editing,base}) {
  const repo=useMemo(()=>createProfessionalWorkflowRepository({client:getBrowserSupabaseClient()}),[]),nav=useNavigate()
  const [params,setParams]=useSearchParams(),archived=params.get('status')==='archived'
  const body=useStore(s=>s.S.body),storedDrafts=useStore(s=>s.S.professionalProgramDrafts)
+ const sessionReadOnly=useUI(s=>s.sessionReadOnly)
  const listRequest=useRef(true),publicationRequest=useRef(false),draftIdentity=useRef(null)
  const [history,setHistory]=useState([])
  const [page,setPage]=useState({items:[],hasMore:false,nextOffset:0}),[query,setQuery]=useState(''),[offset,setOffset]=useState(0),[program,setProgram]=useState(null),[version,setVersion]=useState(null),[title,setTitle]=useState(''),[error,setError]=useState(''),[loaded,setLoaded]=useState(false),[loading,setLoading]=useState(true),[retry,setRetry]=useState(0),[deleteError,setDeleteError]=useState(''),[deleteBlocked,setDeleteBlocked]=useState(false)
@@ -33,19 +37,23 @@ function Templates({programId,creating,editing,base}) {
    const currentKey=`model:${programId}:${version?.id || 'draft'}`,prefix=`model:${programId}:`
    const recovered=Object.entries(storedDrafts || {}).filter(([key,value])=>key.startsWith(prefix)&&compatibleModelDraft(value)).sort(([,a],[,b])=>String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')))[0]?.[0]
    const key=compatibleModelDraft(storedDrafts?.[currentKey])?currentKey:recovered || currentKey
-   draftIdentity.current={key,versionId:key.slice(prefix.length)==='draft'?null:key.slice(prefix.length)}
+   const saved=storedDrafts?.[key],base=saved?.baseMetadata
+   const baseMetadata=compatibleModelDraft(saved)?base&&['title','description','objective'].every(field=>typeof base[field]==='string')?modelMetadata(base):null:modelMetadata(program)
+   draftIdentity.current={key,versionId:key.slice(prefix.length)==='draft'?null:key.slice(prefix.length),baseMetadata}
  }
- const publishModel = async (weeklyPlan,metadata,workoutTitles) => {
+ const publishModel = async (weeklyPlan,metadata,workoutTitles,baseMetadata=draftIdentity.current?.baseMetadata) => {
    if(publicationRequest.current)throw publicationConflict()
    publicationRequest.current=true
    const owner=useStore.getState().getScopeToken()
-   const assertOwner=()=>{if(!useStore.getState().isScopeCurrent(owner))throw publicationConflict()}
+   const assertOwner=()=>{if(!useStore.getState().isScopeCurrent(owner)||useUI.getState().sessionReadOnly||!canWriteActiveSession(storageKeyForScope(owner.scope)))throw publicationConflict()}
    try{
-     const intended=modelMetadata(metadata),baseline=modelMetadata(program),expected=draftIdentity.current?.versionId ?? null
+     assertOwner()
+     const intended=modelMetadata(metadata),baseline=baseMetadata&&modelMetadata(baseMetadata),expected=draftIdentity.current?.versionId ?? null
      const read=async()=>{const [item,versions]=await Promise.all([repo.program(programId),repo.versions(programId)]);return {item,latest:versions[0] || null}}
      const matches=({item,latest})=>item&&!item.archived&&latest&&canonical(modelMetadata(item))===canonical(intended)&&canonical(latest.weekly_plan)===canonical(weeklyPlan)&&canonical(latest.workout_titles || {})===canonical(workoutTitles)
      const current=await read();assertOwner()
      if(matches(current))return programId
+     if(!baseline)throw publicationConflict()
      if(!current.item||current.item.archived||(current.latest?.id || null)!==expected)throw publicationConflict()
      const currentMetadata=canonical(modelMetadata(current.item))
      if(currentMetadata!==canonical(baseline)&&currentMetadata!==canonical(intended))throw publicationConflict()
@@ -70,6 +78,6 @@ function Templates({programId,creating,editing,base}) {
  <Button onClick={archiveProgram}>{program.archived?'Restaurar modelo':'Arquivar modelo'}</Button>
  <Button variant="danger" onClick={requestDelete}>Excluir modelo</Button>
  </ActionGroup><div className="fpp-history-list">{history.map(item=><details key={item.id}><summary>Salvo em {new Date(item.published_at || item.created_at).toLocaleDateString('pt-BR')}</summary><ProfessionalPrescription plan={item.weekly_plan}/></details>)}</div></div>
- </details>{!editing&&<><p role="status">{program.archived?'Arquivado':version?.published_at?'Publicado':'Rascunho'}</p>{!program.archived&&<Link className="management-button" to={`${base}/${programId}/edit`}>Editar modelo</Link>}<ProfessionalPrescription plan={version?.weekly_plan||{}}/></>}{editing&&!program.archived&&<ProfessionalProgramEditor draftKey={draftIdentity.current.key} publicationWarning={draftIdentity.current.versionId!==(version?.id || null)?t('Your data changed in another session. Refresh and try again.'):''} initialPlan={version?.weekly_plan} initialMetadata={{title:program.title,description:program.description || '',objective:program.objective || '',workoutTitles:version?.workout_titles || {}}} onCancel={()=>nav(base)} onPublish={publishModel} onPublished={()=>nav(base)}/>}</>:programId?!error&&(loading?<p role="status">{t("Carregando…")}</p>:loaded?<p>Modelo não encontrado.</p>:null):<><div role="group" aria-label="Estado dos modelos">{[['active','Ativos'],['archived','Arquivados']].map(([value,label])=><Button key={value} aria-pressed={archived===(value==='archived')} onClick={()=>{if(archived===(value==='archived'))return;changeList(()=>{setParams(previous=>{const next=new URLSearchParams(previous);next.set('status',value);return next});setOffset(0)})}}>{label}</Button>)}</div><TextField aria-label="Buscar modelo" placeholder="Buscar modelo" value={query} onChange={e=>{if(e.target.value!==query)changeList(()=>{setQuery(e.target.value);setOffset(0)})}}/>{loading&&<p role="status">{t("Carregando…")}</p>}{!loading&&!error&&!page.items.length&&<p>{t(query?"Nenhum modelo encontrado.":"Nenhum modelo ainda.")}</p>}{page.items.map(item=>{const routine=programMuscleRoutine(item);return <Link className="management-record card" key={item.id} to={`${base}/${item.id}`}><span className="management-template-icon">{routine.ex.length?<RoutineMuscleThumb routine={routine} body={body}/>:<Icon name="clipboard" />}</span><div><strong>{item.title}</strong><p>{item.workoutCount == null ? '—' : t('{0} workouts',item.workoutCount)}</p></div><span>›</span></Link>})}{page.hasMore&&<Button disabled={loading||Boolean(error)} onClick={loadMore}>{t("Carregar mais")}</Button>}</>}
+ </details>{!editing&&<><p role="status">{program.archived?'Arquivado':version?.published_at?'Publicado':'Rascunho'}</p>{!program.archived&&<Link className="management-button" to={`${base}/${programId}/edit`}>Editar modelo</Link>}<ProfessionalPrescription plan={version?.weekly_plan||{}}/></>}{editing&&!program.archived&&<ProfessionalProgramEditor publicationDisabled={sessionReadOnly} draftKey={draftIdentity.current.key} publicationWarning={draftIdentity.current.versionId!==(version?.id || null)?t('Your data changed in another session. Refresh and try again.'):''} initialPlan={version?.weekly_plan} initialMetadata={{title:program.title,description:program.description || '',objective:program.objective || '',workoutTitles:version?.workout_titles || {}}} onCancel={()=>nav(base)} onPublish={publishModel} onPublished={()=>nav(base)}/>}</>:programId?!error&&(loading?<p role="status">{t("Carregando…")}</p>:loaded?<p>Modelo não encontrado.</p>:null):<><div role="group" aria-label="Estado dos modelos">{[['active','Ativos'],['archived','Arquivados']].map(([value,label])=><Button key={value} aria-pressed={archived===(value==='archived')} onClick={()=>{if(archived===(value==='archived'))return;changeList(()=>{setParams(previous=>{const next=new URLSearchParams(previous);next.set('status',value);return next});setOffset(0)})}}>{label}</Button>)}</div><TextField aria-label="Buscar modelo" placeholder="Buscar modelo" value={query} onChange={e=>{if(e.target.value!==query)changeList(()=>{setQuery(e.target.value);setOffset(0)})}}/>{loading&&<p role="status">{t("Carregando…")}</p>}{!loading&&!error&&!page.items.length&&<p>{t(query?"Nenhum modelo encontrado.":"Nenhum modelo ainda.")}</p>}{page.items.map(item=>{const routine=programMuscleRoutine(item);return <Link className="management-record card" key={item.id} to={`${base}/${item.id}`}><span className="management-template-icon">{routine.ex.length?<RoutineMuscleThumb routine={routine} body={body}/>:<Icon name="clipboard" />}</span><div><strong>{item.title}</strong><p>{item.workoutCount == null ? '—' : t('{0} workouts',item.workoutCount)}</p></div><span>›</span></Link>})}{page.hasMore&&<Button disabled={loading||Boolean(error)} onClick={loadMore}>{t("Carregar mais")}</Button>}</>}
  </ManagementLayout>
 }
