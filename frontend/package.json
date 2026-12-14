@@ -45,7 +45,7 @@
   },
   "devDependencies": {
     "@capacitor/android": "7.6.9",
-    "@capacitor/cli": "7.6.9",
+    "@capacitor/cli": "9.2.0",
     "@capacitor/ios": "7.6.9",
     "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.63.0",
