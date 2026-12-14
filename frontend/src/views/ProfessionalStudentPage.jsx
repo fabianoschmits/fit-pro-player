@@ -52,7 +52,7 @@ function StudentWorkspace({studentId,accountId}) {
    <nav className="management-section-nav fpp-scroll-tabs professional-local-sections" aria-label={t('Student sections')}>{PROFESSIONAL_STUDENT_SECTIONS.map(([value,label])=><Link key={value} state={location.state} to={url(value)} aria-current={section===value?'page':undefined}>{t(label)}</Link>)}</nav>
    {!data.relationshipActive&&<p className="fpp-inline-notice" role="status">{t('Vínculo encerrado')} · {professionalDate(data.cycles[0]?.revoked_at)}</p>}
    {section==='summary'&&<ProfessionalStudentOverview detail={data} studentId={studentId} insights={insights} state={state}/>}
-   {section==='training'&&<StudentTraining repo={repo} detail={data} accountId={accountId} studentId={studentId} relationshipId={relationshipId} state={state} versions={params.get('versions')==='1'}/>}
+   {section==='training'&&<StudentTraining repo={repo} detail={data} accountId={accountId} studentId={studentId} relationshipId={relationshipId} state={state} onRevoke={data.relationshipActive?item=>confirmSheet({title:t('End prescription?'),message:t('The plan will be unavailable for new workouts. History will be preserved.'),confirmText:t('End prescription'),danger:true,onConfirm:async()=>{if(item.status!=='active'||!resource.isCurrent())return false;await repo.revokeAssignment(item.id);if(resource.isCurrent())setRevision(n=>n+1);return true}}):undefined} versions={params.get('versions')==='1'}/>}
    {section==='evolution'&&<ProfessionalStudentEvolution detail={data} studentId={studentId} insights={insights}/>}
    {section==='history'&&<ProfessionalStudentHistory repo={repo} detail={data} studentId={studentId} insights={insights}/>}
    {section==='notes'&&<ProfessionalStudentNotes repo={repo} detail={data} studentId={studentId} accountId={accountId} relationshipId={relationshipId}/>}
@@ -62,13 +62,14 @@ function StudentWorkspace({studentId,accountId}) {
   </>}
  </ManagementLayout>
 }
-function HistoricalPlan({ assignment, repo }) {
+function HistoricalPlan({ assignment, repo, onRevoke = undefined }) {
  const [open,setOpen]=useState(false),[version,setVersion]=useState(null),[error,setError]=useState(false),[retry,setRetry]=useState(0)
  useEffect(()=>{if(!open||version)return;let alive=true;repo.version(assignment.version_id).then(value=>{if(alive){setVersion(value);setError(false)}}).catch(()=>{if(alive)setError(true)});return()=>{alive=false}},[open,version,assignment.version_id,repo,retry])
  return <details className="professional-historical-plan" onToggle={e=>setOpen(e.currentTarget.open)}><summary><strong>{assignment.program_title} · v{assignment.version_number}</strong><span>{professionalDate(assignment.created_at)} {assignment.is_selected?t('Plan in use'):''}</span></summary>
+ {open&&onRevoke&&assignment.status==='active'&&<Button variant="danger" onClick={()=>onRevoke(assignment)}>{t('End prescription')}</Button>}
  {open&&(error?<p role="alert">{t('Could not load data.')}<Button onClick={()=>setRetry(n=>n+1)}>{t('Try again')}</Button></p>:version?<ProfessionalPrescription plan={version.weekly_plan}/>:<p role="status">{t('Loading…')}</p>)}</details>
 }
-function StudentTraining({repo,detail,accountId,studentId,relationshipId,state,versions}) {
+function StudentTraining({repo,detail,accountId,studentId,relationshipId,state,versions,onRevoke}) {
  const draft=useProfessionalResource({accountId:detail.relationshipActive?accountId:null,resourceKey:'draft:'+studentId+':'+relationshipId,load:()=>repo.studentPlanDraft(studentId)})
  const plan=deriveProfessionalPlanState({assignments:detail.assignments,draft:draft.data,relationshipId})
  return <div className="professional-student-training">
@@ -79,6 +80,6 @@ function StudentTraining({repo,detail,accountId,studentId,relationshipId,state,v
    {detail.relationshipActive&&<Link className="management-button management-button-primary" state={state} to={'/professional/students/'+studentId+'/plan'}>{t(draft.data?'Continue draft':'Create plan')}</Link>}
   </section>
   {detail.relationshipActive&&<ProfessionalStudentCycle studentId={studentId}/>}
-  <section><h2>{t('Previous versions')}</h2><Link state={state} to={professionalStudentSectionLocation(studentId,'training')+'&versions=1'}>{t('View sent versions')}</Link>{versions&&detail.assignments?.map(item=><HistoricalPlan key={item.id} assignment={item} repo={repo}/>)}</section>
+  <section><h2>{t('Previous versions')}</h2><Link state={state} to={professionalStudentSectionLocation(studentId,'training')+'&versions=1'}>{t('View sent versions')}</Link>{versions&&detail.assignments?.map(item=><HistoricalPlan key={item.id} assignment={item} repo={repo} onRevoke={onRevoke}/>)}</section>
  </div>
 }

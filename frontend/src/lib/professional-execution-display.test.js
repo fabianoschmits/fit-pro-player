@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { professionalExecutionDurationMs, professionalExecutionExercises } from './professional-execution-display.js'
+import { professionalExecutionDurationMs, professionalExecutionHasRecordedDuration, professionalExecutionExercises } from './professional-execution-display.js'
 
 describe('professional execution display data', () => {
-  it('uses actual payload times before execution timestamp fallback', () => {
+  it.each([0, 90_000])('prioritizes recorded duration %s over elapsed wall-clock intervals', durationMs => {
+    expect(professionalExecutionHasRecordedDuration({payload:{durationMs}})).toBe(true)
+    expect(professionalExecutionDurationMs({payload:{durationMs,start:1000,end:600_000},startedAt:'2026-10-28T10:00:00Z',completedAt:'2026-10-28T11:00:00Z'})).toBe(durationMs)
+  })
+  it.each([null, undefined, -1, NaN, Infinity, '90000'])('estimates legacy duration when recorded duration is invalid: %s', durationMs => {
+    expect(professionalExecutionHasRecordedDuration({payload:{durationMs}})).toBe(false)
+    expect(professionalExecutionDurationMs({payload:{durationMs,start:1000,end:91_000}})).toBe(90_000)
+  })
+  it('uses legacy payload times before execution timestamp fallback', () => {
     expect(professionalExecutionDurationMs({ payload: { start: 1000, end: 91_000 }, startedAt: '2026-10-28T10:00:00Z', completedAt: '2026-10-28T10:30:00Z' })).toBe(90_000)
   })
   it('falls back to execution timestamps when the payload interval is missing or invalid', () => {

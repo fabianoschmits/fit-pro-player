@@ -11,8 +11,15 @@ const durationBetween = (start, end) => {
   return from != null && to != null && to > from ? to - from : null
 }
 
+export function professionalExecutionHasRecordedDuration(execution) {
+  const value = execution?.payload?.durationMs
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0
+}
+
 export function professionalExecutionDurationMs(execution) {
   const payload = execution?.payload || {}
+  if (professionalExecutionHasRecordedDuration(execution)) return payload.durationMs
+  // Old sessions have no timer total; elapsed wall-clock time is only an estimate.
   return durationBetween(payload.start, payload.end)
     ?? durationBetween(execution?.startedAt, execution?.completedAt)
 }

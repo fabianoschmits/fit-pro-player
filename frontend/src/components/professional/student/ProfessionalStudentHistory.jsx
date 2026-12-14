@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams, useLocation } from 'react-router-dom'
+import { professionalExecutionHasRecordedDuration } from '../../../lib/professional-execution-display.js'
 import { t } from '../../../lib/i18n.js'
 import { professionalDate } from '../../../lib/professional-ux.js'
 import { normalizeProfessionalExecution } from '../../../lib/professional-student-view-model.js'
@@ -42,7 +43,7 @@ export default function ProfessionalStudentHistory({ repo, studentId, detail, in
   {displayed.map(raw=>{const item=normalizeProfessionalExecution(raw),isOpen=request===raw.id||request===item.workoutId,sets=item.entries.reduce((n,entry)=>n+(Array.isArray(entry.sets)?entry.sets.filter(s=>s.done===true&&!s.warmup).length:0),0)
    const checkin=Array.isArray(shared)?shared.find(c=>c.workoutId===item.workoutId):shared[item.workoutId]
    return <details key={raw.id} open={isOpen} className="professional-execution-card" onToggle={e=>{if(e.currentTarget.open!==isOpen)open(raw,e.currentTarget.open)}}>
-    <summary><time>{professionalDate(item.startedAt,true)}</time><strong>{item.name||professionalDayLabel(raw.dayKey||raw.day_key)}</strong><span>{t(item.status==='completed'?'Completed':item.status==='abandoned'?'Interrupted':'In progress')} · {item.durationMs!=null?Math.round(item.durationMs/60000)+' min':t('Not recorded')} · {sets} {t('Sets')}</span><span>{item.entries.map(entry=>exerciseName(catalog.get(entry.id)||{id:entry.id,n:t('Unknown exercise')})).join(' · ')}</span></summary>
+    <summary><time>{professionalDate(item.startedAt,true)}</time><strong>{item.name||professionalDayLabel(raw.dayKey||raw.day_key)}</strong><span>{t(item.status==='completed'?'Completed':item.status==='abandoned'?'Interrupted':'In progress')} · {item.durationMs!=null?Math.round(item.durationMs/60000)+' min'+(professionalExecutionHasRecordedDuration(raw)?'':' · '+t('Estimate')):t('Not recorded')} · {sets} {t('Sets')}</span><span>{item.entries.map(entry=>exerciseName(catalog.get(entry.id)||{id:entry.id,n:t('Unknown exercise')})).join(' · ')}</span></summary>
     {isOpen&&<ProfessionalSessionDetail execution={item.raw} sharedCheckin={checkin}/>}
    </details>})}
   {visible?.hasMore&&<Button disabled={busy} onClick={()=>{if(!pending.current)change('historyOffset',String(visible.nextOffset))}}>{t('Load more')}</Button>}

@@ -585,3 +585,11 @@ Conclusão da implementação exige os três fluxos H2, invariantes H1 e verific
 - O detalhe de modelo ainda lê `versions(programId)` junto à entidade para obter a base imutável exigida pela segurança da publicação; o contrato retorna a janela existente inteira (até 100). A apresentação do histórico fica recolhida, sem criar outro endpoint ou comprometer a revisão esperada.
 - Permanecem as seis limitações autorizadas da seção 6: RPC agregado, estados parciais na lista, cobertura/snapshots, busca histórica sem lookup adicional, janelas existentes e comparação limitada de exercícios repetidos. Dados desconhecidos são explicitados.
 - A consulta de aplicação confirmada no detalhe do profissional usa imediatamente o ACK/store do aluno; não desmonta a apresentação para reler materiais. A biblioteca pode atualizar seus metadados separadamente, sem reenviar a aplicação.
+
+
+### Correções posteriores sobre `04b3bf5` — 14/12/2026
+
+- As 13 falhas citadas acima foram resolvidas. Causa de teste/ambiente: os componentes eram montados sem o shell que concede autoridade de writer; a fixture de cache também não sincronizava o estado read-only e não aguardava `setDraft`/`discardDraft`, deixando escopos React `act` assíncronos pendentes e contaminando os casos posteriores. As fixtures agora inicializam a conta/autoridade, aguardam persistência e descartam o writer ao terminar. `useFormDraft`, `active-session-writer` e a lógica de publicação/revisão não foram alterados. Permanecem todas as verificações de quota, flush, perda de autoridade, conflitos e commits ambíguos.
+- Restaurada a ação Encerrar prescrição em Treino → versões enviadas: somente prescrição ativa e vínculo ativo, confirmação existente, `revokeAssignment(id)` e recarga após ACK. Confirmação antiga é recusada após mudar o contexto autorizado. Encerrar vínculo continua separado.
+- `payload.durationMs` numérico, finito e não negativo (incluindo zero) tem prioridade sobre os intervalos de timestamps. Timestamps ficam como estimativa legada, identificada na lista/detalhe da execução.
+- Validação desta correção: somente os dois arquivos antes falhos completos (29/29), mais 12 casos focados de duração/revogação nos arquivos correspondentes; ESLint somente nos oito JS/JSX alterados e um build final aprovados. Nenhuma suíte completa, alteração de backend/migration ou dependência.

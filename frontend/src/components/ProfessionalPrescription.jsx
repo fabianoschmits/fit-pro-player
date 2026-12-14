@@ -4,7 +4,7 @@ import { CHECKIN_REASON_LABELS } from '../lib/training-checkin-data.js'
 import ExerciseCard from './training/ExerciseCard.jsx'
 import { normalizeWeeklyPlan } from '../lib/professional-program.js'
 import { t } from '../lib/i18n.js'
-import { professionalExecutionDurationMs } from '../lib/professional-execution-display.js'
+import { professionalExecutionDurationMs, professionalExecutionHasRecordedDuration } from '../lib/professional-execution-display.js'
 
 const dayNames = { sunday: 'Domingo', monday: 'Segunda', tuesday: 'Terça', wednesday: 'Quarta', thursday: 'Quinta', friday: 'Sexta', saturday: 'Sábado' }
 export const professionalDayLabel = day => t(dayNames[day] || day || '—')
@@ -37,6 +37,6 @@ export function ProfessionalSessionDetail({ execution, sharedCheckin = undefined
       </div>
     }) : <p className="muted">{t('Nenhuma série realizada recebida.')}</p>}</div>
     {sharedCheckin?.reasons?.length>0&&<section><h4>{t('Shared check-in')}</h4>{sharedCheckin.reasons.filter(reason=>CHECKIN_REASON_LABELS[reason]).map(reason=><p key={reason}>{t(CHECKIN_REASON_LABELS[reason])}</p>)}</section>}
-    {professionalExecutionDurationMs(execution) != null && <p className="muted">{t('Duração realizada (min)')}: {Math.round(professionalExecutionDurationMs(execution) / 60000)}</p>}
+    {professionalExecutionDurationMs(execution) != null && <p className="muted">{professionalExecutionHasRecordedDuration(execution)?t('Duração realizada (min)'):t('Estimate')+' (min)'}: {Math.round(professionalExecutionDurationMs(execution) / 60000)}</p>}
   </div>
 }
