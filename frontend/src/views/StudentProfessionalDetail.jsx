@@ -1,9 +1,7 @@
+import PlanLibraryReview from '../components/training/PlanLibraryReview.jsx'
 import { appErrorMessage } from '../lib/app-errors.js'
 import AccountPhone from '../components/AccountPhone.jsx'
-import ProfessionalPlanApplyButton from '../components/training/ProfessionalPlanApplyButton.jsx'
 import Link from '../components/ManagementLink.jsx'
-import TrainingPlanPreview from '../components/training/TrainingPlanPreview.jsx'
-import { weeklyPlanToWorkspace } from '../lib/training-workspace.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider.jsx'
@@ -23,7 +21,7 @@ import { studentVerificationLabel } from '../components/StudentProfessionalVerif
 import { clearAssignedProgramFromState } from '../lib/assigned-program.js'
 import { useStore } from '../store/useStore.js'
 
-const SECTIONS = [['summary', 'Apresentação'], ['training', 'Treino'], ['history', 'Histórico'], ['relationship', 'Vínculo']]
+const SECTIONS = [['summary', 'Overview'], ['training', 'Treino'], ['history', 'Histórico'], ['relationship', 'Vínculo']]
 export default function StudentProfessionalDetail() {
   const auth = useAuth(); const { professionalId } = useParams()
   return <DetailWorkspace key={`${auth.status}:${auth.user?.id}:${professionalId}`} professionalId={professionalId} />
@@ -75,13 +73,15 @@ function DetailWorkspace({ professionalId }) {
   const displayed = materialId ? selectedMaterial ? [selectedMaterial] : [] : materials
   return <ManagementLayout audience="student" className="student-professional-detail" title={t('Perfil profissional')} subtitle={t('Acompanhamento profissional')} backTo="/student/professionals">
     {actionError && <p role="alert" className="management-error">{actionError}</p>}
-    <div className="management-person-strip"><ManagementAvatar name={person.professionalName} avatarRef={person.avatarRef} userId={person.professionalId} /><div><strong>{person.professionalName}</strong>{person.specialties?.length > 0 && <p className="muted">{person.specialties.join(' · ')}</p>}</div><ManagementStatus tone="success">{t('Vínculo ativo')}</ManagementStatus></div>
-    <nav ref={sectionNavRef} className="management-section-nav fpp-scroll-tabs" aria-label={t('Detalhe do profissional')}>{SECTIONS.map(([value, label]) => <Link key={value} to={sectionUrl(value)} aria-current={section === value ? 'page' : undefined}>{t(label)}</Link>)}</nav>
-    {section === 'summary' && <div className="management-person-facts"><ManagementPanel title={t('Apresentação')}><p>{person.bio || t('O profissional ainda não adicionou uma apresentação.')}</p>{person.specialties?.length > 0 && <><h3>{t('Especialidades')}</h3><p>{person.specialties.join(' · ')}</p></>}{person.cityRegion && <><h3>{t('Localização')}</h3><p>{person.cityRegion}</p></>}<dl className="management-facts"><div className="professional-contact-fact"><dt>{t('Contato')}</dt><dd><AccountPhone userId={person.professionalId} iconOnly /></dd></div></dl></ManagementPanel><ManagementPanel title={t('Registro profissional')}>{person.registrationType || person.registrationNumber ? <p>{[person.registrationType, person.registrationNumber].filter(Boolean).join(' ')}</p> : <p className="muted">{t('Registro não informado.')}</p>}<p className="muted">{t('Verificação: {0}', studentVerificationLabel(person.verificationStatus))}</p><Link className="management-button" to={sectionUrl('training')}>{t('Ver treino recebido')}</Link></ManagementPanel></div>}
-    {section === 'training' && <ManagementPanel title={t('Treino recebido')} description={t('Até 100 materiais recentes deste profissional.')}>
-      {materialId && <Link className="management-button" to="?section=training">{t('Ver todos os materiais deste profissional')}</Link>}
-      {displayed.length ? displayed.map(item => <article key={item.assignmentId}><details className="management-material-detail" open={Boolean(materialId)}><summary><strong>{item.title}</strong><ManagementStatus tone={item.status === 'active' ? 'success' : 'neutral'}>{t(item.status === 'active' ? 'Disponível' : 'Encerrado')}</ManagementStatus></summary><p className="muted">{t('Recebido em {0}', professionalDate(item.assignedAt))}</p>{item.publishedAt && <p className="muted">{t('Publicado em {0}', professionalDate(item.publishedAt))}</p>}{item.description && <p>{item.description}</p>}<TrainingPlanPreview state={weeklyPlanToWorkspace(item.weeklyPlan, item.workoutTitles)} /></details>{item.status === 'active' && <ProfessionalPlanApplyButton libraryPlanId={item.libraryPlanId} versionId={item.versionId} repo={repo} />}</article>) : <p className="muted">{t(materialId ? 'Material não encontrado nesta janela recente.' : 'Nenhum material recebido deste profissional.')}</p>}
-    </ManagementPanel>}
+    <div className="management-person-strip"><ManagementAvatar name={person.professionalName} avatarRef={person.avatarRef} lookupMissingAvatar={false} /><div><strong>{person.professionalName}</strong>{person.specialties?.length > 0 && <p className="muted">{person.specialties.join(' · ')}</p>}</div><ManagementStatus tone="success">{t('Vínculo ativo')}</ManagementStatus></div>
+    <nav ref={sectionNavRef} className="management-section-nav fpp-scroll-tabs professional-local-sections" aria-label={t('Detalhe do profissional')}>{SECTIONS.map(([value, label]) => <Link key={value} to={sectionUrl(value)} aria-current={section === value ? 'page' : undefined}>{t(label)}</Link>)}</nav>
+    {['summary','training'].includes(section)&&<>
+      {materialId&&!selectedMaterial?<p role="status">{t('Material não encontrado nesta janela recente.')}</p>:<>
+       {displayed.length?((materialId||section==='training')?displayed:[...displayed].sort((a,b)=>String(b.assignedAt).localeCompare(String(a.assignedAt))).slice(0,1)).map(item=><PlanLibraryReview key={item.assignmentId} material={item} repo={repo}/>):<p>{t('Nenhum material recebido deste profissional.')}</p>}
+       {section==='summary'&&displayed.length>1&&<Link to={sectionUrl('training')}>{t('View sent versions')}</Link>}
+      </>}
+      <details className="management-professional-info"><summary>{t('Professional information')}</summary><p>{person.bio||t('O profissional ainda não adicionou uma apresentação.')}</p><p>{person.cityRegion}</p><p>{[person.registrationType,person.registrationNumber].filter(Boolean).join(' ')}</p><p>{studentVerificationLabel(person.verificationStatus)}</p><AccountPhone userId={person.professionalId} iconOnly/></details>
+    </>}
     {section === 'history' && <ManagementPanel title={t('Histórico de treinos')} description={t('Até 100 execuções recentes deste profissional.')}>
       {data.executions?.length ? data.executions.map(item => <details className="management-material-detail" key={item.id}><summary><strong>{professionalDayLabel(item.day_key)}</strong><span className="muted">{statusLabel(item.status)} · {professionalDate(item.started_at, true)}</span></summary><ProfessionalSessionDetail execution={item} /></details>) : <p className="muted">{t('Nenhuma execução registrada.')}</p>}
     </ManagementPanel>}

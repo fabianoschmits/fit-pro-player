@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n.js'
 import { Button } from './ui.jsx'
 import { ManagementAvatar } from './ManagementUI.jsx'
 import { useUI } from '../store/useUI.js'
@@ -26,15 +27,15 @@ export default function ProfessionalStudentIdentity({data, action = undefined, c
   <h3>Histórico de peso</h3>
   {weights.length ? <table><thead><tr><th>Data</th><th>Peso</th></tr></thead><tbody>{weights.map(row=><tr key={row.id}><td>{date(row.measured_on)}</td><td>{weightText(Number(row.weight_kg))} kg</td></tr>)}</tbody></table> : <p>Nenhum peso registrado.</p>}
   <h3>Medidas corporais</h3>
-  {data.measurements?.length ? data.measurements.map(row=><section key={row.id}><h4>{date(row.measured_on)}</h4>{details(Object.entries(row.measurements_cm || {}).map(([part,value])=>[BODY_MEASUREMENT_BY_ID[part]?.label || part,`${weightText(Number(value))} cm`]))}{row.note && <p>{row.note}</p>}</section>) : <p>Nenhuma medida registrada.</p>}
+  {data.measurements?.length ? data.measurements.map(row=><section key={row.id}><h4>{date(row.measured_on)}</h4>{details(Object.entries(row.measurements_cm || {}).map(([part,value])=>[BODY_MEASUREMENT_BY_ID[part]?.label || part,`${weightText(Number(value))} cm`]))}</section>) : <p>Nenhuma medida registrada.</p>}
  </section>)
  return <section className="card professional-student-identity" data-facts={fields.length} data-compact={compact || undefined} aria-label={`Resumo de ${data.displayName}`}>
   <div className="professional-student-heading">
-   <ManagementAvatar name={data.displayName} avatarRef={data.avatarRef} userId={data.studentUserId}/>
-   <div className="professional-student-heading-text"><h2>{data.displayName}</h2><p>Aluno desde {professionalDate(data.relationshipCreatedAt)}</p></div>
+   <ManagementAvatar name={data.displayName} avatarRef={data.avatarRef} lookupMissingAvatar={false}/>
+   <div className="professional-student-heading-text"><p className="professional-student-goal">{t(goals[profile.goal] || missing)}</p><p>{t(levels[profile.experience] || missing)} · {t(data.relationshipActive?'Vínculo ativo':'Vínculo encerrado')}</p></div>
    {action && <div className="professional-student-contact-action">{action}</div>}
   </div>
-  {!compact && details(fields)}
-  <button type="button" className="professional-student-expand" aria-label={`Ver perfil completo de ${data.displayName}`} aria-haspopup="dialog" onClick={open}>Expandir<span aria-hidden="true">＋</span></button>
+
+  <button type="button" className="professional-student-expand" aria-label={`Ver perfil completo de ${data.displayName}`} aria-haspopup="dialog" onClick={open}>{t('Personal data')}<span aria-hidden="true">＋</span></button>
  </section>
 }

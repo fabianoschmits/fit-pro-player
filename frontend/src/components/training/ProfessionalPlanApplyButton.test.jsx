@@ -11,7 +11,7 @@ import { useUI } from '../../store/useUI.js'
 import ProfessionalPlanApplyButton from './ProfessionalPlanApplyButton.jsx'
 import StudentProfessionalDetail from '../../views/StudentProfessionalDetail.jsx'
 import StudentProfessionalMaterials from '../../views/StudentProfessionalMaterials.jsx'
-const mocks = vi.hoisted(() => ({ repo: { savePersonalPlan: vi.fn(), applyLibraryPlan: vi.fn(), studentProfessionalDetail: vi.fn(), studentProfessionals: vi.fn() } }))
+const mocks = vi.hoisted(() => ({ repo: { savePersonalPlan: vi.fn(), applyLibraryPlan: vi.fn(), studentProfessionalDetail: vi.fn(), studentProfessionals: vi.fn(), planLibrary: vi.fn() } }))
 const userId = '11111111-1111-4111-8111-111111111111'
 vi.mock('../../auth/AuthProvider.jsx', () => ({ useAuth: () => ({ status: 'authenticated', user: { id: '11111111-1111-4111-8111-111111111111' } }) }))
 vi.mock('../../lib/supabase-client.js', () => ({ getBrowserSupabaseClient: () => null }))
@@ -22,8 +22,8 @@ function Sheets() {
   return sheets.map(sheet => <div key={sheet.id} data-modal>{sheet.render(() => useUI.getState().closeSheet(sheet.id))}</div>)
 }
 let root, container, log
-const button = label => [...container.querySelectorAll('button')].find(item => item.textContent === label)
-const render = async (page = 'button') => act(async () => root.render(<MemoryRouter initialEntries={[page === 'detail' ? '/student/professionals/pro?section=training' : '/student/professionals/materials']}><Routes><Route path={page === 'detail' ? '/student/professionals/:professionalId' : '*'} element={page === 'detail' ? <StudentProfessionalDetail /> : page === 'materials' ? <StudentProfessionalMaterials /> : <ProfessionalPlanApplyButton personal={page === 'personal'} libraryPlanId="library" versionId="v2" repo={mocks.repo} />} /></Routes><Sheets /></MemoryRouter>))
+const button = label => [...container.querySelectorAll('[data-modal] button'), ...container.querySelectorAll('button')].find(item => item.textContent === label || (label === 'Usar este plano' && item.textContent === 'Aplicar plano' && !item.closest('[data-modal]')))
+const render = async (page = 'button') => { await act(async () => root.render(<MemoryRouter initialEntries={[page === 'detail' ? '/student/professionals/pro?section=training' : '/student/professionals/materials']}><Routes><Route path={page === 'detail' ? '/student/professionals/:professionalId' : '*'} element={page === 'detail' ? <StudentProfessionalDetail /> : page === 'materials' ? <StudentProfessionalMaterials /> : <ProfessionalPlanApplyButton personal={page === 'personal'} libraryPlanId="library" versionId="v2" repo={mocks.repo} />} /></Routes><Sheets /></MemoryRouter>)); if(page==='materials') await act(async()=>container.querySelector('summary')?.click()) }
 const click = async label => act(async () => button(label).click())
 beforeEach(async () => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -33,6 +33,7 @@ beforeEach(async () => {
   useStore.setState({ S: { ...structuredClone(DEF), profile: { name: 'Aluno', birthDate: '1990-01-01', sex: 'male', heightCm: 180, startWeight: 80, goal: 'build_muscle', experience: 'beginner', completedAt: '2026-11-01' }, planServerRevision: 2, activeLibraryId: 'library', assignedProgram: { programId: 'program', versionId: 'v1' } } })
   useUI.setState({ sheets: [] })
   mocks.repo.applyLibraryPlan.mockResolvedValue(response())
+  mocks.repo.planLibrary.mockResolvedValue({items:[{id:'library',source_type:'professional',professional_name:'Ana',available:true,title:'Força',version:{id:'v2',version_number:2,weekly_plan:{}}}],total:1,selectedId:'library'})
   mocks.repo.studentProfessionals.mockResolvedValue([{ professionalId: 'pro', professionalName: 'Ana' }])
   mocks.repo.studentProfessionalDetail.mockResolvedValue({ professional: { professionalId: 'pro', professionalName: 'Ana' }, relationship: { id: 'link', status: 'active' }, materials: [{ assignmentId: 'assignment', programId: 'program', versionId: 'v2', libraryPlanId: 'library', status: 'active', title: 'Força', weeklyPlan: {} }] })
   log = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -178,13 +179,14 @@ it('preserves personal routines, history, weights and measurements after success
 it.each(['detail', 'materials'])('keeps Applied visible on %s without waiting for another material read', async page => {
   await render(page)
   let finishRefresh
-  const detail = await mocks.repo.studentProfessionalDetail.mock.results[0].value
-  mocks.repo.studentProfessionalDetail.mockImplementation(() => new Promise(resolve => { finishRefresh = resolve }))
+  const read = page === 'materials' ? mocks.repo.planLibrary : mocks.repo.studentProfessionalDetail
+  const detail = await read.mock.results[0].value
+  read.mockImplementation(() => new Promise(resolve => { finishRefresh = resolve }))
   await click('Usar este plano'); await click('Aplicar plano')
   try {
     expect(button('Em uso')).toBeDefined()
     expect(useUI.getState().sheets).toHaveLength(0)
-    expect(mocks.repo.studentProfessionalDetail).toHaveBeenCalledTimes(1)
+    expect(read).toHaveBeenCalledTimes(page === 'materials' ? 2 : 1)
   } finally {
     if (finishRefresh) await act(async () => finishRefresh(detail))
   }

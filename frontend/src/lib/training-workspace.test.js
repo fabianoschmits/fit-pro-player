@@ -16,4 +16,8 @@ describe('shared training workspace', () => {
     expect(result.weeklyPlan.monday).toEqual(result.weeklyPlan.wednesday)
     expect(result.workoutTitles).toEqual({ monday: 'A', wednesday: 'A' })
   })
+  it('preserves professional progression and unilateral prescriptions on a round trip', () => {
+    const source = { monday: [{ exerciseId: '0025', sets: 3, reps: 10, load: 20, prog: 'double', inc: 2, repsMin: 8, repsMax: 12, bodyweight: false, side: true }] }
+    expect(workspaceToWeeklyPlan(weeklyPlanToWorkspace(source)).weeklyPlan).toEqual(source)
+  })
 })

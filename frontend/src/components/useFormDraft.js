@@ -93,11 +93,18 @@ function persistDraft(entry, draftKey, mode = 'edit') {
   return pending
 }
 
-export function useFormDraft({ draftKey, initialValue, persistModel = false }) {
+export function useFormDraft({ draftKey, initialValue, persistModel = false, legacyDraftKey = null, canRecoverLegacy = null }) {
   const initial = useRef(initialValue); initial.current = initialValue
   const snapshot = useCallback(() => {
     const token = useStore.getState().getScopeToken()
     const key = `${token.scope.kind}:${token.scope.userId || ''}:${token.generation}:${draftKey}`
+    if (!drafts.has(key)) {
+      if (!persistModel && legacyDraftKey && canRecoverLegacy) {
+        const legacyKey = key.slice(0, key.length - draftKey.length) + legacyDraftKey
+        const legacy = drafts.get(legacyKey)
+        if (legacy && canRecoverLegacy(legacy.draft)) { drafts.set(key, { ...legacy, key, token }); drafts.delete(legacyKey) }
+      }
+    }
     if (!drafts.has(key)) {
       const saved = persistModel ? useStore.getState().S.professionalProgramDrafts?.[draftKey] : null
       const compatible = saved && Array.isArray(saved.workspace?.routines) && saved.workspace.routines.every(routine=>routine && typeof routine.id === 'string' && Array.isArray(routine.ex)) && saved.workspace?.week && typeof saved.workspace.week === 'object' && !Array.isArray(saved.workspace.week) && typeof saved.title === 'string'
@@ -107,7 +114,7 @@ export function useFormDraft({ draftKey, initialValue, persistModel = false }) {
       watch()
     }
     return drafts.get(key)
-  }, [draftKey,persistModel])
+  }, [draftKey,persistModel,legacyDraftKey,canRecoverLegacy])
   const entry = useSyncExternalStore(subscribe, snapshot, snapshot)
   const [recovery,setRecovery]=useState(()=>({key:entry.key,pending:entry.dirty}))
   if(recovery.key!==entry.key)setRecovery({key:entry.key,pending:entry.dirty})

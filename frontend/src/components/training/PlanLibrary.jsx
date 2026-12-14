@@ -1,6 +1,7 @@
+import usePlanLibrary from './usePlanLibrary.js'
+import PlanLibraryReview from './PlanLibraryReview.jsx'
 import { appErrorMessage } from '../../lib/app-errors.js'
 import { personalPlanPreview } from '../../lib/personal-plan-preview.js'
-import useRelationshipRefresh from '../useRelationshipRefresh.js'
 import TrainingPlanPreview from './TrainingPlanPreview.jsx'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../../auth/AuthProvider.jsx'
@@ -71,42 +72,22 @@ function PlanUpdateSheet({ item, workout, close, acknowledge, onView }) {
   </section>
 }
 
-export default function PlanLibrary({ onUpdates = undefined, onRemoveReady = undefined, children = undefined }) {
+export default function PlanLibrary({ onUpdates = undefined, onRemoveReady = undefined, children = undefined, variant = 'personal' }) {
   const { user } = useAuth()
-  return <AccountPlanLibrary key={user?.id || 'guest'} user={user} onUpdates={onUpdates} onRemoveReady={onRemoveReady}>{children}</AccountPlanLibrary>
+  return <AccountPlanLibrary key={user?.id || 'guest'} user={user} variant={variant} onUpdates={onUpdates} onRemoveReady={onRemoveReady}>{children}</AccountPlanLibrary>
 }
 
-function AccountPlanLibrary({ user, onUpdates = undefined, onRemoveReady = undefined, children = undefined }) {
+function AccountPlanLibrary({ user, onUpdates = undefined, onRemoveReady = undefined, children = undefined, variant = 'personal' }) {
   const nav = useNavigate()
   const state = useStore(s => s.S)
   const repo = useMemo(() => createProfessionalWorkflowRepository({ client: getBrowserSupabaseClient() }), [])
-  const [data, setData] = useState({ items: [], total: 0 }), [error, setError] = useState(''), [visible, setVisible] = useState(PAGE_SIZE)
+  const {data,setData,error,setError,loading,refresh,loadMore,hasMore,generation}=usePlanLibrary({repo,accountId:user?.id})
+  const [visible,setVisible]=useState(PAGE_SIZE)
   const [choice, setChoice] = useState(null)
   const source = activePlanSource(state, data.items)
   const selectionKey = `${state.activeLibraryId || ''}:${state.assignedProgram?.versionId || ''}:${source}`
   if (choice && choice.key !== selectionKey) setChoice(null)
   const choose = value => setChoice({ key: selectionKey, value })
-  const generation = useRef(0)
-  const refresh = useCallback(async (offset = 0) => {
-    const request = ++generation.current
-    try {
-      const result = await repo.planLibrary(offset)
-      // Search every page so personal snapshots cannot hide an available professional plan.
-      while (result.items.length + offset < result.total && request === generation.current) {
-        const page = await repo.planLibrary(offset + result.items.length)
-        if (!page.items.length) break
-        result.items.push(...page.items)
-      }
-      if (request === generation.current) {
-        setData(old => ({ ...result, items: offset ? [...old.items, ...result.items] : result.items }))
-        setError('')
-      }
-    }
-    catch (failure) { if (request === generation.current) setError(appErrorMessage(failure, 'Não foi possível carregar seus planos.')) }
-  }, [repo])
-  useRelationshipRefresh(refresh)
-  useEffect(() => { if (user?.id) refresh(); return () => { generation.current += 1 } }, [user?.id, refresh])
-
   const acknowledge = async (item, dayKey) => {
     const update = item.plan_update
     if (!update) return
@@ -184,7 +165,15 @@ function AccountPlanLibrary({ user, onUpdates = undefined, onRemoveReady = undef
   const hasProfessional = professionalActive || data.items.some(item => item.source_type === 'professional' && item.available)
   const personalPreview = personalPlanPreview(state, data.items)
   const selectedChoice = choice?.key === selectionKey ? choice.value : source
-  if (!user?.id || !hasProfessional) return <>{children}</>
+  if (variant === 'received') return <section className="received-workouts plan-library"><h2>{t('Received plans')}</h2>
+    <p>{t('Showing received plans among loaded library items.')}</p>
+    {loading&&<p role="status">{t('Loading…')}</p>}{error&&<p role="alert">{error}<Button onClick={()=>refresh()}>{t('Try again')}</Button></p>}
+    {!loading&&!professionalPlans.length&&<p>{t('No received plans in the loaded items.')}</p>}
+    {[...professionalPlans].sort((a,b)=>Number(Boolean(b.plan_update))-Number(Boolean(a.plan_update))).map(item=><details key={item.id} className="professional-received-plan"><summary><strong>{item.title}</strong><span>{item.professional_name} · v{item.version?.version_number}</span><span>{t(isProfessionalPlanActive(state,item.id,item.version?.id)?'Plan in use':item.plan_update?'New update available':'Received plan')}</span><span className="management-row-action">{t('Review plan')} →</span></summary><PlanLibraryReview item={item} repo={repo} onApplied={refresh}/></details>)}
+    {hasMore&&<Button disabled={loading} onClick={loadMore}>{t('Load more')}</Button>}
+  </section>
+  if (!user?.id) return <>{children}</>
+  if (!hasProfessional) return <>{children}{error&&<p role="alert">{error}<Button onClick={()=>refresh()}>{t('Try again')}</Button></p>}{hasMore&&<Button disabled={loading} onClick={loadMore}>{t('Load more library items')}</Button>}</>
   return <section className="plan-library received-workouts">
     {selectedChoice === 'self' ? <>
       <section className="personal-plan-preview" aria-label="Visualização do plano pessoal">
@@ -207,7 +196,7 @@ function AccountPlanLibrary({ user, onUpdates = undefined, onRemoveReady = undef
       const active = isProfessionalPlanActive(state, item.id, item.version?.id)
       return <section className="card professional-plan-preview" key={item.id} aria-label={`Semana de ${item.title || 'plano profissional'}`}>
         <h4>{item.title || 'Plano profissional'}</h4>
-        <p>Prof. {item.professional_name || 'Profissional'}</p>
+        <p>Prof. {item.professional_name || 'Profissional'} · v{item.version?.version_number}</p><p role="status">{t(active?'Plan in use':'Received plan')}</p>
         {item.plan_update && !active && <p className="tag acc">Atualização disponível para a semana</p>}
         <div className="list plan-routine-list">{workouts.map(workout => <button key={`${item.id}:${workout.day}`} className={`item received-workout-card${workout.removed ? ' removed' : ''}`} onClick={() => open(workout)}>
           <span className="grow">
@@ -226,7 +215,7 @@ function AccountPlanLibrary({ user, onUpdates = undefined, onRemoveReady = undef
       </section>
     })}
     {professionalPlans.length > shownPlans.length && <Button className="plan-show-more" variant="ghost" onClick={() => setVisible(count => count + PAGE_SIZE)}>Ver mais planos</Button>}
-    {data.items.length < data.total && <Button variant="ghost" onClick={() => refresh(data.items.length)}>Carregar mais planos</Button>}
+    {hasMore && <Button disabled={loading} variant="ghost" onClick={loadMore}>{t('Load more library items')}</Button>}
     </>}
     <div className="plan-mode-options plan-library-chooser" role="group" aria-label="Escolher plano">
       <button className={selectedChoice === 'professional' ? 'on' : ''} aria-pressed={selectedChoice === 'professional'} onClick={() => choose('professional')}>Treino do profissional</button>

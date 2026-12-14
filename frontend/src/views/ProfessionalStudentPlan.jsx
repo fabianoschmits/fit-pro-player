@@ -1,111 +1,130 @@
-import { appErrorMessage } from '../lib/app-errors.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
-import DraftRecovery from '../components/DraftRecovery.jsx'
-import { useFormDraft } from '../components/useFormDraft.js'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider.jsx'
 import { useStore } from '../store/useStore.js'
-import { getBrowserSupabaseClient } from '../lib/supabase-client.js'
+import { useUI } from '../store/useUI.js'
+import { canWriteActiveSession } from '../lib/active-session-writer.js'
+import { storageKeyForScope } from '../lib/local-state-scope.js'
 import { createProfessionalWorkflowRepository } from '../lib/professional-workflow.js'
+import { getBrowserSupabaseClient } from '../lib/supabase-client.js'
+import { useProfessionalResource } from '../features/professional/hooks/useProfessionalResource.js'
+import { createProfessionalEditorContext, assignProfessionalDay, professionalDeliveryWorkspace } from '../lib/professional-editor-context.js'
+import { deriveProfessionalPlanState } from '../lib/professional-plan-state.js'
+import { professionalReturnState, professionalBackLocation } from '../lib/professional-workspace-navigation.js'
 import { weeklyPlanToWorkspace, workspaceToWeeklyPlan } from '../lib/training-workspace.js'
-import { validateAvailableWeeklyPlan as validateWeeklyPlan } from '../lib/professional-program.js'
-import { UNAVAILABLE_EXERCISE_MESSAGE } from '../lib/exercises.js'
-import { t,dateLocale } from '../lib/i18n.js'
-import { RoutineEditor } from './RoutineEdit.jsx'
-import ProfessionalWorkoutDuration from '../components/ProfessionalWorkoutDuration.jsx'
-import { getPreferredWorkoutMinutes } from '../lib/workout-duration.js'
-import TrainingPlanWorkspace from '../components/training/TrainingPlanWorkspace.jsx'
+import { validateAvailableWeeklyPlan } from '../lib/professional-program.js'
+import { t, dateLocale } from '../lib/i18n.js'
+import { useFormDraft } from '../components/useFormDraft.js'
+import DraftRecovery from '../components/DraftRecovery.jsx'
 import ManagementLayout from '../components/ManagementLayout.jsx'
-import { ActionGroup, Button, TextField } from '../components/ui.jsx'
-import { ManagementPanel } from '../components/ManagementUI.jsx'
+import { Button, TextField, ActionGroup } from '../components/ui.jsx'
+import TrainingPlanWorkspace from '../components/training/TrainingPlanWorkspace.jsx'
+import ProfessionalWorkoutDuration from '../components/ProfessionalWorkoutDuration.jsx'
+import ProfessionalProgramSourcePicker from '../components/professional/ProfessionalProgramSourcePicker.jsx'
+import ProfessionalPlanReview from '../components/professional/ProfessionalPlanReview.jsx'
+import { openProfessionalWeekDay } from '../components/professional/ProfessionalWeekAssignmentSheet.jsx'
+import useRelationshipRefresh from '../components/useRelationshipRefresh.js'
 import { confirmSheet } from '../sheets.jsx'
+import { RoutineEditor } from './RoutineEdit.jsx'
 export default function ProfessionalStudentPlan() {
- const { studentId, routineId } = useParams(), { user } = useAuth()
- return <StudentPlan key={`${user?.id}:${studentId}`} studentId={studentId} routineId={routineId} />
+ const {studentId,routineId}=useParams(),{user}=useAuth()
+ return <PlanLoader key={user?.id+':'+studentId} studentId={studentId} routineId={routineId} accountId={user?.id}/>
 }
-function StudentPlan({ studentId, routineId = undefined }) {
- const nav = useNavigate(), prefs = useStore(s => s.S)
- const repo = useMemo(() => createProfessionalWorkflowRepository({ client: getBrowserSupabaseClient() }), [])
- const [loading, setLoading] = useState(true)
- const memory=useFormDraft({draftKey:`student-plan:${studentId}`,initialValue:null})
- const cached=memory.draft,dirty=memory.dirty,draft=cached?.saved||null,state=cached?.workspace||null,title=cached?.title??'Plano de treino'
- const setState=value=>memory.setDraft(current=>({...current,workspace:typeof value==='function'?value(current?.workspace):value}))
- const setTitle=value=>memory.setDraft(current=>({...current,title:value}))
- const setDraft=value=>memory.setDraft(current=>({...current,saved:value}))
- const setDirty=value=>{if(!value)memory.clearDraft()}
- const [student,setStudent]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[templates,setTemplates]=useState(null)
- const initialMemory=useRef({cached,memory,dirty})
- const alive = useRef(true), pending = useRef(false)
- const base = `/professional/students/${studentId}/plan`
- useEffect(() => { alive.current = true; Promise.all([repo.studentPlanDraft(studentId), repo.clientDetail(studentId)]).then(([value, person]) => { if (!alive.current) return; setLoading(false); setStudent(person); if(!initialMemory.current.dirty&&value){initialMemory.current.memory.setDraft({saved:value,title:value.title,workspace:value.workspace});initialMemory.current.memory.clearDraft()} }).catch((failure) => { if (alive.current) { setLoading(false); setError(appErrorMessage(failure, 'Não foi possível carregar o plano.')) } }); return () => { alive.current = false } }, [repo, studentId])
- const update = fn => { setState(old => { const next = structuredClone(old); fn(next); return next }); setDirty(true) }
- const save = async () => {
-   if (pending.current) throw new Error('pending')
-   pending.current = true; setBusy(true); setError('')
-   try { const value = await repo.savePlanDraft(studentId, title, state, draft?.revision || 0); if (alive.current) { setDraft(value); setDirty(false) }; return value }
-   catch (e) { if (alive.current) setError(e.code === '40001' ? 'O plano mudou em outro dispositivo. Reabra antes de salvar.' : 'Não foi possível salvar o rascunho.'); throw e }
-   finally { pending.current = false; if (alive.current) setBusy(false) }
- }
- const send = () => {
-   const validation = validateWeeklyPlan(workspaceToWeeklyPlan(state).weeklyPlan)
-   if (!validation.ok) { setError(validation.error === 'weekly-plan-exercise-unavailable' ? t(UNAVAILABLE_EXERCISE_MESSAGE) : 'Adicione exercícios e organize os dias antes de enviar.'); return }
-   confirmSheet({ title: draft?.sent_revision ? `Atualizar plano enviado para ${student?.displayName || 'aluno'}?` : `Enviar plano para ${student?.displayName || 'aluno'}?`, message: `${state.routines.length} treinos · ${Object.keys(state.week).length} dias na semana. ${draft?.sent_revision ? 'A atualização será enviada ao aluno. O plano atualmente ativo continuará sendo usado até que ele aceite e aplique a nova versão.' : 'O plano será enviado ao aluno e ficará disponível para análise. Ele precisará aceitar e aplicar o plano antes que ele substitua o plano atualmente ativo.'}`, confirmText: draft?.sent_revision ? 'Enviar atualização' : 'Enviar plano', onConfirm: async () => {
-     try { const saved = dirty || !draft ? await save() : draft; setBusy(true); await repo.sendPlan(studentId, saved.revision); if (alive.current) {setDraft({ ...saved, sent_revision: saved.revision });setDirty(false)}; return true }
-     catch (failure) { if (alive.current) setError(appErrorMessage(failure, 'Não foi possível enviar o plano. Tente novamente.')); return false }
-     finally { if (alive.current) setBusy(false) }
-   } })
- }
- const restoreSent = () => confirmSheet({title:t('Restore last sent version?'),message:t('Replace the current draft changes. The sent plan and history will be preserved.'),confirmText:t('Restaurar'),onConfirm:async()=>{
-   if(pending.current)return false
-   pending.current=true;setBusy(true);setError('')
-   try {
-     const current=await repo.studentPlanDraft(studentId)
-     if(!current||current.revision!==draft?.revision)throw Object.assign(new Error('draft-conflict'),{code:'40001'})
-     const assignments=await repo.assignments()
-     const sent=assignments.filter(item=>item.program_id===current.program_id&&item.student_user_id===studentId&&item.relationship_id===current.relationship_id).sort((a,b)=>new Date(b.created_at).getTime()-new Date(a.created_at).getTime())[0]
-     if(!sent)throw new Error('sent-version-unavailable')
-     const version=await repo.version(sent.version_id)
-     if(!version?.weekly_plan)throw new Error('sent-version-unavailable')
-     const workspace=weeklyPlanToWorkspace(version.weekly_plan,version.workout_titles)
-     const saved=await repo.savePlanDraft(studentId,current.title,workspace,current.revision)
-     if(alive.current){memory.setDraft({saved,title:saved.title,workspace:saved.workspace});memory.clearDraft()}
-     return true
-   }catch(failure){if(alive.current)setError(failure.code==='40001'?t('The plan changed on another device. Reopen it before saving.'):t('Unable to restore the sent version.'));return false}
-   finally{pending.current=false;if(alive.current)setBusy(false)}
+function PlanLoader({studentId,routineId,accountId}) {
+ const repo=useMemo(()=>createProfessionalWorkflowRepository({client:getBrowserSupabaseClient()}),[]),[revision,setRevision]=useState(0)
+ const resource=useProfessionalResource({accountId,resourceKey:'plan:'+studentId+':'+revision,load:async()=>{
+  const cycles=await repo.relationshipCycles(studentId),relationship=cycles.find(c=>c.status==='active')
+  if(!relationship)throw new Error('active-relationship-required')
+  const [student,draft]=await Promise.all([repo.clientDetail(studentId),repo.studentPlanDraft(studentId)])
+  if(!student||draft&&draft.relationship_id!==relationship.id)throw new Error('relationship-scope')
+  return {student,draft,relationship}
  }})
- const create = workspace => { setState(workspace || weeklyPlanToWorkspace()); setDirty(true) }
- const chooseTemplate = async item => { try { const versions = await repo.versions(item.id); if (!alive.current) return; const version = versions[0]; if (!version?.weekly_plan) throw new Error('model-without-version'); create(weeklyPlanToWorkspace(version.weekly_plan, version.workout_titles)); setTitle(item.title); setTemplates(null); setError('') } catch (cause) { if (alive.current) setError(appErrorMessage(cause, 'Não foi possível abrir este modelo.')); throw cause } }
- if (routineId && state) return <fieldset disabled={busy} style={{ display: 'contents' }}><RoutineEditor mode="professional" studentProfile={student?.profile || {}} state={{ ...prefs, ...state, onboardingDone: true }} onUpdate={update} routineId={routineId} basePath={base} onSave={save} /></fieldset>
- return <ManagementLayout title="Plano de treino" subtitle={student?.displayName || 'Aluno'} backTo={`/professional/students/${studentId}`}>
-   {student && <Button onClick={() => nav(`/professional/students/${studentId}/periodization`)}>{t('Training cycles')}</Button>}
-   {student && <p className="small dim">Tempo habitual do aluno: {getPreferredWorkoutMinutes(student.profile)} min</p>}
-   {error && <p role="alert" className="fpp-inline-notice" data-tone="error">{error}</p>}
-   <DraftRecovery memory={memory} disabled={busy}/><fieldset disabled={busy} style={{display:'contents'}}>
-   {loading ? <p role="status">Carregando plano…</p> : !student ? (!error && <p>Aluno indisponível.</p>) : !state ? (
-     <ManagementPanel title="Criar plano" description="Escolha como começar a prescrição deste aluno." className="fpp-panel-flow">
-       <ActionGroup layout="equal" role="group" aria-label="Como criar o plano">
-         <Button variant="primary" onClick={() => create()}>Criar do zero</Button>
-         <Button variant="plain" aria-expanded={Boolean(templates)} aria-controls="professional-plan-template-list" loadingLabel="Carregando modelos…" successLabel="Usar um modelo" errorLabel="Tentar novamente" onAction={async () => {
-           if (templates) { setTemplates(null); return }
-           try { const page = await repo.programPage({ archived: false }); if (alive.current) { setTemplates(page || { items: [] }); setError('') } }
-           catch (cause) { if (alive.current) setError(appErrorMessage(cause, 'Não foi possível carregar os modelos.')); throw cause }
-         }}>Usar um modelo</Button>
-       </ActionGroup>
-       {templates && <section id="professional-plan-template-list" className="fpp-choice-section" aria-label="Modelos disponíveis">
-         <div className="fpp-choice-heading"><h3>Escolha um modelo</h3><p>Uma cópia será usada neste aluno. O modelo original será preservado.</p></div>
-         {templates.items?.length ? <div className="fpp-choice-list">
-           {templates.items.map(item => <Button key={item.id} className="fpp-choice-row" trailingIcon="chevronRight" onAction={() => chooseTemplate(item)}>{item.title}</Button>)}
-         </div> : <p className="fpp-empty-inline">Nenhum modelo disponível. Crie um modelo na área profissional ou comece do zero.</p>}
-       </section>}
-     </ManagementPanel>
-   ) : <>
-     <label className="fpp-form-field" htmlFor="student-plan-title"><span>Nome do plano</span><TextField id="student-plan-title" maxLength={160} value={title} onChange={e => { setTitle(e.target.value); setDirty(true) }} /></label>
-     <div className="card management-plan-status" data-pending={dirty || draft?.sent_revision !== draft?.revision} role="status"><strong>{dirty || draft?.sent_revision !== draft?.revision ? 'Alterações não enviadas' : 'Plano enviado ao aluno'}</strong>{draft && !dirty && <p>Rascunho salvo · {new Date(draft.updated_at).toLocaleString(dateLocale())}</p>}</div>
-
-     <TrainingPlanWorkspace renderRoutineDetails={routine=><ProfessionalWorkoutDuration routine={routine} studentProfile={student.profile||{}} context={{...prefs,...routine}} onApply={busy?undefined:exercises=>update(next=>{const item=next.routines.find(value=>value.id===routine.id);if(item)item.ex=exercises.map(entry=>({...entry}))})}/>} state={{ ...prefs, ...state }} onOpen={id => nav(`${base}/r/${id}`)} onAdd={() => { const id = crypto.randomUUID(); update(next => { next.routines.push({ id, name: `Treino ${String.fromCharCode(65 + next.routines.length)}`, ex: [] }) }); nav(`${base}/r/${id}`) }} />
-     {draft?.sent_revision>0&&<Button disabled={busy} onClick={restoreSent}>{t('Restore last sent version')}</Button>}
-     <ActionGroup layout="equal" className="management-plan-actions"><Button feedback="persistence" disabled={busy || !title.trim()} onAction={save}>Salvar para depois</Button><Button variant="primary" disabled={busy || !title.trim()} onClick={send}>{draft?.sent_revision ? 'Enviar atualização' : 'Enviar ao aluno'}</Button></ActionGroup>
-   </>}
-   </fieldset>
+ useRelationshipRefresh(()=>setRevision(n=>n+1))
+ if(!resource.data)return <ManagementLayout title={t('Training plan')} backTo={'/professional/students/'+studentId+'?section=training'}>{resource.error?<p role="alert">{t('Active relationship required. Reopen the student workspace.')}<Button onClick={resource.retry}>{t('Try again')}</Button></p>:<p role="status">{t('Loading…')}</p>}</ManagementLayout>
+ return <StudentPlan key={accountId+':'+studentId+':'+resource.data.relationship.id} {...resource.data} repo={repo} accountId={accountId} studentId={studentId} routineId={routineId} onRefresh={resource.retry}/>
+}
+function StudentPlan({studentId,routineId,student,draft:remoteDraft,relationship,repo,onRefresh,accountId}) {
+ const nav=useNavigate(),location=useLocation(),[params,setParams]=useSearchParams(),displayUnit=useStore(s=>s.S.displayUnit)
+ const initialValue={saved:remoteDraft,title:remoteDraft?.title||t('Training plan'),workspace:remoteDraft?.workspace||null}
+ const memory=useFormDraft({draftKey:'student-plan:'+studentId+':'+relationship.id,initialValue,legacyDraftKey:'student-plan:'+studentId,canRecoverLegacy:value=>value?.saved?.relationship_id===relationship.id})
+ const cached=memory.draft,draft=cached.saved,state=cached.workspace,title=cached.title,dirty=memory.dirty
+ const context=createProfessionalEditorContext({workspace:state||{},displayPreferences:{displayUnit},studentProfile:student.profile||{}})
+ const [error,setError]=useState(''),[busy,setBusy]=useState(false),[source,setSource]=useState(null),[previous,setPrevious]=useState(null)
+ const alive=useRef(true),pending=useRef(false),templateAttempt=useRef(null)
+ const base='/professional/students/'+studentId+'/plan'
+ const plan=deriveProfessionalPlanState({assignments:student.assignments,draft,dirty,relationshipId:relationship.id})
+ const reconciliation=useRef(null);reconciliation.current={dirty,draft,memory,initialValue}
+ useEffect(()=>{
+  const current=reconciliation.current
+  if(!current.dirty && (current.draft?.revision!==remoteDraft?.revision || current.draft?.relationship_id!==remoteDraft?.relationship_id)){current.memory.setDraft(current.initialValue);current.memory.clearDraft()}
+ },[remoteDraft])
+ const seenRemote=useRef(remoteDraft),serverRevision=useRef(remoteDraft?.revision??0)
+ if(seenRemote.current!==remoteDraft){seenRemote.current=remoteDraft;serverRevision.current=remoteDraft?.revision??0}
+ const conflict=Boolean(dirty&&draft&&(draft.relationship_id!==relationship.id||draft.revision!==serverRevision.current))
+ useEffect(()=>{alive.current=true;return()=>{alive.current=false}},[])
+ const requireOwner=token=>{const store=useStore.getState();if(!alive.current||!store.isScopeCurrent(token)||token.scope.kind!=='account'||token.scope.userId!==accountId||useUI.getState().sessionReadOnly||!canWriteActiveSession(storageKeyForScope(token.scope)))throw new Error('account-scope')}
+ const setWorkspace=value=>memory.setDraft(old=>({...old,workspace:typeof value==='function'?value(old.workspace):value}))
+ const update=fn=>setWorkspace(old=>{const next=structuredClone(old);fn(next);return next})
+ const acceptSource=value=>{memory.setDraft(old=>({...old,title:value.title||old.title,workspace:value.workspace}));setSource(null)}
+ const chooseSource=value=>{if(state&&dirty){confirmSheet({title:t('Replace draft?'),message:t('A copy is used. The source stays unchanged.'),confirmText:t('Replace'),onConfirm:()=>{acceptSource(value);return true}})}else acceptSource(value)}
+ const templateCallbacks=useRef(null);templateCallbacks.current={requireOwner,chooseSource}
+ const template=params.get('template')
+ useEffect(()=>{if(!template||templateAttempt.current===template)return;templateAttempt.current=template;let active=true;const token=useStore.getState().getScopeToken()
+  Promise.all([repo.program(template),repo.versions(template)]).then(([item,versions])=>{templateCallbacks.current.requireOwner(token);const version=versions.find(v=>v.published_at);if(!item||item.archived||!version)throw new Error('source-unavailable');if(active)templateCallbacks.current.chooseSource({title:item.title,workspace:weeklyPlanToWorkspace(version.weekly_plan,version.workout_titles)})}).catch(()=>{if(active)setError(t('Could not load data.'))});return()=>{active=false}
+ },[template,repo])
+ const review=params.get('view')==='review',sentVersionId=plan.latestSentAssignment?.version_id
+ useEffect(()=>{if(!review||!sentVersionId)return;let active=true;repo.version(sentVersionId).then(value=>{if(active)setPrevious(value)}).catch(()=>{if(active)setPrevious(null)});return()=>{active=false}},[review,repo,sentVersionId])
+ const persist=async token=>{
+  requireOwner(token);if(conflict)throw new Error('revision-conflict')
+  const value=await repo.savePlanDraft(studentId,title,professionalDeliveryWorkspace(state),draft?.revision||0)
+  requireOwner(token);if(value.relationship_id!==relationship.id||!Number.isSafeInteger(value.revision))throw new Error('invalid-draft-response')
+  serverRevision.current=value.revision;memory.setDraft({saved:value,title:value.title,workspace:value.workspace});memory.clearDraft();return value
+ }
+ const perform=async send=>{
+  if(pending.current)throw new Error('pending')
+  if(!state||!title.trim())throw new Error('invalid-draft')
+  if(send&&!validateAvailableWeeklyPlan(workspaceToWeeklyPlan(state).weeklyPlan).ok){setError(t('Add eligible exercises and assign training days before sending.'));throw new Error('invalid-plan')}
+  pending.current=true;setBusy(true);setError('');const token=useStore.getState().getScopeToken()
+  try{
+   requireOwner(token)
+   const saved=dirty||!draft?await persist(token):draft
+   if(send){requireOwner(token);await repo.sendPlan(studentId,saved.revision);requireOwner(token);memory.setDraft({saved:{...saved,sent_revision:saved.revision},title:saved.title,workspace:saved.workspace});memory.clearDraft()}
+   if(send){setParams(old=>{const next=new URLSearchParams(old);next.delete('view');return next},{replace:true,state:location.state});void onRefresh()}
+   return saved
+  }catch(cause){if(alive.current)setError(t(cause.code==='40001'||cause.message==='revision-conflict'?'The plan changed on another device. Reopen it before saving.':'Could not save or send the plan. Your draft is preserved.'));throw cause}
+  finally{pending.current=false;if(alive.current)setBusy(false)}
+ }
+ const restore=()=>confirmSheet({title:t('Restore last sent version?'),message:t('Replace the current draft changes. The sent plan and history will be preserved.'),confirmText:t('Restaurar'),onConfirm:async()=>{
+  if(pending.current)return false;pending.current=true;setBusy(true);const token=useStore.getState().getScopeToken()
+  try{requireOwner(token);const current=await repo.studentPlanDraft(studentId);requireOwner(token);if(current?.revision!==draft?.revision||current?.relationship_id!==relationship.id)throw new Error('revision-conflict')
+   const sent=deriveProfessionalPlanState({assignments:student.assignments,draft:current,relationshipId:relationship.id}).latestSentAssignment
+   if(!sent)throw new Error('missing-version');const version=await repo.version(sent.version_id);requireOwner(token)
+   const value=await repo.savePlanDraft(studentId,current.title,weeklyPlanToWorkspace(version.weekly_plan,version.workout_titles),current.revision);requireOwner(token)
+   serverRevision.current=value.revision;memory.setDraft({saved:value,title:value.title,workspace:value.workspace});memory.clearDraft();void onRefresh();return true
+  }catch{if(alive.current)setError(t('Unable to restore the sent version.'));return false}finally{pending.current=false;if(alive.current)setBusy(false)}
+ }})
+ const onDay=day=>{const token=useStore.getState().getScopeToken();openProfessionalWeekDay(day,context,id=>{requireOwner(token);update(next=>{next.week=assignProfessionalDay(next,day,id).week})})}
+ const onRoutineAction=(action,id)=>{const change=()=>update(next=>{const routine=next.routines.find(r=>r.id===id);if(action==='duplicate')next.routines.push({...structuredClone(routine),id:crypto.randomUUID(),name:routine.name+' · '+t('Copy')});else{next.routines=next.routines.filter(r=>r.id!==id);for(const day of Object.keys(next.week))if(next.week[day]===id)delete next.week[day]}});if(action==='remove')confirmSheet({title:t('Remove routine?'),message:t('Unassigned routines are kept in the draft and are not sent.'),confirmText:t('Remove'),onConfirm:()=>{change();return true}});else change()}
+ const goWorkspace=()=>nav(base,{state:location.state})
+ if(routineId&&state)return <fieldset disabled={busy} className="professional-editor-fieldset"><RoutineEditor mode="professional" studentProfile={student.profile||{}} state={context} onUpdate={update} routineId={routineId} basePath={base} onSave={()=>perform(false)} onBack={goWorkspace}/></fieldset>
+ return <ManagementLayout title={t('Training plan')} subtitle={student.displayName} backTo={professionalBackLocation(location.state,'/professional/students/'+studentId+'?section=training')} backState={location.state}>
+  <div className="professional-plan-state" data-pending={plan.hasUnsentChanges} role="status">
+   <div><strong>{t('Plan in use')}</strong><p>{plan.selectedAssignment?plan.selectedAssignment.program_title+' · v'+plan.selectedAssignment.version_number:t('Use of this professional plan is not confirmed')}</p></div>
+   <div><strong>{t('Sent plan')}</strong><p>{plan.latestSentAssignment?'v'+plan.latestSentAssignment.version_number:t('Not recorded')}</p></div>
+   <div><strong>{t('Draft')}</strong><p>{t(plan.hasUnsentChanges?'Unsent changes':draft?'Draft saved':'Create plan')}{draft?' · r'+draft.revision:''}</p>{draft?.updated_at&&<time>{new Date(draft.updated_at).toLocaleString(dateLocale())}</time>}</div>
+  </div>
+  {error&&<p role="alert">{error}</p>}<DraftRecovery memory={memory} disabled={busy}/>
+  {conflict&&<section role="alert"><p>{t('The plan changed on another device. Reopen it before saving.')}</p><Button onClick={()=>{memory.setDraft({...initialValue,recoveryCopy:{title,workspace:state,saved:draft}});memory.clearDraft()}}>{t('Reopen remote draft')}</Button></section>}
+  {cached.recoveryCopy&&<Button onClick={()=>{const copy=cached.recoveryCopy;memory.setDraft({...cached,title:copy.title,workspace:copy.workspace,recoveryCopy:null})}}>{t('Recover local edits')}</Button>}
+  <fieldset disabled={busy||conflict} className="professional-editor-fieldset">
+   {review&&state?<ProfessionalPlanReview student={student} title={title} workspace={context} previousVersion={previous} onBack={()=>setParams(old=>{const next=new URLSearchParams(old);next.delete('view');return next},{state:location.state})} onSave={()=>perform(false)} onSend={()=>perform(true)} busy={busy}/>:
+    !state?<section><h2>{t('Create plan')}</h2><ActionGroup><Button variant="primary" onClick={()=>setWorkspace(weeklyPlanToWorkspace())}>{t('Start from scratch')}</Button><Button onClick={()=>setSource('model')}>{t('Choose template')}</Button><Button onClick={()=>setSource('previous')}>{t('Copy previous plan')}</Button></ActionGroup></section>:
+    <><label>{t('Plan name')}<TextField maxLength={160} value={title} onChange={e=>memory.setDraft(old=>({...old,title:e.target.value}))}/></label>
+     <TrainingPlanWorkspace variant="professional" state={context} onDay={onDay} onRoutineAction={onRoutineAction} onOpen={id=>nav(base+'/r/'+id,{state:professionalReturnState(location)})} onAdd={()=>{const id=crypto.randomUUID();update(next=>next.routines.push({id,name:t('Workout')+' '+String.fromCharCode(65+next.routines.length),ex:[]}));nav(base+'/r/'+id,{state:location.state})}} renderRoutineDetails={routine=><ProfessionalWorkoutDuration routine={routine} studentProfile={student.profile||{}} context={context} onApply={ex=>update(next=>{next.routines.find(r=>r.id===routine.id).ex=ex})}/>}/>
+     <ActionGroup><Button onClick={()=>setSource('model')}>{t('Choose template')}</Button>{draft?.sent_revision>0&&<Button onClick={restore}>{t('Restore last sent version')}</Button>}</ActionGroup>
+     <ActionGroup className="management-plan-actions"><Button onAction={()=>perform(false)} disabled={!title.trim()}>{t('Save draft')}</Button><Button variant="primary" disabled={!title.trim()} onClick={()=>setParams(old=>{const next=new URLSearchParams(old);next.set('view','review');return next},{state:location.state})}>{t('Review and send')}</Button></ActionGroup>
+    </>}
+   {source&&<ProfessionalProgramSourcePicker mode={source} repo={repo} studentDetail={student} onChoose={chooseSource} onCancel={()=>setSource(null)}/>}
+  </fieldset>
  </ManagementLayout>
 }

@@ -31,3 +31,9 @@ describe('compareProfessionalPlanVersions', () => {
     expect(result.days.find(day => day.day === 'wednesday')).toMatchObject({ type: 'added' })
   })
 })
+
+it.each(['prog','inc','repsMin','repsMax','bodyweight','side'])('includes delivery field %s in review differences', field => {
+ const result=compareProfessionalPlanVersions(version('old',{monday:[{exerciseId:'a',[field]:1}]}),version('new',{monday:[{exerciseId:'a',[field]:2}]}))
+ expect(result.affectedDays).toEqual(['monday'])
+ expect(result.days[0].exercises.changed[0].changes[0].field).toBe(field)
+})

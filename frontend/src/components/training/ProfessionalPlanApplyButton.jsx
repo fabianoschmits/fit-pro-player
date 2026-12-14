@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n.js'
 import { useRef, useState } from 'react'
 import { useAuth } from '../../auth/AuthProvider.jsx'
 import { useStore, normalizeState } from '../../store/useStore.js'
@@ -101,12 +102,12 @@ function ProfessionalPlanApplyDialog({ libraryPlanId, versionId, personal, remov
     }
   }
   const title = removing ? 'Retirar plano profissional?' : personal ? 'Usar meus treinos?' : 'Aplicar plano profissional?'
-  return <section aria-label={title}>
-    <h3>{title}</h3>
+  return <section aria-label={t(title)}>
+    <h3>{t(title)}</h3>
     <p>{personal ? 'Todos os dias do plano profissional serão substituídos pela sua configuração pessoal de semana e modo. Seus treinos pessoais atuais serão preservados. O plano profissional continuará salvo e poderá ser usado novamente.' : 'A semana completa deste plano será aplicada, incluindo os treinos sem alterações e os dias de descanso. Seus treinos criados continuarão salvos.'}</p>
     {error && <p role="alert">{error}</p>}
-    <Button variant="primary" activation="immediate" disabled={pending} aria-busy={pending} onClick={apply}>{pending ? 'Aplicando…' : personal ? 'Aplicar meus treinos' : 'Aplicar plano'}</Button>
-    <Button variant="ghost" activation="immediate" disabled={pending} onClick={close}>Cancelar</Button>
+    <Button variant="primary" activation="immediate" disabled={pending} aria-busy={pending} onClick={apply}>{t(pending ? 'Aplicando…' : personal ? 'Aplicar meus treinos' : 'Aplicar plano')}</Button>
+    <Button variant="ghost" activation="immediate" disabled={pending} onClick={close}>{t('Cancelar')}</Button>
   </section>
 }
 
@@ -118,9 +119,9 @@ export function openPlanApplication({ libraryPlanId = undefined, versionId = und
   handle = ui.openSheet(close => <ProfessionalPlanApplyDialog libraryPlanId={libraryPlanId} versionId={versionId} personal={personal} removing={removing} userId={userId} repo={repo} token={token} close={close} lock={value => handle.lock(value)} onApplied={onApplied} />, { kind: 'center', className: 'professional-plan-apply' })
 }
 
-export default function ProfessionalPlanApplyButton({ libraryPlanId = undefined, versionId = undefined, personal = false, repo, onApplied = undefined }) {
+export default function ProfessionalPlanApplyButton({ libraryPlanId = undefined, versionId = undefined, personal = false, repo, onApplied = undefined, label = undefined }) {
   const { user } = useAuth()
   const active = useStore(s => isProfessionalPlanActive(s.S, libraryPlanId, versionId))
   const open = () => openPlanApplication({ libraryPlanId, versionId, personal, userId: user?.id, repo, onApplied })
-  return <Button variant={active ? 'tinted' : 'primary'} disabled={active || (!personal && (!libraryPlanId || !versionId))} activation="immediate" onClick={open}>{active ? 'Em uso' : personal ? 'Usar meus treinos' : 'Usar este plano'}</Button>
+  return <Button variant={active ? 'tinted' : 'primary'} disabled={active || (!personal && (!libraryPlanId || !versionId))} activation="immediate" onClick={open}>{active ? t('In use') : label || t(personal ? 'Usar meus treinos' : 'Usar este plano')}</Button>
 }

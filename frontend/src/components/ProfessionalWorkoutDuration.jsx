@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n.js'
 import { useRef } from 'react'
 import { estimateWorkoutDuration, fitWorkoutToMinutes, getPreferredWorkoutMinutes } from '../lib/workout-duration.js'
 import { exOr, exerciseName } from '../lib/exercises.js'
@@ -31,8 +32,8 @@ export default function ProfessionalWorkoutDuration({ routine, studentProfile = 
     </section>)
   }
   return <div className="fpp-panel-flow professional-workout-duration">
-    <p className="small" style={studentProfile && seconds > preferred * 60 ? { color: 'var(--red)' } : undefined}>{routine.name} — duração estimada: {Math.ceil(seconds / 60)} min</p>
-    {studentProfile && <p className="small dim">Tempo habitual do aluno: {preferred} min</p>}
-    {studentProfile && onApply && routine.ex?.length > 0 && <Button size="sm" variant="plain" onClick={preview}>Adequar ao tempo do aluno</Button>}
+    <p className="small" style={studentProfile?.preferredWorkoutMinutes > 0 && seconds > preferred * 60 ? { color: 'var(--red)' } : undefined}>{routine.name} — duração estimada: {Math.ceil(seconds / 60)} min</p>
+    {studentProfile?.preferredWorkoutMinutes > 0 && <p className="small dim">Tempo habitual do aluno: {preferred} min</p>}
+    {studentProfile?.preferredWorkoutMinutes > 0 && onApply && routine.ex?.length > 0 && <Button size="sm" variant="plain" onClick={preview}>{t('Adapt to student time')}</Button>}
   </div>
 }

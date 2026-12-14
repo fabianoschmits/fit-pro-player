@@ -1,3 +1,4 @@
+import { PROFESSIONAL_PRIMARY_DESTINATIONS, PROFESSIONAL_STUDENT_SECTIONS, professionalStudentSectionLocation } from './professional-workspace-navigation.js'
 import { t } from './i18n.js'
 import { startTabShortLabel } from './ux.js'
 
@@ -116,7 +117,7 @@ export function resolveNavigationContext({
       detectedContext = 'studentProfessionalDetail'
       const searchParams = new URLSearchParams(search || '')
       const section = searchParams.get('section')
-      activeKey = section === 'training' ? 'prof-training' : 'prof-summary'
+      activeKey = ['training','history','relationship'].includes(section) ? 'prof-' + section : 'prof-summary'
     } else {
       detectedContext = 'studentProfessionals'
       if (normPath === '/student/professionals/materials') activeKey = 'student-materials'
@@ -130,7 +131,7 @@ export function resolveNavigationContext({
       detectedContext = 'professionalStudent'
       const searchParams = new URLSearchParams(search || '')
       const section = searchParams.get('section')
-      activeKey = section === 'training' || normPath !== `/professional/students/${studentDetailMatch[1]}` ? 'ps-training' : 'ps-summary'
+      activeKey = normPath !== `/professional/students/${studentDetailMatch[1]}` ? 'ps-training' : 'ps-' + (['training','evolution','history','notes','relationship'].includes(section) ? section : 'summary')
     } else {
       detectedContext = 'professional'
       if (normPath === '/professional/insights') activeKey = 'prof-insights'
@@ -236,52 +237,26 @@ export function resolveNavigationContext({
       const match = normPath.match(/^\/student\/professionals\/([^/]+)$/)
       const professionalId = match ? match[1] : ''
       items = [
-        { k: 'home', icon: 'house', to: '/home', label: () => t('Home') },
-        { k: 'student-list', icon: 'personCircle', to: '/student/professionals', label: () => 'Profissionais' },
-        {
-          k: 'prof-summary',
-          icon: 'info',
-          to: `/student/professionals/${professionalId}?section=summary`,
-          label: () => 'Resumo',
-        },
-        {
-          k: 'prof-training',
-          icon: 'dumbbell',
-          to: `/student/professionals/${professionalId}?section=training`,
-          label: () => 'Treino',
-        },
+        { k: 'student-list', icon: 'person2', to: '/student/professionals', label: () => t('Meus profissionais') },
+        ...[['summary','Overview','info'],['training','Training','dumbbell'],['history','History','history']].map(([section,label,icon]) => ({ k: 'prof-' + section, icon, to: '/student/professionals/' + professionalId + '?section=' + section, label: () => t(label) })),
       ]
+      if (activeKey === 'prof-relationship') items[3] = { k: activeKey, icon: 'person2', to: '/student/professionals/' + professionalId + '?section=relationship', label: () => t('Vínculo') }
       break
     }
 
     case 'professional':
-      items = [
-        { k: 'home', icon: 'house', to: '/home', label: () => t('Home') },
-        { k: 'prof-students', icon: 'personCircle', to: '/professional/students', label: () => 'Alunos' },
-        { k: 'prof-insights', icon: 'chart', to: '/professional/insights', label: () => t('Follow-up') },
-        { k: 'prof-programs', icon: 'clipboard', to: '/professional/templates', label: () => t('Templates') },
-      ]
+      items = PROFESSIONAL_PRIMARY_DESTINATIONS.map(item => ({ ...item, label: () => t(item.title) }))
       break
 
     case 'professionalStudent': {
-      const psMatch = normPath.match(/^\/professional\/students\/([^/]+)(?:\/plan(?:\/r\/[^/]+)?|\/periodization)?$/)
-      const studentId = psMatch ? psMatch[1] : ''
-      items = [
-        { k: 'home', icon: 'house', to: '/home', label: () => t('Home') },
-        { k: 'prof-students', icon: 'personCircle', to: '/professional/students', label: () => 'Alunos' },
-        {
-          k: 'ps-summary',
-          icon: 'info',
-          to: `/professional/students/${studentId}?section=summary`,
-          label: () => 'Resumo',
-        },
-        {
-          k: 'ps-training',
-          icon: 'clipboard',
-          to: `/professional/students/${studentId}?section=training`,
-          label: () => 'Treino',
-        },
-      ]
+      const studentId = normPath.split('/')[3]
+      items = PROFESSIONAL_STUDENT_SECTIONS.map(([section, label, icon]) => ({
+        k: 'ps-' + section, icon, to: professionalStudentSectionLocation(studentId, section, search), label: () => t(label),
+      }))
+      if (activeKey === 'ps-notes' || activeKey === 'ps-relationship') {
+        const section = activeKey.slice(3)
+        items[3] = { k: activeKey, icon: section === 'notes' ? 'clipboard' : 'person2', to: professionalStudentSectionLocation(studentId, section, search), label: () => t(section === 'notes' ? 'Private notes' : 'Vínculo') }
+      }
       break
     }
 

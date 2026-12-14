@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { seed, stateFixture, USER, STUDENT } from './fixtures.test.js'
+import workspacePt from '../src/locales/pt.js'
+import workspaceDe from '../src/locales/de.js'
 
 const PRO = '77777777-7777-4777-8777-777777777777', OTHER = '88888888-8888-4888-8888-888888888888'
 const PROGRAM = '33333333-3333-4333-8333-333333333333', VERSION = '44444444-4444-4444-8444-444444444444', ASSIGNMENT = '55555555-5555-4555-8555-555555555555'
@@ -387,4 +389,153 @@ for (const width of [320,360,390,430,1280,1440]) for (const theme of ['light','d
     await page.evaluate(() => sessionStorage.removeItem('fpp-pending-invite'))
   }
   expect(errors).toEqual([])
+})
+
+
+// Three representative redesign journeys. Existing broad matrices are intentionally not selected.
+const workspaceLabels = info => {
+ const dict=info.project.name==='desktop-chromium'?workspaceDe:workspacePt
+ return key=>dict[key]||key
+}
+const workspaceState = info => ({...stateFixture(),lang:info.project.name==='desktop-chromium'?'de':'pt',theme:info.project.name==='desktop-chromium'?'light':'dark'})
+async function workspaceGeometry(page,info) {
+ if(info.project.name!=='desktop-chromium'){
+  for(const width of [320,390]){await page.setViewportSize({width,height:844});await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true)}
+ }else await expect(page.locator('.management-sidebar')).toBeVisible()
+}
+async function workspaceSection(page,info,section){
+ if(info.project.name==='desktop-chromium')await page.locator('.professional-local-sections a[href*="section='+section+'"]').click()
+ else await page.locator('[data-tab-key="ps-'+section+'"]').click()
+}
+
+test('professional workspace flow 1 — locate, progress and authorized history',async({page},info)=>{
+ const L=workspaceLabels(info),calls=[],state=workspaceState(info)
+ const execution={id:'workspace-execution',student_user_id:STUDENT,day_key:'monday',status:'completed',started_at:'2026-12-14T10:00:00Z',completed_at:'2026-12-14T10:30:00Z',program_title:'Força',prescription_snapshot:{workoutTitle:'Treino real',exercises:plan.monday},payload:{workoutId:'workspace-workout',workoutName:'Treino real',entries:[{id:'0025',sets:[{done:true,w:25,r:10}]}]}}
+ const detail={student_user_id:STUDENT,display_name:'Ana alvo',profile:{goal:'build_muscle',experience:'beginner'},weight_history:[{id:'w1',measured_on:'2026-12-01',weight_kg:70},{id:'w2',measured_on:'2026-12-10',weight_kg:69}],assignments:[],executions:[execution]}
+ let active=true
+ await seed(page,{professional:true,state,rpc:{
+  professional_students_page:args=>{calls.push(['students',args]);const items=args.p_offset? [{student_user_id:STUDENT,display_name:'Ana alvo',last_activity_at:execution.started_at,attention_reasons:['draft']}]:Array.from({length:20},(_,i)=>({student_user_id:'student-'+i,display_name:'Ana '+i,attention_reasons:[]}));return {items,total:21,offset:args.p_offset,has_more:args.p_offset===0}},
+  professional_relationship_cycles:()=>[{id:'fixture-cycle',status:active?'active':'revoked',professional_user_id:USER,student_user_id:STUDENT,created_at:'2026-11-01',revoked_at:active?null:'2026-12-14'}],
+  professional_client_detail:()=>{calls.push(['detail']);return [detail]},
+  professional_historical_student_detail:()=>({...detail,executions:undefined,notes:[]}),
+  professional_executions_page:args=>{calls.push(['history',args]);return {items:[execution],total:1,offset:0,has_more:false}},
+  professional_historical_executions_page:{items:[execution],total:1,offset:0,has_more:false},
+  professional_plan_drafts:()=>{calls.push(['draft']);return []},list_professional_student_notes:()=>{calls.push(['notes']);return []},
+  get_professional_insights_context:{items:[],total:0,hasMore:false},
+ }})
+ await page.goto('/#/professional/students?q=Ana&status=attention&offset=20')
+ await page.locator('.management-record').filter({hasText:'Ana alvo'}).click()
+ await expect(page.locator('h1')).toHaveText('Ana alvo')
+ expect(calls.some(([name])=>['history','notes','draft'].includes(name))).toBe(false)
+ await workspaceGeometry(page,info)
+ await workspaceSection(page,info,'evolution')
+ await expect(page.locator('.professional-student-evolution')).toContainText('70')
+ await expect(page.locator('.professional-student-evolution')).toContainText(L('Only loaded workouts are shown. History is incomplete.'))
+ await workspaceSection(page,info,'history')
+ await page.locator('.professional-execution-card summary').click()
+ await expect(page.locator('.professional-session-detail')).toContainText(L('Realizado'))
+ await expect(page).toHaveURL(/execution=workspace-execution/)
+ await page.locator('.management-header .app-header-back').click()
+ await expect(page).toHaveURL(/students\?q=Ana&status=attention&offset=20/)
+ expect(calls.filter(([name])=>name==='students').some(([,args])=>args.p_offset===20)).toBe(true)
+ active=false
+ await page.goto('/#/professional/students/'+STUDENT+'?section=history&execution=workspace-execution')
+ await expect(page.locator('.management-content')).toContainText(L('Vínculo encerrado'))
+ await expect(page.locator('.professional-session-detail')).toBeVisible()
+ await expect(page.locator('textarea')).toHaveCount(0)
+})
+
+test('professional workspace flow 2 — source, edit, draft, review and send',async({page},info)=>{
+ const L=workspaceLabels(info),state=workspaceState(info),sourceId='workspace-source'
+ state.exWeights={'0025':{w:999}}
+ let draft=null,delivered=0,failSave=false
+ const source={id:VERSION,program_id:sourceId,published_at:'2026-12-01',version_number:1,weekly_plan:plan,workout_titles:{monday:'Rotina do aluno'}}
+ const selected={id:'selected-old',version_id:'selected-v1',version_number:1,program_id:PROGRAM,relationship_id:'fixture-cycle',is_selected:true,status:'revoked',program_title:'Plano anterior',created_at:'2026-12-01'}
+ await seed(page,{professional:true,state,rpc:{
+  professional_client_detail:[{student_user_id:STUDENT,display_name:'Ana alvo',profile:{goal:'build_muscle'},assignments:[selected],executions:[]}],
+  professional_programs_page:args=>({items:args.p_offset?[{id:sourceId,title:'Modelo alvo',workout_count:1,weekly_plan:plan}]:Array.from({length:20},(_,i)=>({id:'template-'+i,title:'Modelo '+i,weekly_plan:plan,workout_count:1})),total:21,offset:args.p_offset,has_more:args.p_offset===0}),
+  program_versions:[source],professional_plan_drafts:()=>draft?[draft]:[],
+  save_student_plan_draft:args=>{if(failSave){failSave=false;return {__error:{status:500,body:{message:'temporary failure'}}}}draft={professional_id:USER,student_id:STUDENT,relationship_id:'fixture-cycle',program_id:PROGRAM,title:args.p_title,workspace:args.p_workspace,revision:(draft?.revision||0)+1,sent_revision:draft?.sent_revision||null,updated_at:'2026-12-14T12:00:00Z'};return draft},
+  send_student_plan:args=>{expect(args.p_expected_revision).toBe(draft.revision);draft.sent_revision=draft.revision;delivered++;return {id:ASSIGNMENT}},
+ }})
+ await page.goto('/#/professional/students/'+STUDENT+'/plan')
+ await page.getByRole('button',{name:L('Choose template'),exact:true}).click()
+ await page.locator('.professional-source-picker').getByRole('button',{name:L('Load more'),exact:true}).click()
+ await page.locator('.professional-source-picker').getByRole('button',{name:/Modelo alvo/}).click()
+ await expect(page.locator('.professional-editable-week')).toContainText('Rotina do aluno')
+ await page.locator('.professional-editable-week .plan-day').nth(2).click()
+ await page.getByRole('dialog').getByRole('button',{name:'Rotina do aluno',exact:true}).click()
+ await page.locator('.created-workouts .item').first().click()
+ await expect(page.locator('.professional-exercise-fields input[aria-label="'+L('Load')+'"]')).toHaveValue('25')
+ await page.locator('.professional-exercise-fields input[aria-label="'+L('Sets')+'"]').fill('4')
+ await page.locator('.routine-completion-actions button').click()
+ await expect(page).toHaveURL(new RegExp('/students/'+STUDENT+'/plan$'))
+ expect(draft.workspace.week[3]).toBe(draft.workspace.week[1])
+ expect(draft.workspace.routines[0].ex[0].sets).toBe(4)
+ expect(delivered).toBe(0)
+ await page.goto('/#/professional/students/'+STUDENT+'?section=summary')
+ draft={...draft,revision:draft.revision+1,title:'Remote revision'}
+ await page.goto('/#/professional/students/'+STUDENT+'/plan')
+ await expect(page.locator('input[maxlength="160"]')).toHaveValue('Remote revision')
+ await page.reload()
+ await expect(page.locator('.professional-plan-state')).toContainText(L('Unsent changes'))
+ await page.locator('input[maxlength="160"]').fill('Plano revisado')
+ await page.getByRole('button',{name:L('Review and send'),exact:true}).click()
+ await workspaceGeometry(page,info)
+ await expect(page.locator('.professional-plan-review')).toContainText('Plano revisado')
+ await page.emulateMedia({reducedMotion:'reduce'})
+ await page.screenshot({path:info.outputPath('workspace-review.png'),fullPage:true})
+ failSave=true
+ await page.getByRole('button',{name:L('Confirm send'),exact:true}).click()
+ await expect(page.locator('[role="alert"]').first()).toBeVisible()
+ expect(delivered).toBe(0)
+ await page.getByRole('button',{name:L('Try again'),exact:true}).click()
+ await expect.poll(()=>delivered).toBe(1)
+ await expect(page.locator('.professional-plan-state')).toContainText('Plano anterior')
+ expect(draft.sent_revision).toBe(draft.revision)
+ expect(source.weekly_plan.monday[0].sets).toBe(3)
+ const personal=await page.evaluate(user=>JSON.parse(localStorage.getItem('fpp_account_cache_v1:'+user)).state,USER)
+ expect(personal.routines[0].name).toBe('Treino de teste')
+})
+
+test('professional workspace flow 3 — receive, review and explicitly apply update',async({page},info)=>{
+ const L=workspaceLabels(info),state=workspaceState(info),oldId='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',newId='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',newRoutine='cccccccc-cccc-4ccc-8ccc-cccccccccccc'
+ let revision=1,applies=0,offline=false
+ const version={id:VERSION,version_number:2,weekly_plan:plan,workout_titles:{monday:'Semana recebida'}}
+ const item={id:newId,source_type:'professional',professional_id:PRO,professional_name:'Profissional Teste',title:'Atualização de Ana',available:true,created_at:'2026-12-14',version,plan_update:{created_at:'2026-12-14',next_version:version,affected_days:['monday']}}
+ state.activeLibraryId=oldId;state.assignedProgram={versionId:'old-version'};state.week={1:'old-assigned'}
+ state.routines.push({id:'old-assigned',name:'Anterior',assigned:true,assignmentId:'old-assignment',programVersionId:'old-version',assignedDayKey:'monday',ex:[{id:'0025',sets:3,reps:8,weight:20}]})
+ const schedule=()=>({user_id:USER,revision,mode:'weekly',schedule:{week:state.week,dayPlan:{},libraryId:state.activeLibraryId,assignedProgram:state.assignedProgram},updated_at:'2026-12-14'})
+ const routines=()=>state.routines.map(({id,name,...prescription},position)=>({id,title:name,user_id:USER,revision,position,prescription,created_at:'2026-12-14',updated_at:'2026-12-14'}))
+ await seed(page,{authenticated:true,state,rpc:{
+  athlete_schedules:()=>[schedule()],athlete_routines:routines,
+  student_professional_cards:[{professional_user_id:PRO,professional_name:'Profissional Teste',relationship_id:'fixture-cycle',linked_at:'2026-12-01',received_count:2,active_program_title:item.title}],
+  student_link_requests:[],athlete_plan_library_page:()=>({items:[item],total:1,selectedId:state.activeLibraryId}),
+  apply_library_plan:args=>{if(offline)return {__error:{status:503,body:{message:'offline'}}};expect(args.p_expected_revision).toBe(revision);revision++;applies++;state.activeLibraryId=newId;state.assignedProgram={versionId:VERSION};state.routines=[...state.routines.filter(r=>!r.assigned),{id:newRoutine,name:'Semana recebida',assigned:true,programVersionId:VERSION,assignmentId:ASSIGNMENT,assignedDayKey:'monday',ex:[{id:'0025',sets:3,reps:10,weight:25}]}];state.week={1:newRoutine};return {routines:routines(),schedule:schedule()}},
+ }})
+ await page.goto('/#/student/professionals')
+ await page.locator('.professional-received-plan summary').click()
+ await expect(page.locator('.plan-library-review')).toContainText('Semana recebida')
+ await workspaceGeometry(page,info)
+ await page.locator('.plan-library-review').getByRole('button',{name:L('Apply update'),exact:true}).click()
+ await page.getByRole('dialog').getByRole('button',{name:L('Cancelar'),exact:true}).click()
+ expect(applies).toBe(0)
+ await page.locator('.plan-library-review').getByRole('button',{name:L('Apply update'),exact:true}).click()
+ offline=true
+ await page.context().setOffline(true)
+ await page.getByRole('dialog').getByRole('button',{name:L('Aplicar plano'),exact:true}).click()
+ await expect(page.getByRole('dialog').locator('[role="alert"]')).toBeVisible()
+ expect(applies).toBe(0)
+ offline=false
+ await page.context().setOffline(false)
+ await page.getByRole('dialog').getByRole('button',{name:L('Aplicar plano'),exact:true}).click()
+ await expect.poll(()=>applies).toBe(1)
+ await expect(page.getByRole('dialog')).toHaveCount(0)
+ await page.reload()
+ await page.locator('.professional-received-plan summary').click()
+ await expect(page.locator('.plan-library-review').getByRole('button',{name:L('In use'),exact:true})).toBeDisabled()
+ expect(state.routines.some(r=>r.id==='e2e-routine'&&!r.assigned)).toBe(true)
+ const cached=await page.evaluate(user=>JSON.parse(localStorage.getItem('fpp_account_cache_v1:'+user)).state,USER)
+ expect(cached.activeLibraryId).toBe(newId)
+ expect(cached.assignedProgram.versionId).toBe(VERSION)
 })
