@@ -1344,4 +1344,8 @@ export default {
   "Salvar e encerrar": "Сохранить и завершить",
   "Treino salvo · encerrado mais cedo": "Занятие сохранено — тренировка завершена раньше",
   "Série atual": "Текущий подход",
+  "Less than 1 s": "Менее 1 с",
+  "Read-only tab. Use the active tab to save changes.": "Вкладка только для чтения. Сохраните изменения в активной вкладке.",
+  "Only loaded workouts are shown. History is incomplete.": "Показаны только загруженные тренировки. История неполная.",
+  "Enter a valid date range.": "Укажите допустимый диапазон дат.",
 }

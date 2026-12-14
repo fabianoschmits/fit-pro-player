@@ -45,6 +45,65 @@ afterEach(() => {
 })
 
 describe('additional local sheet saves', () => {
+  it.each(['body', 'goal', 'top'])('keeps the 660 lb boundary valid after saving and reopening %s weight', async context => {
+    useStore.getState().update(s => {
+      s.displayUnit = 'lb'
+      s.active = { id: 'boundary-weight', start: Date.now(), cur: 0, entries: [
+        { id: '0025', target: { weight: 10 }, sets: [{ w: 10, r: 8, done: false }] },
+      ] }
+    })
+    const open = () => { if (context === 'body') bwSheet(); else if (context === 'goal') goalSheet(); else topWeightSheet(0); mount() }
+    open()
+    const input = container.querySelector('.bw-read input')
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, '660')
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await act(async () => primary().click())
+    act(() => root.render(null))
+    open()
+    expect(container.querySelector('.bw-read input').getAttribute('aria-invalid')).toBeNull()
+    const state = useStore.getState().S
+    const saved = context === 'body' ? state.bodyweight[0].w : context === 'goal' ? state.targetW : state.active.entries[0].topW
+    expect(saved).toBeLessThanOrEqual(299.370964)
+    await act(async () => primary().click())
+    expect(useUI.getState().sheets).toHaveLength(0)
+  })
+  it.each([
+    ['body', 'kg', '', false], ['body', 'kg', '0', false], ['body', 'kg', '0,5', false], ['body', 'kg', '301', false],
+    ['goal', 'lb', '', false], ['goal', 'lb', '0', false], ['goal', 'lb', '661', false],
+    ['top', 'kg', '', false], ['top', 'kg', '.', false], ['top', 'kg', '301', false],
+    ['top', 'kg', '0', true], ['top', 'lb', '660', true], ['body', 'kg', '300', true], ['goal', 'lb', '180,5', true],
+  ])('validates direct weight context %s %s input "%s" (valid=%s)', async (context, unit, raw, valid) => {
+    useStore.getState().update(s => {
+      s.displayUnit = unit
+      s.active = { id: 'validation-weight', start: Date.now(), cur: 0, entries: [
+        { id: '0025', target: { weight: 10 }, sets: [{ w: 10, r: 8, done: false }] },
+      ] }
+    })
+    if (context === 'body') bwSheet()
+    else if (context === 'goal') goalSheet()
+    else topWeightSheet(0)
+    const id = mount()
+    const input = container.querySelector('.bw-read input')
+    await act(async () => {
+      input.focus()
+      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, raw)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await act(async () => primary().click())
+    const state = useStore.getState().S
+    if (!valid) {
+      expect(useUI.getState().sheets.some(sheet => sheet.id === id)).toBe(true)
+      expect(state.bodyweight).toHaveLength(0)
+      expect(state.targetW).toBeNull()
+      expect(state.active.entries[0].topW).toBeUndefined()
+    } else {
+      const saved = context === 'body' ? state.bodyweight[0]?.w : context === 'goal' ? state.targetW : state.active.entries[0].topW
+      const rounded = Math.round(Number(raw.replace(',', '.')) * (unit === 'lb' ? 0.45359237 : 1) * 10) / 10
+      expect(saved).toBeCloseTo(Math.min(rounded, unit === 'lb' ? 299.370964 : 300), 5)
+    }
+  })
   it.each([['kg', '82,5', 82.5], ['lb', '180.5', 81.875423]])('accepts direct %s entry and preserves its draft across unrelated store updates', async (unit, raw, expectedKg) => {
     useStore.getState().update(s => { s.displayUnit = unit })
     bwSheet()

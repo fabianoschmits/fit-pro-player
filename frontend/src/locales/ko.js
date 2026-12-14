@@ -1344,4 +1344,8 @@ export default {
   "Salvar e encerrar": "저장하고 종료",
   "Treino salvo · encerrado mais cedo": "세션 저장됨 — 운동이 일찍 종료됨",
   "Série atual": "현재 세트",
+  "Less than 1 s": "1초 미만",
+  "Read-only tab. Use the active tab to save changes.": "읽기 전용 탭입니다. 활성 탭에서 변경 사항을 저장하세요.",
+  "Only loaded workouts are shown. History is incomplete.": "불러온 운동만 표시됩니다. 기록이 완전하지 않습니다.",
+  "Enter a valid date range.": "유효한 날짜 범위를 입력하세요.",
 }

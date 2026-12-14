@@ -1488,4 +1488,8 @@ export default {
   "Salvar e encerrar": "Salvar e encerrar",
   "Treino salvo · encerrado mais cedo": "Sessão salva — treino encerrado mais cedo",
   "Série atual": "Série atual",
+  "Less than 1 s": "Menos de 1 s",
+  "Read-only tab. Use the active tab to save changes.": "Aba somente leitura. Use a aba ativa para salvar alterações.",
+  "Only loaded workouts are shown. History is incomplete.": "Somente os treinos carregados são exibidos. O histórico está incompleto.",
+  "Enter a valid date range.": "Informe um intervalo de datas válido.",
 }

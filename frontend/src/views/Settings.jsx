@@ -33,6 +33,7 @@ export default function Settings() {
   const accountSync = useStore(s => s.accountSync)
   const persistence = useStore(s => s.persistence)
   const sessionRecovery = useStore(s => s.sessionRecovery)
+  const sessionReadOnly = useUI(s => s.sessionReadOnly)
   const [online, setOnline] = useState(() => navigator.onLine !== false)
   useEffect(() => {
     const refresh = () => setOnline(navigator.onLine !== false)
@@ -41,6 +42,7 @@ export default function Settings() {
   }, [])
   const pending = accountSync?.pending > 0 || sessionRecovery?.pending > 0 || Object.values(S._pendingSync || {}).some(Boolean)
   const accountStatus = persistence?.state === 'error' ? t('Could not save on this device. Export a backup before closing the app.')
+    : sessionReadOnly ? t('Read-only tab. Use the active tab to save changes.')
     : !online ? t('Offline — changes will sync when connected')
     : sessionRecovery?.state === 'auth-required' ? t('Sign in again to send this workout.')
     : sessionRecovery?.state === 'remote-active' ? t('This workout is open on another device.')

@@ -237,24 +237,31 @@ export function loadStarterPlan() {
 // below an everyday squat.
 const W_LO = 1
 const wHi = unit => (unit === 'lb' ? 660 : 300)
-function WeightInput({ value = undefined, setValue, unit = undefined }) {
+const validInputWeight = (value, unit, allowZero = false) => Number.isFinite(value)
+  && value >= fromDisplayMass(allowZero ? 0 : W_LO, unit) - 0.000001
+  && value <= fromDisplayMass(wHi(unit), unit) + 0.000001
+// Keep the usual tenth-kg precision without rounding a valid display-unit edge above its ceiling.
+const roundedInputWeight = (value, unit) => Math.min(Math.round(value * 10) / 10, fromDisplayMass(wHi(unit), unit))
+function WeightInput({ value = undefined, setValue, unit = undefined, allowZero = false }) {
   const [draft, setDraft] = useState(null)
+  const minimum = allowZero ? 0 : W_LO
   const W_HI = wHi(unit)
-  const clamp = x => Math.max(W_LO, Math.min(W_HI, Math.round((x || 0) * 10) / 10))
-  const shown = toDisplayMass(value, unit) ?? 0
-  const sv = Math.max(W_LO, Math.min(W_HI, shown))
+  const clamp = x => Math.max(minimum, Math.min(W_HI, Math.round((x || 0) * 10) / 10))
+  const shown = toDisplayMass(value, unit)
+  const sv = Math.max(minimum, Math.min(W_HI, shown ?? minimum))
+  const invalid = !validInputWeight(value, unit, allowZero)
   const onSlide = v => { setDraft(null); setValue(fromDisplayMass(clamp(v), unit)) }
   return <>
     <div className="bwstep">
       <button className="bw-pm" onClick={() => onSlide(shown - 0.1)} aria-label={t('Decrease by 0.1')}><Icon name="minus" /></button>
       <div className="bw-read"><input type="text" inputMode="decimal" aria-label={t('Weight ({0})', unit)}
-        value={draft ?? fmtNum(shown)} onFocus={event => event.target.select()}
+        value={draft ?? (shown === null ? '' : fmtNum(shown))} aria-invalid={invalid || undefined} onFocus={event => event.target.select()}
         onChange={event => {
           const raw = event.target.value
           if (!/^\d*([.,]\d*)?$/.test(raw)) return
           setDraft(raw)
-          const number = Number(raw.replace(',', '.'))
-          setValue(fromDisplayMass(Number.isFinite(number) ? number : 0, unit))
+          const number = raw === '' || raw === '.' || raw === ',' ? null : Number(raw.replace(',', '.'))
+          setValue(Number.isFinite(number) ? fromDisplayMass(number, unit) : null)
         }} onBlur={() => setDraft(null)} /><span className="u"> {unit}</span></div>
       <button className="bw-pm" onClick={() => onSlide(shown + 0.1)} aria-label={t('Increase by 0.1')}><Icon name="plus" /></button>
     </div>
@@ -264,7 +271,8 @@ function WeightInput({ value = undefined, setValue, unit = undefined }) {
       <button className="chip" onClick={() => onSlide(shown + 0.5)}>+0.5</button>
       <button className="chip" onClick={() => onSlide(shown + 1)}>+1</button>
     </div>
-    <Slider value={sv} min={W_LO} max={W_HI} step={0.5} onChange={onSlide} />
+    <Slider value={sv} min={minimum} max={W_HI} step={0.5} onChange={onSlide} />
+    {invalid && <div className="small muted" role="alert">{t('Enter a valid weight')}</div>}
   </>
 }
 
@@ -296,7 +304,8 @@ function BwSheet({ required = undefined, onDone = undefined, close, date = undef
     return isoOf(next)
   })
   const save = () => action.run(() => {
-    const n = Math.round((v || 0) * 10) / 10
+    if (!validInputWeight(v, unit)) { toast(t('Enter a valid weight')); return false }
+    const n = roundedInputWeight(v, unit)
     if (!n || n <= 0) { toast(t('Enter a valid weight')); return false }
     update(s => {
       const iso = required ? todayISO() : selectedDate
@@ -456,7 +465,8 @@ function GoalSheet({ close, sheetId }) {
   const bw = lastBW(st)
   const [v, setV] = useState(st.targetW || (bw ? bw.w : 70))
   const save = () => action.run(() => {
-    const n = Math.round((v || 0) * 10) / 10
+    if (!validInputWeight(v, st.displayUnit || 'kg')) { toast(t('Enter a valid weight')); return false }
+    const n = roundedInputWeight(v, st.displayUnit || 'kg')
     if (!n || n <= 0) { toast(t('Enter a valid weight')); return false }
     update(s => { s.targetW = n })
     return n
@@ -1546,7 +1556,8 @@ function TopWeight({ entryIdx, close, sheetId }) {
   if (!entry || !ex) return null
 
   const commit = advance => action.run(() => {
-    const n = Math.round((v || 0) * 10) / 10
+    if (!validInputWeight(v, st.displayUnit || 'kg', true)) { toast(t('Enter a valid weight')); return false }
+    const n = roundedInputWeight(v, st.displayUnit || 'kg')
     if (!isFinite(n) || n < 0) { toast(t('Enter a valid weight')); return false }
     update(s => {
       s.active.entries[entryIdx].topW = n
@@ -1565,7 +1576,7 @@ function TopWeight({ entryIdx, close, sheetId }) {
   return <>
     <h3 className="capitalize row" style={{ gap: 8 }}><Icon name="checkCircle" style={{ color: 'var(--acc)' }} />{t('{0} done', exerciseName(ex))}</h3>
     <div className="muted small">{t('Confirm the weight you worked with — your highest becomes the default next time.')}{!unitDone && unit.length > 1 ? ' ' + t('Then finish the superset partner.') : ''}</div>
-    <fieldset disabled={action.needsPersistence} style={{ display: 'contents' }}><WeightInput value={v} setValue={setV} unit={st.displayUnit || 'kg'} /></fieldset>
+    <fieldset disabled={action.needsPersistence} style={{ display: 'contents' }}><WeightInput value={v} setValue={setV} unit={st.displayUnit || 'kg'} allowZero /></fieldset>
     <div style={{ height: 10 }} />
     {prevBest > 0 ? <div className="small dim" style={{ textAlign: 'center', marginBottom: 12 }}>{t('Previous best:')} {fmtNum(toDisplayMass(prevBest, st.displayUnit || 'kg'))} {st.displayUnit || 'kg'}{maxSet > prevBest && <span style={{ color: 'var(--yellow)' }}> — {t('new record!')}</span>}</div> : <div style={{ height: 4 }} />}
     {action.error && <FppActionFeedback state="error">{action.error}</FppActionFeedback>}

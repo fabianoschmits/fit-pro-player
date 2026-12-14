@@ -1344,4 +1344,8 @@ export default {
   "Salvar e encerrar": "保存并结束",
   "Treino salvo · encerrado mais cedo": "训练记录已保存 — 训练提前结束",
   "Série atual": "当前组",
+  "Less than 1 s": "不到1秒",
+  "Read-only tab. Use the active tab to save changes.": "此标签页为只读。请在活动标签页保存更改。",
+  "Only loaded workouts are shown. History is incomplete.": "仅显示已加载的训练。历史记录不完整。",
+  "Enter a valid date range.": "请输入有效的日期范围。",
 }

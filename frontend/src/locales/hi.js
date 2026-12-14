@@ -1344,4 +1344,8 @@ export default {
   "Salvar e encerrar": "सहेजें और समाप्त करें",
   "Treino salvo · encerrado mais cedo": "सत्र सहेजा गया — वर्कआउट जल्दी समाप्त हुआ",
   "Série atual": "वर्तमान सेट",
+  "Less than 1 s": "1 सेकंड से कम",
+  "Read-only tab. Use the active tab to save changes.": "यह टैब केवल पढ़ने के लिए है। बदलाव सक्रिय टैब में सहेजें।",
+  "Only loaded workouts are shown. History is incomplete.": "केवल लोड किए गए वर्कआउट दिखाए गए हैं। इतिहास अधूरा है।",
+  "Enter a valid date range.": "मान्य तारीख सीमा दर्ज करें।",
 }

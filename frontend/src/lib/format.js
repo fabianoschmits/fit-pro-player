@@ -26,6 +26,7 @@ export function fmtHistoryDate(iso) {
 export function fmtDur(ms) {
   if (!Number.isFinite(ms)) return '—'
   const elapsed = Math.max(0, ms)
+  if (elapsed > 0 && elapsed < 1000) return t('Less than 1 s')
   if (elapsed < 60000) return Math.floor(elapsed / 1000) + ' s'
   const m = Math.floor(elapsed / 60000)
   return m >= 60 ? Math.floor(m / 60) + 'h ' + (m % 60) + 'm' : m + ' min'

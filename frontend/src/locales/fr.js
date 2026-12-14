@@ -1344,4 +1344,8 @@ export default {
   "Salvar e encerrar": "Enregistrer et terminer",
   "Treino salvo · encerrado mais cedo": "Séance enregistrée — entraînement terminé plus tôt",
   "Série atual": "Série actuelle",
+  "Less than 1 s": "Moins de 1 s",
+  "Read-only tab. Use the active tab to save changes.": "Onglet en lecture seule. Enregistrez les modifications dans l’onglet actif.",
+  "Only loaded workouts are shown. History is incomplete.": "Seuls les entraînements chargés sont affichés. L’historique est incomplet.",
+  "Enter a valid date range.": "Saisissez une période valide.",
 }

@@ -1344,4 +1344,8 @@ export default {
   "Salvar e encerrar": "Kaydet ve bitir",
   "Treino salvo · encerrado mais cedo": "Seans kaydedildi — antrenman erken bitirildi",
   "Série atual": "Geçerli set",
+  "Less than 1 s": "1 saniyeden az",
+  "Read-only tab. Use the active tab to save changes.": "Salt okunur sekme. Değişiklikleri etkin sekmede kaydedin.",
+  "Only loaded workouts are shown. History is incomplete.": "Yalnızca yüklenen antrenmanlar gösterilir. Geçmiş eksik.",
+  "Enter a valid date range.": "Geçerli bir tarih aralığı girin.",
 }

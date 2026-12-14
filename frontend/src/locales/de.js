@@ -1361,4 +1361,8 @@ export default {
   "Salvar e encerrar": "Speichern und beenden",
   "Treino salvo · encerrado mais cedo": "Einheit gespeichert — Training vorzeitig beendet",
   "Série atual": "Aktueller Satz",
+  "Less than 1 s": "Weniger als 1 s",
+  "Read-only tab. Use the active tab to save changes.": "Schreibgeschützter Tab. Änderungen im aktiven Tab speichern.",
+  "Only loaded workouts are shown. History is incomplete.": "Nur geladene Trainings werden angezeigt. Der Verlauf ist unvollständig.",
+  "Enter a valid date range.": "Gib einen gültigen Datumsbereich ein.",
 }
