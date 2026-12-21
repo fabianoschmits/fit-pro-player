@@ -287,7 +287,7 @@ export function RoutineEditor({ state = undefined, onUpdate = undefined, routine
     })()}
 
     <details className="routine-advanced" style={readOnly || S.simpleMode !== false ? { display: 'none' } : undefined}>
-      <summary><span><Icon name="gear" />{t('More')}</span><Icon name="chevronDown" /></summary>
+      <summary><span><Icon name="gear" />{t('More')}</span></summary>
       <div className="routine-advanced-body">
         <div className="sect-b">
           <SelectRow icon="chartLine" title={t('Progression')} sheetTitle={t('Progression')}

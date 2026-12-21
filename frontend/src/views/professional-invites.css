@@ -1,0 +1,56 @@
+.management-layout.fpp-management-invites .management-content { gap:28px; }
+.fpp-management-invites .management-panel-heading h2 { font-size:18px; line-height:1.35; }
+.fpp-management-invites .management-panel-heading p { font-size:14px; line-height:1.5; max-width:64ch; margin-top:6px; }
+.management-layout.fpp-management-invites .management-personal-invite-panel { padding:22px; background:var(--surface); border:1px solid var(--sep); border-radius:14px; }
+.fpp-management-invites .management-personal-invite { grid-template-columns:minmax(0,1fr) 112px; gap:18px 24px; }
+.fpp-management-invites .management-personal-invite-copy { align-content:start; gap:10px; }
+.fpp-management-invites .management-personal-invite-copy .invite-code { font-size:clamp(23px,4.5vw,32px); font-weight:650; letter-spacing:.02em; line-height:1.25; }
+.fpp-management-invites .management-personal-invite-copy .management-status { border-radius:6px; font-size:12px; }
+.fpp-management-invites .management-personal-invite-copy > p { color:var(--label-2); font-size:13px; }
+.professional-personal-code-qr { grid-column:2; grid-row:1; display:grid; gap:8px; text-align:center; align-content:start; }
+.professional-personal-code-qr .management-invite-qr { width:112px; height:112px; margin:0; }
+.professional-personal-code-qr > span { color:var(--label-2); font-size:11px; line-height:1.4; }
+.fpp-management-invites .management-personal-invite-actions { border-top:1px solid var(--sep); padding-top:16px; }
+.fpp-management-invites .management-personal-invite-actions .row-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.fpp-management-invites .management-personal-invite-edit { border-top:1px solid var(--sep); padding-top:16px; }
+.fpp-management-invites .management-personal-invite-edit > p { color:var(--label-2); font-size:13px; }
+.professional-invite-filters { display:flex; flex-wrap:wrap; gap:6px; margin:18px 0; }
+.professional-invite-filters > button { padding:9px 14px; min-height:44px; border:1px solid var(--sep); border-radius:9px; background:var(--surface); color:var(--label-2); font-size:13px; font-weight:500; }
+.professional-invite-filters > button[aria-pressed="true"] { color:var(--on-acc); border-color:var(--acc); background:var(--acc); font-weight:600; }
+.management-layout.fpp-management-invites .management-invite-list { gap:0; border:1px solid var(--sep); border-radius:12px; overflow:hidden; background:var(--surface); }
+.management-layout.fpp-management-invites .management-invite-list:empty { display:none; }
+.management-layout.fpp-management-invites .management-invite { padding:0 18px; border:0; border-radius:0; background:transparent; }
+.management-layout.fpp-management-invites .management-invite + .management-invite { padding-top:0; border-top:1px solid var(--sep); }
+.fpp-management-invites .management-invite-options > summary { display:flex; align-items:center; justify-content:space-between; gap:14px; min-height:94px; padding:16px 44px 16px 0; }
+.fpp-management-invites .professional-invite-row-main { display:grid; gap:6px; min-width:0; }
+.management-layout.fpp-management-invites .management-invite .invite-code { font-size:17px; letter-spacing:.025em; font-weight:600; overflow-wrap:anywhere; }
+.fpp-management-invites .management-invite-date { margin:0; color:var(--label-2); font-size:12px; }
+.fpp-management-invites .management-invite-options > summary > .management-status { flex:none; border-radius:6px; font-size:12px; }
+.fpp-management-invites .management-invite-options-body { margin-top:0; padding:16px 0 20px; gap:16px; }
+.fpp-management-invites .management-invite-options-body .row-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.fpp-management-invites .management-invite-recipient { padding:0 0 2px; }
+.fpp-management-invites .management-invite-recipient strong { font-size:14px; font-weight:600; }
+.fpp-management-invites .management-invite-recipient p { font-size:13px; }
+.fpp-management-invites .danger-confirm { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+.fpp-management-invites .danger-confirm > span { flex:1 1 100%; font-size:14px; }
+.fpp-management-invites .professional-invite-history > .management-button { margin-top:18px; }
+.management-layout.fpp-management-invites .professional-invite-create { padding:24px; border:1px solid var(--sep); border-radius:14px; background:var(--surface); }
+.professional-invite-create > p { max-width:60ch; font-size:15px; }
+.professional-invite-create .professional-invite-create-help { margin-block:16px 24px; padding-top:16px; border-top:1px solid var(--sep); color:var(--label-2); font-size:14px; }
+.fpp-management-invites.is-selected-invite .management-invite-options > summary { min-height:110px; }
+.management-layout.fpp-management-invites.is-selected-invite .management-invite .invite-code { font-size:25px; }
+@media(max-width:599px) {
+ .management-layout.fpp-management-invites .management-personal-invite-panel { padding:16px; }
+ .fpp-management-invites .management-personal-invite { grid-template-columns:minmax(0,1fr) 88px; gap:16px; }
+ .professional-personal-code-qr .management-invite-qr { width:88px; height:88px; }
+ .professional-personal-code-qr > span { font-size:10px; }
+ .fpp-management-invites .management-personal-invite-actions .row-actions > .btn:not(.iconbtn) { flex:1 1 auto; }
+ .professional-invite-filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .professional-invite-filters > button { padding-inline:8px; }
+ .management-layout.fpp-management-invites .management-invite { padding-inline:14px; }
+ .fpp-management-invites .management-invite-options > summary { align-items:start; flex-direction:column; justify-content:center; gap:8px; min-height:108px; }
+ .fpp-management-invites .management-invite-options > summary > .management-status { align-self:start; }
+ .fpp-management-invites .management-invite-options-body .row-actions > .btn { flex:1 1 auto; }
+ .management-layout.fpp-management-invites .professional-invite-create { padding:18px; }
+ .fpp-management-invites .danger-confirm > .btn { flex:1; }
+}

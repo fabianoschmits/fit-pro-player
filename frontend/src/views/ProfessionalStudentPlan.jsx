@@ -14,6 +14,7 @@ import { t,dateLocale } from '../lib/i18n.js'
 import { RoutineEditor } from './RoutineEdit.jsx'
 import ProfessionalWorkoutDuration from '../components/ProfessionalWorkoutDuration.jsx'
 import { getPreferredWorkoutMinutes } from '../lib/workout-duration.js'
+import { isValidWorkoutMinutes } from '../lib/profile.js'
 import TrainingPlanWorkspace from '../components/training/TrainingPlanWorkspace.jsx'
 import ManagementLayout from '../components/ManagementLayout.jsx'
 import { ActionGroup, Button, TextField } from '../components/ui.jsx'
@@ -78,10 +79,10 @@ function StudentPlan({ studentId, routineId = undefined }) {
  if (routineId && state) return <fieldset disabled={busy} style={{ display: 'contents' }}><RoutineEditor mode="professional" studentProfile={student?.profile || {}} state={{ ...prefs, ...state, onboardingDone: true }} onUpdate={update} routineId={routineId} basePath={base} onSave={save} /></fieldset>
  return <ManagementLayout title="Plano de treino" subtitle={student?.displayName || 'Aluno'} backTo={`/professional/students/${studentId}`}>
    {student && <Button onClick={() => nav(`/professional/students/${studentId}/periodization`)}>{t('Training cycles')}</Button>}
-   {student && <p className="small dim">Tempo habitual do aluno: {getPreferredWorkoutMinutes(student.profile)} min</p>}
+   {student && (isValidWorkoutMinutes(student.profile?.preferredWorkoutMinutes) ? <p className="small dim">Tempo habitual do aluno: {getPreferredWorkoutMinutes(student.profile)} min</p> : <p className="fpp-empty-inline">Tempo habitual do aluno não informado</p>)}
    {error && <p role="alert" className="fpp-inline-notice" data-tone="error">{error}</p>}
    <DraftRecovery memory={memory} disabled={busy}/><fieldset disabled={busy} style={{display:'contents'}}>
-   {loading ? <p role="status">Carregando plano…</p> : !student ? (!error && <p>Aluno indisponível.</p>) : !state ? (
+   {loading ? <p role="status">Carregando plano…</p> : !student ? (!error && <p className="fpp-empty-inline">Aluno indisponível.</p>) : !state ? (
      <ManagementPanel title="Criar plano" description="Escolha como começar a prescrição deste aluno." className="fpp-panel-flow">
        <ActionGroup layout="equal" role="group" aria-label="Como criar o plano">
          <Button variant="primary" onClick={() => create()}>Criar do zero</Button>

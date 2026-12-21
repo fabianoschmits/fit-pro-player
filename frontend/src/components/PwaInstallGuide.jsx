@@ -187,7 +187,6 @@ export function BrowserGuide({ guide, suggested }) {
     <summary>
       <span className="pwa-browser-copy"><strong>{guide.title}</strong><span>{guide.subtitle}</span></span>
       {suggested && <span className="pwa-browser-suggested">Sugerido</span>}
-      <Icon name="chevronDown" className="pwa-browser-chevron" />
     </summary>
     <div className="pwa-browser-content">
       <ol>{guide.steps.map((step, index) => <li key={index}>{step}</li>)}</ol>

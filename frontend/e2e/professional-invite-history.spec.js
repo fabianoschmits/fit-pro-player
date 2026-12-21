@@ -12,7 +12,7 @@ const initial = [
 test('history distinguishes active, used and revoked invitations and identifies accepted users', async ({ page }, testInfo) => {
   await seed(page, { professional: true, rpc: { professional_generated_invites: initial } })
   await page.goto('/#/professional/invites')
-  await expect(page.getByLabel('Resumo dos convites')).toContainText('Ativos (1)')
+  await expect(page.getByLabel('Resumo dos convites')).toContainText('Pendentes (1)')
   await expect(page.getByLabel('Resumo dos convites')).toContainText('Utilizados (2)')
   await expect(page.getByLabel('Resumo dos convites')).toContainText('Revogados (1)')
   for (const [code, name] of [['DIRECT1', 'Ana Oliveira'], ['REQUEST1', 'Bruno Santos']]) {

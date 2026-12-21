@@ -1348,4 +1348,8 @@ export default {
   "Read-only tab. Use the active tab to save changes.": "Onglet en lecture seule. Enregistrez les modifications dans l’onglet actif.",
   "Only loaded workouts are shown. History is incomplete.": "Seuls les entraînements chargés sont affichés. L’historique est incomplet.",
   "Enter a valid date range.": "Saisissez une période valide.",
+  "Body measurements": "Mensurations",
+  "Progress photos": "Photos de progression",
+  "Archive": "Archiver",
+  "Restore": "Restaurer",
 }

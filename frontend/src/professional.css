@@ -88,8 +88,6 @@
 .professional-exercise-order{color:var(--label-2);font-variant-numeric:tabular-nums}
 .professional-prescription-advanced{border-top:1px solid var(--sep);padding-top:4px}
 .professional-prescription-advanced>summary{min-height:44px;display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;color:var(--label-2)}
-.professional-prescription-advanced>summary::before{content:'›';font-size:20px}
-.professional-prescription-advanced[open]>summary::before{transform:rotate(90deg)}
 @media(min-width:900px){.management-layout .professional-prescription-editor>.program-fields{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:420px){.professional-picker-filters{grid-template-columns:minmax(0,1fr)}.professional-picker-line{display:grid;grid-template-columns:32px minmax(0,1fr) 44px;gap:8px;padding:8px}.professional-picker-line .thumb{width:32px;height:32px}.professional-picker-preview-button{width:44px}.professional-picker-line>.btn{grid-column:2/-1;justify-self:stretch;width:100%;padding-inline:8px}}
 body:has(.app-status-global) #app{padding-bottom:170px}
@@ -127,7 +125,8 @@ body:has(.app-status-global) #app{padding-bottom:170px}
 .management-panel+.management-panel{border-top:1px solid var(--sep);padding-top:16px}
 .management-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
 .management-panel-heading>div{min-width:0}
-.management-panel h2,.management-empty h2{font-size:15px;font-weight:650;line-height:1.4;margin:0;overflow-wrap:anywhere}
+.management-panel h2{font-size:15px;font-weight:650;line-height:1.4;margin:0;overflow-wrap:anywhere}
+.management-empty h2{font-size:15px;font-weight:500;line-height:1.4;margin:0;color:var(--empty-label);overflow-wrap:anywhere}
 .management-panel-heading p{font-size:12px;color:var(--management-muted);margin:4px 0 0;max-width:68ch}
 .management-panel-action{flex:none;max-width:100%}
 .management-layout .management-button,.management-layout .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;width:auto;max-width:100%;padding:9px 12px;font-size:13px;font-weight:600;line-height:1.4;white-space:normal;box-shadow:none}
@@ -142,8 +141,8 @@ body:has(.app-status-global) #app{padding-bottom:170px}
 .management-status[data-tone="warning"]{color:var(--label);border-color:color-mix(in srgb,var(--orange) 45%,transparent)}
 .management-status[data-tone="error"]{color:var(--red)}
 .management-empty{display:grid;justify-items:start;gap:8px;padding:16px 0;min-width:0;text-align:left}
-.management-empty-icon{font-size:22px;color:var(--management-muted)}
-.management-empty p{margin:0;max-width:56ch;color:var(--management-muted);font-size:13px}
+.management-empty-icon{font-size:22px;color:var(--empty-label)}
+.management-empty p{margin:0;max-width:56ch;color:var(--empty-label);font-size:13px}
 .management-empty-action{margin-top:2px;max-width:100%}
 .management-person-heading,.management-person-strip{display:flex;align-items:center;gap:10px;min-width:0}
 .management-person-heading>div,.management-person-strip>div{flex:1;min-width:0}
@@ -175,7 +174,7 @@ body:has(.app-status-global) #app{padding-bottom:170px}
 .management-field-label{margin:0;font-size:12px;font-weight:650}
 .management-accordion-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:10px 14px;border:1px solid var(--sep);border-radius:10px;background:var(--surface-2);color:var(--label);font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:border-color var(--fast),background var(--fast)}
 .management-accordion-toggle:hover{border-color:var(--acc)}
-.management-accordion-toggle .management-toggle-badge{font-size:12px;font-weight:500;color:var(--management-muted);background:var(--surface);padding:2px 8px;border-radius:99px;border:1px solid var(--sep)}
+.management-accordion-toggle .management-toggle-badge{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:500;color:var(--management-muted);background:var(--surface);padding:2px 8px;border-radius:99px;border:1px solid var(--sep)}
 .management-scroll-panel{display:grid;gap:10px;max-height:220px;overflow-y:auto;padding:12px;border:1px solid var(--sep);border-top:none;border-radius:0 0 10px 10px;background:var(--surface);overscroll-behavior:contain}
 .management-choice-chips{display:flex;flex-wrap:wrap;gap:8px}
 .management-choice-chip{min-height:44px;padding:8px 12px;border:1px solid var(--sep);border-radius:999px;background:transparent;color:var(--label);font:inherit;font-size:14px;line-height:20px;cursor:pointer}
@@ -254,8 +253,6 @@ body:has(.app-status-global) #app{padding-bottom:170px}
 .management-invite-form{display:grid;gap:10px;max-width:520px}
 .management-material-detail,.management-history-entry{border-bottom:1px solid var(--sep);padding-block:4px}
 .management-material-detail summary,.management-history-entry summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap;line-height:1.5}
-.management-material-detail summary::before,.management-history-entry summary::before{content:'›';font-size:18px;flex-shrink:0}
-.management-material-detail[open]>summary::before,.management-history-entry[open]>summary::before{transform:rotate(90deg)}
 .management-material-detail summary strong{font-size:14px;flex:1;min-width:120px;overflow-wrap:anywhere}
 .management-material-detail>p{font-size:13px;overflow-wrap:anywhere}
 .management-layout .student-program-overview{display:grid;gap:14px;min-width:0}
@@ -300,7 +297,7 @@ body:has(.app-status-global) #app{padding-bottom:170px}
 .management-layout .professional-execution-history{display:grid;gap:10px}
 .management-layout .professional-execution-history>h2{margin:0 0 2px}
 .management-layout .professional-execution-card{min-width:0;border:1px solid var(--sep);border-radius:12px;background:var(--surface-2);overflow:hidden}
-.management-layout .professional-execution-card>summary{display:grid;gap:5px;padding:12px;cursor:pointer;list-style:none}
+.management-layout .professional-execution-card>summary{display:grid;gap:5px;padding:14px 44px 14px 14px;cursor:pointer;list-style:none}
 .management-layout .professional-execution-card>summary::-webkit-details-marker{display:none}
 .management-layout .professional-execution-card>summary:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
 .management-layout .professional-execution-card[open]>summary{border-bottom:1px solid var(--sep)}
@@ -388,8 +385,8 @@ body:has(.app-status-global) #app{padding-bottom:170px}
 .received-workout-copy strong,.received-workout-copy small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .received-workout-copy strong { font-size:15px; }.received-workout-copy small { color:var(--label-2); font-size:12px; }
 .received-workout-card>.btn { flex:none; width:auto; min-height:40px; }.plan-show-more { width:100%; margin-top:8px; }
-.plan-library-empty { display:flex; align-items:center; gap:12px; padding:16px; }.plan-library-empty>.icn { font-size:20px; color:var(--label-2); }
-.plan-library-empty strong { font-size:14px; }.plan-library-empty p { margin:4px 0 0; color:var(--label-2); font-size:12px; line-height:1.4; }
+.plan-library-empty { display:flex; align-items:center; gap:12px; padding:16px; }.plan-library-empty>.icn { font-size:20px; color:var(--empty-label); }
+.plan-library-empty strong { font-size:14px; font-weight:500; color:var(--empty-label); }.plan-library-empty p { margin:4px 0 0; color:var(--empty-label); font-size:12px; line-height:1.4; }
 .training-plan-workspace [hidden], .routine-builder [hidden], .plan-view [hidden] { display:none !important; }
 .routine-exercise-list > div > .item { flex-wrap:wrap; padding:0; }
 .routine-item-tools { margin-left:auto; }

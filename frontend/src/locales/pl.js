@@ -1348,4 +1348,8 @@ export default {
   "Read-only tab. Use the active tab to save changes.": "Karta tylko do odczytu. Zapisz zmiany w aktywnej karcie.",
   "Only loaded workouts are shown. History is incomplete.": "Wyświetlane są tylko wczytane treningi. Historia jest niepełna.",
   "Enter a valid date range.": "Podaj prawidłowy zakres dat.",
+  "Body measurements": "Wymiary ciała",
+  "Progress photos": "Zdjęcia postępów",
+  "Archive": "Archiwizuj",
+  "Restore": "Przywróć",
 }

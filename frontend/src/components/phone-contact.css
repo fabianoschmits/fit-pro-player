@@ -31,8 +31,6 @@
 .professional-contact-fact .fpp-whatsapp-icon svg { width: 1em; height: 1em; }
 .fpp-account-phone-details > summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; justify-content: space-between; list-style: none; }
 .fpp-account-phone-details > summary::-webkit-details-marker { display: none; }
-.fpp-account-phone-details > summary::after { content: '+'; color: var(--label-2); font-size: 20px; }
-.fpp-account-phone-details[open] > summary::after { content: '−'; }
 .fpp-account-phone-details > summary:focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; }
 .fpp-account-phone-editor { padding-top: 12px; }
 .fpp-phone-field :focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; }

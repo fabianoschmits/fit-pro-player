@@ -863,7 +863,7 @@ function ExercisePicker({ onPick, close, routineId = undefined, quickAdd = undef
             <ExerciseSpriteThumb ex={e} /><span className="grow"><span className="tt">{exerciseName(e)}</span><span className="ss">{sentenceCase(t(e.tg || e.bp))} · {sentenceCase(t(e.eq))}</span></span>
             {selected && <span className="tag acc"><Icon name="check" />{t('already in')}</span>}
             {!selected && usage[e.id] && <span className="tag acc"><Icon name="starFill" /></span>}
-            <Icon name={previewing ? 'chevronUp' : 'chevronDown'} className="chev" />
+            <Icon name={previewing ? 'minus' : 'plus'} className="chev" />
           </button>
           {previewing && <div id={previewDomId}>
             <ExercisePickerPreview
@@ -1001,7 +1001,7 @@ function ExConfig({ ex, existing, onSave = undefined, onDelete, close, routine, 
       {t('A timer runs while you hold the set. Leave the weight at 0 for bodyweight holds.')}
     </div>}
     <details className="routine-advanced ex-config-more" style={st.simpleMode !== false ? { display: 'none' } : undefined}>
-      <summary><span><Icon name="gear" />{t('More')}</span><Icon name="chevronDown" /></summary>
+      <summary><span><Icon name="gear" />{t('More')}</span></summary>
       <div className="routine-advanced-body">
     {/* ---------- bodyweight + per side (issues #31/#32/#33) ---------- */}
     {!cardio && <div className="sect-b" style={{ marginBottom: 8 }}>
@@ -1288,7 +1288,7 @@ function WorkoutDetail({ w, close }) {
           <div className="grow"><div className="tt capitalize" style={{ fontWeight: 600 }}>{title}</div>
             {doneSets.length ? <div className="workout-entry-sets">{doneSets.map((s, setIndex) => <span key={setIndex}><WorkoutSetLabel label={setLabel(e.id, s, e.target, displayUnit)} /></span>)}</div>
               : <div className="ss">{t('no sets')}</div>}</div>
-          {hasAnimation && <Icon name={expanded ? 'chevronUp' : 'chevronDown'} className="chev" />}
+          {hasAnimation && <Icon name={expanded ? 'minus' : 'plus'} className="chev" />}
         </div>
         {w.prs && w.prs.includes(e.id) && <MetricInfoButton className="pr" label={<><Icon name="trophy" />{getLang() === 'pt' ? 'RP' : 'PR'}</>} description="Recorde pessoal: você superou sua melhor marca anterior neste exercício." />}
         <AnimatePresence initial={false}>

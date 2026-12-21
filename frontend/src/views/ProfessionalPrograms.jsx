@@ -17,6 +17,7 @@ import ManagementLayout from '../components/ManagementLayout.jsx'
 import ProfessionalProgramEditor from '../components/ProfessionalProgramEditor.jsx'
 import { ActionGroup, Button, TextField } from '../components/ui.jsx'
 import { ManagementPanel } from '../components/ManagementUI.jsx'
+import './professional-models.css'
 const canonical = value => JSON.stringify(value, (_,item)=>item && typeof item==='object' && !Array.isArray(item) ? Object.fromEntries(Object.keys(item).sort().map(key=>[key,item[key]])) : item)
 const modelMetadata = value => ({title:(value?.title || '').trim(),description:(value?.description || '').trim(),objective:(value?.objective || '').trim()})
 const publicationConflict = () => Object.assign(new Error('revision-conflict'),{code:'revision-conflict'})
@@ -24,6 +25,52 @@ const compatibleModelDraft = value => typeof value?.title==='string' && Array.is
 export default function ProfessionalPrograms() {
  const location=useLocation(),{programId}=useParams()
  return <Templates key={location.pathname} base={location.pathname.startsWith('/professional/programs')?'/professional/programs':'/professional/templates'} editing={location.pathname.endsWith('/edit')} programId={programId} creating={location.pathname.endsWith('/new')}/>
+}
+function ModelLibrary({ page, query, archived, loading, error, body, base, onSearch, onStatus, onLoadMore }) {
+ const empty = !loading && !error && !page.items.length
+ const total = page.total ?? page.items.length
+ const resultLabel = query
+   ? `${total} ${total === 1 ? 'modelo encontrado' : 'modelos encontrados'}`
+   : `${total} ${total === 1 ? 'modelo' : 'modelos'} ${archived ? total === 1 ? 'arquivado' : 'arquivados' : total === 1 ? 'ativo' : 'ativos'}`
+ return <section className="professional-model-library" aria-label="Biblioteca de modelos">
+   <div className="professional-model-tools">
+     <div className="professional-model-filter" role="group" aria-label="Estado dos modelos">
+       {[['active','Ativos'],['archived','Arquivados']].map(([value,label]) => <Button key={value} activation="immediate" aria-pressed={archived === (value === 'archived')} onClick={() => onStatus(value)}>{label}</Button>)}
+     </div>
+     <label className="professional-model-search" htmlFor="professional-model-search">
+       <span>Buscar modelo</span>
+       <span className="professional-model-search-field"><Icon name="magnifier" /><TextField id="professional-model-search" placeholder="Nome do modelo" value={query} onChange={event => onSearch(event.target.value)} autoComplete="off" /></span>
+     </label>
+   </div>
+   <div className="professional-model-results">
+     <p className="professional-model-count" role="status">{loading ? t('Carregando…') : !error ? resultLabel : ''}</p>
+     {query && <Button variant="plain" activation="immediate" onClick={() => onSearch('')}>Limpar busca</Button>}
+   </div>
+   {empty && <div className="professional-model-empty">
+     <Icon name={query ? 'magnifier' : 'clipboard'} />
+     <h2>{query ? t('Nenhum modelo encontrado.') : archived ? 'Nenhum modelo arquivado.' : t('Nenhum modelo ainda.')}</h2>
+     <p>{query ? 'Tente outro nome ou limpe a busca.' : archived ? 'Os modelos que você arquivar aparecerão aqui.' : 'Crie um modelo para reutilizar seus treinos com os alunos.'}</p>
+     {!query && !archived && <Link className="management-button" to={`${base}/new`}>Criar modelo</Link>}
+   </div>}
+   <div className="professional-model-list" aria-busy={loading}>
+     {page.items.map(item => {
+       const routine = programMuscleRoutine(item)
+       return <Link className="management-record professional-model-row" key={item.id} to={`${base}/${item.id}`}>
+         <span className="management-template-icon professional-model-artwork" aria-hidden="true">{routine.ex.length ? <RoutineMuscleThumb routine={routine} body={body} /> : <Icon name="clipboard" />}</span>
+         <div className="professional-model-copy">
+           <strong>{item.title}</strong>
+           {item.objective && <p className="professional-model-objective">{item.objective}</p>}
+           <div className="professional-model-facts">
+             <span data-empty={item.workoutCount == null}>{item.workoutCount == null ? 'Treinos não informados' : item.workoutCount === 1 ? '1 treino' : t('{0} workouts',item.workoutCount)}</span>
+             {item.studentCount != null && <span>{item.studentCount} {item.studentCount === 1 ? 'aluno' : 'alunos'}</span>}
+           </div>
+         </div>
+         <span className="professional-model-open" aria-hidden="true"><Icon name="chevronRight" /></span>
+       </Link>
+     })}
+   </div>
+   {page.hasMore && <Button className="professional-model-load-more" disabled={loading || Boolean(error)} onClick={onLoadMore}>{t('Carregar mais')}</Button>}
+ </section>
 }
 function Templates({programId,creating,editing,base}) {
  const repo=useMemo(()=>createProfessionalWorkflowRepository({client:getBrowserSupabaseClient()}),[]),nav=useNavigate()
@@ -78,6 +125,6 @@ function Templates({programId,creating,editing,base}) {
  <Button onClick={archiveProgram}>{program.archived?'Restaurar modelo':'Arquivar modelo'}</Button>
  <Button variant="danger" onClick={requestDelete}>Excluir modelo</Button>
  </ActionGroup><div className="fpp-history-list">{history.map(item=><details key={item.id}><summary>Salvo em {new Date(item.published_at || item.created_at).toLocaleDateString('pt-BR')}</summary><ProfessionalPrescription plan={item.weekly_plan}/></details>)}</div></div>
- </details>{!editing&&<><p role="status">{program.archived?'Arquivado':version?.published_at?'Publicado':'Rascunho'}</p>{!program.archived&&<Link className="management-button" to={`${base}/${programId}/edit`}>Editar modelo</Link>}<ProfessionalPrescription plan={version?.weekly_plan||{}}/></>}{editing&&!program.archived&&<ProfessionalProgramEditor publicationDisabled={sessionReadOnly} draftKey={draftIdentity.current.key} publicationWarning={draftIdentity.current.versionId!==(version?.id || null)?t('Your data changed in another session. Refresh and try again.'):''} initialPlan={version?.weekly_plan} initialMetadata={{title:program.title,description:program.description || '',objective:program.objective || '',workoutTitles:version?.workout_titles || {}}} onCancel={()=>nav(base)} onPublish={publishModel} onPublished={()=>nav(base)}/>}</>:programId?!error&&(loading?<p role="status">{t("Carregando…")}</p>:loaded?<p>Modelo não encontrado.</p>:null):<><div role="group" aria-label="Estado dos modelos">{[['active','Ativos'],['archived','Arquivados']].map(([value,label])=><Button key={value} aria-pressed={archived===(value==='archived')} onClick={()=>{if(archived===(value==='archived'))return;changeList(()=>{setParams(previous=>{const next=new URLSearchParams(previous);next.set('status',value);return next});setOffset(0)})}}>{label}</Button>)}</div><TextField aria-label="Buscar modelo" placeholder="Buscar modelo" value={query} onChange={e=>{if(e.target.value!==query)changeList(()=>{setQuery(e.target.value);setOffset(0)})}}/>{loading&&<p role="status">{t("Carregando…")}</p>}{!loading&&!error&&!page.items.length&&<p>{t(query?"Nenhum modelo encontrado.":"Nenhum modelo ainda.")}</p>}{page.items.map(item=>{const routine=programMuscleRoutine(item);return <Link className="management-record card" key={item.id} to={`${base}/${item.id}`}><span className="management-template-icon">{routine.ex.length?<RoutineMuscleThumb routine={routine} body={body}/>:<Icon name="clipboard" />}</span><div><strong>{item.title}</strong><p>{item.workoutCount == null ? '—' : t('{0} workouts',item.workoutCount)}</p></div><span>›</span></Link>})}{page.hasMore&&<Button disabled={loading||Boolean(error)} onClick={loadMore}>{t("Carregar mais")}</Button>}</>}
+ </details>{!editing&&<><p role="status">{program.archived?'Arquivado':version?.published_at?'Publicado':'Rascunho'}</p>{!program.archived&&<Link className="management-button" to={`${base}/${programId}/edit`}>Editar modelo</Link>}<ProfessionalPrescription plan={version?.weekly_plan||{}}/></>}{editing&&!program.archived&&<ProfessionalProgramEditor publicationDisabled={sessionReadOnly} draftKey={draftIdentity.current.key} publicationWarning={draftIdentity.current.versionId!==(version?.id || null)?t('Your data changed in another session. Refresh and try again.'):''} initialPlan={version?.weekly_plan} initialMetadata={{title:program.title,description:program.description || '',objective:program.objective || '',workoutTitles:version?.workout_titles || {}}} onCancel={()=>nav(base)} onPublish={publishModel} onPublished={()=>nav(base)}/>}</>:programId?!error&&(loading?<p role="status">{t("Carregando…")}</p>:loaded?<p>Modelo não encontrado.</p>:null):<ModelLibrary page={page} query={query} archived={archived} loading={loading} error={error} body={body} base={base} onSearch={value=>{if(value!==query)changeList(()=>{setQuery(value);setOffset(0)})}} onStatus={value=>{if(archived===(value==='archived'))return;changeList(()=>{setParams(previous=>{const next=new URLSearchParams(previous);next.set('status',value);return next});setOffset(0)})}} onLoadMore={loadMore}/>}
  </ManagementLayout>
 }

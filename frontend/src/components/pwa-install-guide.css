@@ -118,7 +118,7 @@
   align-items: center;
   gap: 9px;
   min-height: 62px;
-  padding: 12px 0;
+  padding: 12px 44px 12px 0;
   list-style: none;
   cursor: pointer;
 }
@@ -151,16 +151,6 @@
   color: var(--acc);
   font-size: 11px;
   font-weight: 600;
-}
-
-.pwa-browser-chevron {
-  flex: none;
-  color: var(--label-2);
-  font-size: 16px;
-}
-
-.pwa-browser-guide[open] .pwa-browser-chevron {
-  transform: rotate(180deg);
 }
 
 .pwa-browser-content {

@@ -208,7 +208,7 @@ export default function WorkoutExercisePlayer({ entryIdx, compact = undefined, l
       {t('Exercise complete')} · {entry.sets.length} {entry.sets.length === 1 ? t('set') : t('sets')}
     </Button>}
     <AnimatedDetails className="wp-series-details" open={setsOpen} onOpenChange={setSetsOpen}>
-      <summary>{t('Sets')} <span>{completedCount}/{entry.sets.length}</span><Icon name="chevronDown" /></summary>
+      <summary>{t('Sets')} <span>{completedCount}/{entry.sets.length}</span></summary>
       <div className={'exercise-input-card' + (locked ? ' is-locked' : '')}>
         <div className={'sethead' + (col3 ? ' eff3' : '')}><span className="n-sp" /><span className="w-sp">{col1.hd}</span>{col2 && <span className="r-sp">{col2.hd}</span>}{col3 && <span className="eff-sp">{col3.hd}</span>}<span className="ck-sp" /></div>
         {entry.sets.map((s, i) => {
@@ -231,7 +231,7 @@ export default function WorkoutExercisePlayer({ entryIdx, compact = undefined, l
       {onAddSet && <Button size="sm" variant="ghost" icon="plus" className="wp-add-set-btn" disabled={locked} onClick={onAddSet}>{t('Add set')}</Button>}
     </AnimatedDetails>
     {(ex.tg || ex.bp || ex.eq || cfg.notes || last || best > 0 || (plan?.why && plan.kind !== 'off')) && <AnimatedDetails className="wp-exercise-details">
-      <summary>{t('Details')}<Icon name="chevronDown" /></summary>
+      <summary>{t('Details')}</summary>
       {(ex.tg || ex.bp) && <span className="tag">{sentenceCase(t(ex.tg || ex.bp))}</span>}
       {ex.eq && <span className="tag">{sentenceCase(t(ex.eq))}</span>}
       {best > 0 && <span className="tag nocap">{t('Best:')} {fmtNum(toDisplayMass(best, displayUnit))} {displayUnit}</span>}

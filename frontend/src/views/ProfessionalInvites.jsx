@@ -14,6 +14,7 @@ import { useUI } from '../store/useUI.js'
 import ManagementLayout from '../components/ManagementLayout.jsx'
 import { ManagementPanel, ManagementEmpty, ManagementStatus } from '../components/ManagementUI.jsx'
 import { FppActionFeedback, FppSkeleton } from '../components/FppFeedback.jsx'
+import './professional-invites.css'
 
 const copyText = async value => {
   if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(value)
@@ -31,6 +32,8 @@ function InvitesWorkspace({ userId = undefined }) {
   const [params, setParams] = useSearchParams()
   const creating = params.get('section') === 'create'
   const selectedCode = params.get('code')
+  const filter = ['active','used','revoked'].includes(params.get('status')) ? params.get('status') : 'all'
+  const setFilter = value => setParams(previous => { const next = new URLSearchParams(previous); value === 'all' ? next.delete('status') : next.set('status',value); return next }, {replace:true})
   const currentContext = useRef(params.toString())
   currentContext.current = params.toString()
   const repo = useMemo(() => createProfessionalWorkflowRepository({ client: getBrowserSupabaseClient() }), [])
@@ -199,28 +202,32 @@ function InvitesWorkspace({ userId = undefined }) {
   const used = generated.filter(item => professionalInviteState(item) === 'used')
   const revokedInvites = generated.filter(item => professionalInviteState(item) === 'revoked')
   const selected = selectedCode ? generated.find(item => normalizeInviteCode(item.code) === normalizeInviteCode(selectedCode)) : null
-  const visible = selectedCode ? selected ? [selected] : [] : [...pending,...used,...revokedInvites]
+  const selectedState = selected ? professionalInviteState(selected) : null
+  const visible = selectedCode ? selected ? [selected] : [] : [...pending,...used,...revokedInvites].filter(item=>filter==='all'||professionalInviteState(item)===filter)
 
-  return <ManagementLayout className="professional-page fpp-management-invites" title={creating ? t('Convidar aluno') : t('Convites')} subtitle={t('Convide alunos para criar um vínculo')} backTo={creating || selectedCode ? '/professional/invites' : '/professional'} action={!creating && !selectedCode && <Link className="management-button management-button-primary" to="/professional/invites?section=create">{t('Convidar aluno')}</Link>}>
+  return <ManagementLayout className={`professional-page fpp-management-invites${selectedCode?' is-selected-invite':''}`} title={creating ? t('Convidar aluno') : t('Convites')} subtitle={creating?'Gere um convite para uma pessoa e compartilhe.':'Compartilhe seu código pessoal ou acompanhe convites individuais.'} backTo={creating || selectedCode ? '/professional/invites' : '/professional'} action={!creating && !selectedCode && <Link className="management-button management-button-primary" to="/professional/invites?section=create"><Icon name="personPlus"/>{t('Convidar aluno')}</Link>}>
     {error && <p role="alert" className="management-error">{error} <Button intent="quick" onClick={refresh}>{t('Tentar novamente')}</Button></p>}
     {message && <FppActionFeedback state="success" className="management-notice">{message}</FppActionFeedback>}
     {!userId ? <ManagementEmpty title={t('Entre na sua conta para continuar.')} />
-      : creating ? <ManagementPanel title={t('Novo convite')}>
-        <p className="muted">{t('Crie um único convite e compartilhe o mesmo código ou link. O vínculo só nasce depois que o aluno confirmar.')}</p>
+      : creating ? <ManagementPanel className="professional-invite-create" title="Novo convite individual" description="Um código para um aluno.">
+        <p>Gere o convite e envie o código ou link para o aluno. O vínculo começa quando ele confirmar.</p>
+        <p className="professional-invite-create-help">Para convidar vários alunos, use seu código pessoal na página de convites.</p>
         <div className="row-actions fpp-spaced-actions">
           <Button variant="primary" intent="primary" onAction={create} onSuccess={created} disabled={saving || busy} loadingLabel={t('Criando…')} successLabel={t('Convite criado.')} errorLabel={t('Tentar novamente')}>{t('Gerar convite')}</Button>
           <Link className="management-button" to="/professional/invites">{t('Cancelar')}</Link>
         </div>
       </ManagementPanel>
         : busy ? <FppSkeleton label={t('Carregando convites…')} />
+          : error&&!invites.length ? <ManagementEmpty title="Convites indisponíveis" description="Tente carregar novamente para consultar seus convites."/>
           : <>
-            {!selectedCode && <ManagementPanel className="management-personal-invite-panel" title={t('Código pessoal')}>
+            {!selectedCode && <ManagementPanel className="management-personal-invite-panel" title={t('Código pessoal')} description="Reutilize este código para convidar vários alunos. Cada aluno confirma o próprio vínculo.">
               {personal ? <div className="management-personal-invite">
                 <div className="management-personal-invite-copy">
                   <strong className="invite-code">{normalizeInviteCode(personal.code)}</strong>
                   <ManagementStatus tone="success">{t('Reutilizável')}</ManagementStatus>
                   <p className="muted small">{personal.is_custom ? t('Código personalizado') : t('Acompanha seu nome profissional')}</p>
                 </div>
+                <div className="professional-personal-code-qr"><InviteQrCode value={inviteLink(window.location.origin,personal.code)}/><span>Aponte a câmera para abrir o convite</span></div>
 
                 {editingPersonal ? <div className="management-personal-invite-edit">
                   <label htmlFor="professional-personal-code">{t('Código pessoal')}</label>
@@ -238,14 +245,14 @@ function InvitesWorkspace({ userId = undefined }) {
                     <ActionMenu label={t('Mais opções')} items={[{id:'qr',label:t('QR Code'),onSelect:()=>showQr(personal.code)},{id:'edit',label:t('Editar código'),onSelect:()=>{setPersonalDraft(personal.code);setEditingPersonal(true);setError('')}}]}/>
                   </div>
                 </div>}
-              </div> : <p className="muted">{t('Seu código pessoal ainda não está disponível. Atualize a página para tentar novamente.')}</p>}
+              </div> : <ManagementEmpty title="Código pessoal indisponível" description="Atualize os convites para tentar carregar seu código." action={<Button onClick={refresh}>Atualizar convites</Button>}/>}
             </ManagementPanel>}
 
-            <ManagementPanel title={selectedCode ? t('Compartilhar convite') : t('Convites gerados')}>
-              {!selectedCode && <div className="management-invite-counts" aria-label={t('Resumo dos convites')}>
-                <span>{t('Ativos')} ({pending.length})</span><span>{t('Utilizados')} ({used.length})</span><span>{t('Revogados')} ({revokedInvites.length})</span>
+            <ManagementPanel className="professional-invite-history" title={selectedCode ? selectedState==='used'?'Convite utilizado':selectedState==='revoked'?'Convite revogado':t('Compartilhar convite') : 'Convites individuais'} description={selectedCode ? selectedState==='used'?'Este convite já foi utilizado. Consulte abaixo quem confirmou o vínculo.':selectedState==='revoked'?'Este convite não pode mais ser utilizado.':'Envie o código ou link ao aluno. Ele precisa confirmar para criar o vínculo.' : 'Cada convite pode ser utilizado por um aluno. Consulte o status e as opções abaixo.'}>
+              {!selectedCode && <div className="professional-invite-filters" role="group" aria-label={t('Resumo dos convites')}>
+                {[['all','Todos',generated.length],['active','Pendentes',pending.length],['used','Utilizados',used.length],['revoked','Revogados',revokedInvites.length]].map(([value,label,count])=><Button key={value} appearance="custom" intent="quick" aria-pressed={filter===value} onClick={()=>setFilter(value)}>{label} ({count})</Button>)}
               </div>}
-              {!visible.length && <ManagementEmpty title={t(selectedCode ? 'Convite não encontrado.' : 'Nenhum convite gerado.')} description={t('Crie um convite individual para começar.')} action={<Link className="management-button" to="/professional/invites?section=create">{t('Convidar aluno')}</Link>} />}
+              {!visible.length && <ManagementEmpty icon="personPlus" title={selectedCode ? t('Convite não encontrado.') : filter==='active'?'Nenhum convite pendente':filter==='used'?'Nenhum convite utilizado':filter==='revoked'?'Nenhum convite revogado':t('Nenhum convite pendente.')} description={selectedCode?'Volte à lista para consultar os convites disponíveis.':filter!=='all'?'Os convites com este status aparecerão aqui.':'Use seu código pessoal ou gere um convite para um aluno.'} action={selectedCode?<Link className="management-button" to="/professional/invites">Voltar para convites</Link>:filter!=='all'?<Button onClick={()=>setFilter('all')}>Ver todos os convites</Button>:<Link className="management-button" to="/professional/invites?section=create">{t('Convidar aluno')}</Link>} />}
               <div className="management-invite-list">{visible.map(item => {
                 const code = normalizeInviteCode(item.code)
                 const state = professionalInviteState(item)
@@ -254,8 +261,8 @@ function InvitesWorkspace({ userId = undefined }) {
                 return <article className="management-invite" key={item.id || code}>
                   <details className="management-invite-options" open={Boolean(selectedCode)} onToggle={event => { if (!event.currentTarget.open) { if (confirmId === item.id) setConfirmId(''); if (deleteId === item.id) setDeleteId('') } }}>
                     <summary>
-                      <span className="management-record-heading"><strong className="invite-code">{code}</strong><ManagementStatus tone={isUsed ? 'used' : 'neutral'}>{isUsed && <Icon name="check" />}{statusLabel(state)}</ManagementStatus></span>
-                      <span className="muted small management-invite-date">{t('Criado em {0}', professionalDate(item.created_at))}</span>
+                      <span className="professional-invite-row-main"><strong className="invite-code">{code}</strong><span className="management-invite-date">{item.created_at ? t('Criado em {0}', professionalDate(item.created_at)) : 'Data de criação não informada'}</span></span>
+                      <ManagementStatus tone={isUsed ? 'used' : 'neutral'}>{isUsed && <Icon name="check" />}{isPending?'Pendente':statusLabel(state)}</ManagementStatus>
                     </summary>
                     <div className="management-invite-options-body">
                       {isUsed && <div className="management-invite-recipient"><strong>{t('Utilizado por')}: {item.used_by_name || t('Usuário indisponível')}</strong>{(item.used_at || item.accepted_at) && <p className="muted small">{t('Aceito em {0}', professionalDate(item.used_at || item.accepted_at))}</p>}</div>}
@@ -278,7 +285,7 @@ function InvitesWorkspace({ userId = undefined }) {
                   </details>
                 </article>
               })}</div>
-              {selectedCode && <Link className="management-button" to="/professional/invites">{t('Voltar para convites')}</Link>}
+              {selectedCode&&visible.length>0&&<Link className="management-button" to="/professional/invites">{t('Voltar para convites')}</Link>}
             </ManagementPanel>
           </>}
   </ManagementLayout>

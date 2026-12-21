@@ -1348,4 +1348,8 @@ export default {
   "Read-only tab. Use the active tab to save changes.": "Вкладка только для чтения. Сохраните изменения в активной вкладке.",
   "Only loaded workouts are shown. History is incomplete.": "Показаны только загруженные тренировки. История неполная.",
   "Enter a valid date range.": "Укажите допустимый диапазон дат.",
+  "Body measurements": "Параметры тела",
+  "Progress photos": "Фотографии прогресса",
+  "Archive": "Архивировать",
+  "Restore": "Восстановить",
 }

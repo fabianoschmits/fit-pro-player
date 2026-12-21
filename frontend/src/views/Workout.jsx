@@ -591,7 +591,7 @@ function ActiveWorkout() {
           onPrevious={() => navigateExercise(cur - 1)} onNext={() => navigateExercise(cur + 1)} previousDisabled={navigationLocked || cur === 0} nextDisabled={navigationLocked || cur === A.entries.length - 1}
           exerciseDots={<div className="wp-exercise-dots" aria-label={t('Exercises')}>{A.entries.map((entry, idx) => <button type="button" key={idx} className={'wp-exercise-dot' + (entry.sets.length && entry.sets.every(set => set.done) ? ' is-done' : '')}
             aria-label={`${idx + 1}. ${exerciseName(exOr(entry.id))}`} aria-current={idx === cur ? 'step' : undefined} disabled={navigationLocked} onClick={() => navigateExercise(idx)} />)}</div>}
-          queueDetails={A.entries.length > 0 && <AnimatedDetails elementRef={queueRef} initialHeightRef={queueHeightBeforeConfirm} open={queueOpen} onOpenChange={setQueueOpen} onExpanded={() => { if (reviewing && !queueRef.current?.contains(document.activeElement)) queueRef.current?.scrollIntoView?.({ block: 'nearest', behavior: reducedMotion ? 'instant' : 'smooth' }) }} className={'wp-queue-details' + (reviewing ? ' is-flex-review' : '')}><summary><span>{t('Exercises')}</span><span className={'fpp-flex-estimate' + (overTime ? ' is-over' : '')}>{selectedCount}{A.flex?.outline?.length ? ` de ${A.flex.outline.length}` : ''} exercícios · {estimatedMinutes} min</span><Icon name="chevronDown" /></summary><div className="workout-exercise-rail" aria-label={t('Exercises')}>
+          queueDetails={A.entries.length > 0 && <AnimatedDetails elementRef={queueRef} initialHeightRef={queueHeightBeforeConfirm} open={queueOpen} onOpenChange={setQueueOpen} onExpanded={() => { if (reviewing && !queueRef.current?.contains(document.activeElement)) queueRef.current?.scrollIntoView?.({ block: 'nearest', behavior: reducedMotion ? 'instant' : 'smooth' }) }} className={'wp-queue-details' + (reviewing ? ' is-flex-review' : '')}><summary><span>{t('Exercises')}</span><span className={'fpp-flex-estimate' + (overTime ? ' is-over' : '')}>{selectedCount}{A.flex?.outline?.length ? ` de ${A.flex.outline.length}` : ''} exercícios · {estimatedMinutes} min</span></summary><div className="workout-exercise-rail" aria-label={t('Exercises')}>
             {reviewing ? A.entries.map((entry, index) => {
               const selected = A.flex.outline[index]?.selected
               const group = units.find(indices => indices.includes(index)) || [index]
@@ -638,7 +638,7 @@ function ActiveWorkout() {
     {!A.entries.length && <Button variant="primary" onClick={addExerciseFlow} icon="plus">{t('Add exercise')}</Button>}
     {!A.entries.length && !A.start && <Button onClick={startWorkout}>{t("Começar treino")}</Button>}
     {A.entries.length > 0 && <AnimatedDetails className="workout-tools" key={`${A.id}:${unit.join('-')}`}>
-      <summary className="workout-tools-toggle"><Icon name="wrench" /><span>{t('Workout adjustments')}</span><Icon name="chevronDown" /></summary>
+      <summary className="workout-tools-toggle"><Icon name="wrench" /><span>{t('Workout adjustments')}</span></summary>
       <div className="workout-tools-content">
         {unit.map((idx, num) => <div key={idx}>
           {num > 0 && <div className="workout-tool-divider" />}
@@ -655,7 +655,7 @@ function ActiveWorkout() {
       </div>
     </AnimatedDetails>}
     <section className="workout-session-footer" aria-label={t('Workout summary')}>
-      <AnimatedDetails className="wp-session-details"><summary>{t('Workout summary')}<Icon name="chevronDown" /></summary><div className="workout-progress-summary">
+      <AnimatedDetails className="wp-session-details"><summary>{t('Workout summary')}</summary><div className="workout-progress-summary">
         <h2>{t('Workout summary')}</h2>
         <p><span>{t('{0} sets', done + '/' + total)}</span><span>{t('{0} exercises', completedExercises + '/' + A.entries.length)}</span></p>
       </div></AnimatedDetails>

@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { estimateWorkoutDuration, fitWorkoutToMinutes, getPreferredWorkoutMinutes } from '../lib/workout-duration.js'
+import { isValidWorkoutMinutes } from '../lib/profile.js'
 import { exOr, exerciseName } from '../lib/exercises.js'
 import { useUI } from '../store/useUI.js'
 import { ActionGroup, Button } from './ui.jsx'
@@ -8,7 +9,8 @@ import { ActionGroup, Button } from './ui.jsx'
 export default function ProfessionalWorkoutDuration({ routine, studentProfile = undefined, context = {}, onApply = undefined }) {
   const current = useRef(routine)
   current.current = routine
-  const preferred = getPreferredWorkoutMinutes(studentProfile)
+  const hasPreference = isValidWorkoutMinutes(studentProfile?.preferredWorkoutMinutes)
+  const preferred = hasPreference ? getPreferredWorkoutMinutes(studentProfile) : null
   const seconds = estimateWorkoutDuration(routine.ex || [], context)
   const preview = () => {
     const source = routine
@@ -31,8 +33,8 @@ export default function ProfessionalWorkoutDuration({ routine, studentProfile = 
     </section>)
   }
   return <div className="fpp-panel-flow professional-workout-duration">
-    <p className="small" style={studentProfile && seconds > preferred * 60 ? { color: 'var(--red)' } : undefined}>{routine.name} — duração estimada: {Math.ceil(seconds / 60)} min</p>
-    {studentProfile && <p className="small dim">Tempo habitual do aluno: {preferred} min</p>}
-    {studentProfile && onApply && routine.ex?.length > 0 && <Button size="sm" variant="plain" onClick={preview}>Adequar ao tempo do aluno</Button>}
+    <p className="small" style={hasPreference && seconds > preferred * 60 ? { color: 'var(--red)' } : undefined}>{routine.name} — duração estimada: {Math.ceil(seconds / 60)} min</p>
+    {studentProfile && (hasPreference ? <p className="small dim">Tempo habitual do aluno: {preferred} min</p> : <p className="fpp-empty-inline">Tempo habitual do aluno não informado</p>)}
+    {hasPreference && onApply && routine.ex?.length > 0 && <Button size="sm" variant="plain" onClick={preview}>Adequar ao tempo do aluno</Button>}
   </div>
 }

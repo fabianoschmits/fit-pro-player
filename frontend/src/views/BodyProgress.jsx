@@ -611,7 +611,7 @@ function CheckinHistory({ S, checkins, onOpenEvolution }) {
               <span className="bp-checkin-quick" aria-hidden="true">
                 {['abdomen', 'waist', 'chest'].map(partId => <span key={partId}><small>{BODY_MEASUREMENT_BY_ID[partId].shortLabel}</small><strong>{formatCm(item.values[partId])}</strong></span>)}
               </span>
-              <Icon name="chevronDown" className="bp-checkin-chevron" />
+              <Icon name={expanded ? 'minus' : 'plus'} className="bp-checkin-chevron" />
             </button>
 
             <AnimatePresence initial={false} custom={instantToggle}>
@@ -646,8 +646,8 @@ function CheckinHistory({ S, checkins, onOpenEvolution }) {
         })}
       </ol>
       {pastCheckins.length > CHECKIN_HISTORY_PAGE_SIZE && <div className="bp-checkin-more-row">
-        {remaining ? <Button variant="plain" icon="chevronDown" onClick={() => setVisibleCount(count => count + CHECKIN_HISTORY_PAGE_SIZE)}>Mostrar mais ({remaining})</Button>
-          : <Button variant="plain" icon="chevronUp" onClick={() => { setVisibleCount(CHECKIN_HISTORY_PAGE_SIZE); setExpandedWeek(null) }}>Recolher histórico</Button>}
+        {remaining ? <Button variant="plain" icon="plus" onClick={() => setVisibleCount(count => count + CHECKIN_HISTORY_PAGE_SIZE)}>Mostrar mais ({remaining})</Button>
+          : <Button variant="plain" icon="minus" onClick={() => { setVisibleCount(CHECKIN_HISTORY_PAGE_SIZE); setExpandedWeek(null) }}>Recolher histórico</Button>}
       </div>}
     </> : <div className="bp-empty bp-checkin-empty"><Icon name="history" /><strong>Nenhum check-in anterior</strong><span>Depois da primeira semana, suas medidas antigas aparecerão aqui, da mais recente para a mais antiga.</span></div>}
   </section>

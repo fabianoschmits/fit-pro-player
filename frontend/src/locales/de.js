@@ -1365,4 +1365,8 @@ export default {
   "Read-only tab. Use the active tab to save changes.": "Schreibgeschützter Tab. Änderungen im aktiven Tab speichern.",
   "Only loaded workouts are shown. History is incomplete.": "Nur geladene Trainings werden angezeigt. Der Verlauf ist unvollständig.",
   "Enter a valid date range.": "Gib einen gültigen Datumsbereich ein.",
+  "Body measurements": "Körpermaße",
+  "Progress photos": "Fortschrittsfotos",
+  "Archive": "Archivieren",
+  "Restore": "Wiederherstellen",
 }

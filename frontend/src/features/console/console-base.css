@@ -591,9 +591,9 @@
   padding: 48px 16px;
   text-align: center;
 }
-.cx-empty-icon { font-size: 32px; color: var(--label-3); }
-.cx-empty-title { font-size: 17px; font-weight: 600; color: var(--label-2); }
-.cx-empty-sub { font-size: 14px; color: var(--label-3); }
+.cx-empty-icon { font-size: 28px; color: var(--empty-label); }
+.cx-empty-title { font-size: 16px; font-weight: 500; color: var(--empty-label); }
+.cx-empty-sub { font-size: 14px; color: var(--empty-label); }
 
 /* ── spacing utils ───────────────────────────────── */
 .cx-mt-4 { margin-top: 4px; }

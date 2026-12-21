@@ -71,9 +71,9 @@ describe('professional invites page', () => {
     await act(async () => root.render(<MemoryRouter initialEntries={['/professional/invites?section=create']}><ProfessionalInvites /><CurrentLocation /></MemoryRouter>))
     await act(async () => [...container.querySelectorAll('button')].find(button => button.textContent === 'Gerar convite').click())
     await act(async () => [...container.querySelectorAll('a')].find(link => link.textContent === 'Cancelar').click())
-    expect(container.textContent).toContain('Ativos (1)')
+    expect(container.textContent).toContain('Pendentes (1)')
     await act(async () => finishCreation({ id: 'i2', code: 'ZX98YU76' }))
-    expect(container.textContent).toContain('Ativos (2)')
+    expect(container.textContent).toContain('Pendentes (2)')
     expect(container.textContent).toContain('AB12CD34')
     expect(container.textContent).toContain('ZX98YU76')
     expect(container.textContent).not.toContain('Compartilhar convite')
@@ -119,7 +119,7 @@ describe('professional invites page', () => {
 
     expect(container.textContent).toContain('Código pessoal')
     expect(container.textContent).toContain('ANASOUZA')
-    expect(container.querySelector('.management-personal-invite-panel').textContent).not.toContain('Ativo')
+    expect(container.querySelector('.management-personal-invite-panel').textContent).not.toContain('Pendente')
     expect(container.textContent).toContain('INDIVIDUAL1')
     const edit = await revealMenu('Editar código')
     await act(async () => edit.click())
@@ -149,10 +149,10 @@ describe('professional invites page', () => {
     await act(async () => root.render(<MemoryRouter initialEntries={['/professional/invites']}><ProfessionalInvites /></MemoryRouter>))
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)) })
 
-    expect(container.textContent).toContain('Ativos (1)')
+    expect(container.textContent).toContain('Pendentes (1)')
     expect(container.textContent).toContain('PENDING01')
     expect(container.textContent).toContain('ACCEPTED1')
-    expect(container.textContent).toContain('Ativo')
+    expect(container.textContent).toContain('Pendente')
     expect(container.textContent).toContain('REVOKED01')
     expect(container.textContent).toContain('Revogado')
     expect(container.querySelectorAll('.management-invite [aria-haspopup="menu"]')).toHaveLength(1)
@@ -181,7 +181,44 @@ describe('professional invites page', () => {
     expect(container.querySelector('a[href="/professional/invites?section=create"]')).toBeTruthy()
     expect(container.textContent).not.toContain('Crie um único convite')
     expect(container.textContent).toContain('AB12CD34')
-    expect(container.textContent).toContain('Ativo')
+    expect(container.textContent).toContain('Pendente')
     expect(container.textContent).not.toContain('Alunos ativos')
+  })
+
+  it('restores the history filter from the URL and can return to all invitation states', async () => {
+    mocks.repo.invites.mockResolvedValueOnce([
+      {id:'pending',code:'PENDING01',status:'pending'},
+      {id:'used',code:'USED0001',status:'active',is_used:true,used_by_name:'Ana'},
+      {id:'revoked',code:'REVOKED01',status:'revoked'},
+    ])
+    await act(async()=>root.render(<MemoryRouter initialEntries={['/professional/invites?status=used']}><ProfessionalInvites/><CurrentLocation/></MemoryRouter>))
+    const list=container.querySelector('.management-invite-list')
+    expect(list.textContent).toContain('USED0001')
+    expect(list.textContent).not.toContain('PENDING01')
+    expect(list.textContent).not.toContain('REVOKED01')
+    const all=[...container.querySelectorAll('button')].find(button=>button.textContent==='Todos (3)')
+    await act(async()=>all.click())
+    expect(list.textContent).toContain('PENDING01')
+    expect(list.textContent).toContain('REVOKED01')
+    expect(container.querySelector('[data-location]').textContent).toBe('')
+  })
+
+  it('explains reusable and individual invitations and gives an empty filter a recovery action',async()=>{
+    mocks.repo.invites.mockResolvedValueOnce([{id:'personal',code:'ANASOUZA',status:'pending',is_personal:true},{id:'pending',code:'PENDING01',status:'pending'}])
+    await act(async()=>root.render(<MemoryRouter initialEntries={['/professional/invites?status=revoked']}><ProfessionalInvites/></MemoryRouter>))
+    expect(container.querySelector('.management-personal-invite-panel').textContent).toContain('Reutilize este código para convidar vários alunos')
+    expect(container.textContent).toContain('Nenhum convite revogado')
+    const reset=[...container.querySelectorAll('button')].find(button=>button.textContent==='Ver todos os convites')
+    expect(reset).toBeDefined()
+    await act(async()=>reset.click())
+    expect(container.querySelector('.management-invite-list').textContent).toContain('PENDING01')
+  })
+
+  it('does not turn a failed initial load into zero invitation counts',async()=>{
+    mocks.repo.invites.mockRejectedValueOnce(new Error('offline'))
+    await act(async()=>root.render(<MemoryRouter initialEntries={['/professional/invites']}><ProfessionalInvites/></MemoryRouter>))
+    expect(container.querySelector('[role="alert"]')).not.toBeNull()
+    expect(container.querySelector('[aria-label="Resumo dos convites"]')).toBeNull()
+    expect(container.textContent).not.toContain('Todos (0)')
   })
 })

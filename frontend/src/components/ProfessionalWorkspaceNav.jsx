@@ -19,6 +19,6 @@ export default function ProfessionalWorkspaceNav() {
   return <nav ref={navRef} className="professional-workspace-nav management-nav" aria-label={t('Navegação da área profissional')}>
     {LINKS.map(([label, to, icon]) => to === '/professional/profile' && pathname === '/professional-profile'
       ? <Link key={to} to={to} aria-current="page"><Icon name={icon} /><span>{t(label)}</span></Link>
-      : <NavLink key={to} to={to} end={to === '/professional'}><Icon name={icon} /><span>{t(label)}</span></NavLink>)}
+      : <NavLink key={to} className={to === '/professional/invites' ? 'management-nav-secondary' : undefined} to={to} end={to === '/professional'}><Icon name={icon} /><span>{t(label)}</span></NavLink>)}
   </nav>
 }

@@ -1348,4 +1348,8 @@ export default {
   "Read-only tab. Use the active tab to save changes.": "此标签页为只读。请在活动标签页保存更改。",
   "Only loaded workouts are shown. History is incomplete.": "仅显示已加载的训练。历史记录不完整。",
   "Enter a valid date range.": "请输入有效的日期范围。",
+  "Body measurements": "身体围度",
+  "Progress photos": "进步照片",
+  "Archive": "归档",
+  "Restore": "恢复",
 }

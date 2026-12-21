@@ -5,6 +5,7 @@ import { t } from '../lib/i18n.js'
 import { combineProfessionalSpecialties, MAX_PROFESSIONAL_SPECIALTIES, MAX_SPECIALTY_LENGTH, PRACTICE_SPECIALTIES, splitProfessionalSpecialties } from '../lib/professional-specialties.js'
 import { useFormDraft } from './useFormDraft.js'
 import { Button, TextArea, TextField } from './ui.jsx'
+import Icon from './Icon.jsx'
 
 function emptyDraft(profile) {
   const split = splitProfessionalSpecialties(profile.specialties || [])
@@ -127,7 +128,7 @@ export default function ProfessionalProfileForm({
           onClick={() => setPracticeOpen(v => !v)}
         >
           <span>{practiceOpen ? t('Fechar lista de especialidades') : t('Selecionar especialidades')}</span>
-          <span className="management-toggle-badge">{draft.practice.length ? `${draft.practice.length} selecionada(s)` : t('Toque para escolher')} {practiceOpen ? '▲' : '▼'}</span>
+          <span className="management-toggle-badge">{draft.practice.length ? `${draft.practice.length} selecionada(s)` : t('Toque para escolher')} <Icon name={practiceOpen ? 'minus' : 'plus'} /></span>
         </button>
         {practiceOpen && (
           <div id={`${id}-practice-panel`} className="management-scroll-panel">
@@ -166,7 +167,7 @@ export default function ProfessionalProfileForm({
           onClick={() => setTeachingOpen(v => !v)}
         >
           <span>{teachingOpen ? t('Fechar lista para lecionar') : t('Selecionar o que leciona')}</span>
-          <span className="management-toggle-badge">{draft.teaching.length ? `${draft.teaching.length} selecionada(s)` : t('Toque para escolher')} {teachingOpen ? '▲' : '▼'}</span>
+          <span className="management-toggle-badge">{draft.teaching.length ? `${draft.teaching.length} selecionada(s)` : t('Toque para escolher')} <Icon name={teachingOpen ? 'minus' : 'plus'} /></span>
         </button>
         {teachingOpen && (
           <div id={`${id}-teaching-panel`} className="management-scroll-panel">

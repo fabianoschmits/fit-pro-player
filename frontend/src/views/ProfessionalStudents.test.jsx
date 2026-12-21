@@ -10,7 +10,7 @@ import ProfessionalStudents from './ProfessionalStudents.jsx'
 let root,container
 beforeEach(()=>{vi.useFakeTimers();globalThis.IS_REACT_ACT_ENVIRONMENT=true;mocks.repo.studentPage.mockReset().mockResolvedValue({items:[{studentUserId:'s',displayName:'Ana',currentProgram:{title:'ABC'},attentionReasons:[]}],total:1});container=document.createElement('div');root=createRoot(container)})
 afterEach(async()=>{await act(async()=>root.unmount());vi.useRealTimers();vi.clearAllMocks()})
-const render=async()=>{await act(async()=>root.render(<MemoryRouter><ProfessionalStudents/></MemoryRouter>));await act(async()=>vi.advanceTimersByTimeAsync(220))}
+const render=async(entry='/professional/students')=>{await act(async()=>root.render(<MemoryRouter initialEntries={[entry]}><ProfessionalStudents/></MemoryRouter>));await act(async()=>vi.advanceTimersByTimeAsync(220))}
 it('opens the student from a card and sends filters to the server',async()=>{await render();expect(container.querySelector('a[href="/professional/students/s"]')).not.toBeNull();await act(async()=>[...container.querySelectorAll('button')].find(x=>x.textContent==='Sem plano').click());await act(async()=>vi.advanceTimersByTimeAsync(220));expect(mocks.repo.studentPage).toHaveBeenLastCalledWith({search:'',status:'without_program',offset:0,limit:20})})
 it('shows an actionable load error',async()=>{mocks.repo.studentPage.mockRejectedValueOnce(new Error('offline'));await render();expect(container.querySelector('[role="alert"]').textContent).toContain('Tentar novamente')})
 it('defaults to active and can inspect inactive students without losing their profile link',async()=>{
@@ -40,4 +40,26 @@ it('stops obsolete paginated requests when a new filter is selected',async()=>{
  expect(mocks.repo.studentPage).not.toHaveBeenCalledWith(expect.objectContaining({status:'active',offset:20}))
  await act(async()=>vi.advanceTimersByTimeAsync(220))
  expect(container.textContent).not.toContain('Old')
+})
+
+it('explains an empty filtered list and clears search and status together',async()=>{
+ mocks.repo.studentPage.mockResolvedValueOnce({items:[],total:0,hasMore:false})
+ await render('/professional/students?q=Beatriz&status=attention')
+ expect(container.textContent).toContain('Nenhum aluno encontrado para esta busca')
+ const clear=[...container.querySelectorAll('button')].find(button=>button.textContent==='Limpar filtros')
+ expect(clear).toBeDefined()
+ await act(async()=>clear.click())
+ await act(async()=>vi.advanceTimersByTimeAsync(220))
+ expect(mocks.repo.studentPage).toHaveBeenLastCalledWith({search:'',status:'active',offset:0,limit:20})
+ expect(container.querySelector('input').value).toBe('')
+})
+
+it('identifies a partial result count and keeps plan and activity readable in the student link',async()=>{
+ mocks.repo.studentPage.mockResolvedValueOnce({items:[{studentUserId:'s',displayName:'Ana',currentProgram:{title:'Força'},lastActivityAt:'2026-11-03',attentionReasons:[]}],total:21,hasMore:true})
+ await render()
+ expect(container.textContent).toContain('1 de 21 alunos')
+ const student=container.querySelector('a[href="/professional/students/s"]')
+ expect(student.getAttribute('aria-label')).toBe('Abrir perfil de Ana')
+ expect(student.textContent).toContain('Força')
+ expect(student.textContent).toContain('Última atividade')
 })

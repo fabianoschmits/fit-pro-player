@@ -29,6 +29,13 @@
   position: relative;
 }
 
+.dock-slot-layer > span:last-child {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .dock-slot-layer--current.is-entering {
   animation: dock-slot-enter var(--med) var(--ease) both;
 }

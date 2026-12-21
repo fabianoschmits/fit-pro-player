@@ -101,6 +101,7 @@
 .fpp-journey .auth-result__icon svg { width: 26px; height: 26px; }
 .sheet.auth-fullscreen:has(.fpp-journey) { position: fixed; inset: 0; width: 100vw; max-width: none; margin: 0; padding: 0; background: var(--bg, #000); animation: none; }
 .sheet.auth-fullscreen:has(.fpp-journey)::before { display: none; }
+.sheet.auth-fullscreen .fpp-journey__header { padding-inline-end: 48px; gap: 8px; }
 :root[data-theme="light"] .fpp-journey { --journey-bg: var(--bg, #eef2f6); --journey-surface: var(--surface, #fff); --journey-input: #fff; --journey-line: var(--control-border); --journey-text: #142027; --journey-muted: #56636c; --journey-focus: #0f8b8d; }
 :root[data-theme="light"] .fpp-journey .fpp-journey__logo { filter: brightness(.18); }
 :root[data-theme="light"] .fpp-journey .auth-form #auth-error, :root[data-theme="light"] .fpp-journey .auth-email-status { color: #ac2822; }

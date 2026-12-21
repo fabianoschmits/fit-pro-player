@@ -32,3 +32,11 @@ it('does not offer student adaptation on a global template', async () => {
   expect(container.textContent).toContain('duração estimada')
   expect(container.querySelector('button')).toBeNull()
 })
+it('does not invent a training duration or adapt a student plan when the preference is missing', async () => {
+  const onApply = vi.fn()
+  await act(async () => root.render(<ProfessionalWorkoutDuration routine={routine} studentProfile={{}} onApply={onApply} />))
+  expect(container.textContent).toContain('Tempo habitual do aluno não informado')
+  expect(container.textContent).not.toContain('Tempo habitual do aluno: 60 min')
+  expect(container.querySelector('button')).toBeNull()
+  expect(onApply).not.toHaveBeenCalled()
+})

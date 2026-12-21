@@ -173,3 +173,32 @@ it('does not show a duration preference for a historical relationship', async ()
  await render()
  expect(container.textContent).not.toContain('Tempo habitual de treino')
 })
+
+it('puts section navigation before the summary and gives the empty plan a clear next action',async()=>{
+ await render()
+ const navigation=container.querySelector('.management-section-nav')
+ expect(navigation.previousElementSibling).toBe(container.querySelector('.professional-student-identity'))
+ const overview=container.querySelector('.professional-student-overview')
+ expect(overview).not.toBeNull()
+ expect(overview.hidden).toBe(false)
+ expect(overview.textContent).toContain('Nenhum plano criado')
+ expect(overview.querySelector('a[href="/professional/students/s/plan"]').textContent).toBe('Criar plano')
+})
+
+it('does not present a default workout duration as a preference when it was not provided',async()=>{
+ await render()
+ const fields=[...container.querySelectorAll('.professional-student-identity .professional-student-facts > div')]
+ const duration=fields.find(field=>field.querySelector('dt').textContent==='Tempo habitual de treino')
+ expect(duration.querySelector('dd').textContent).toBe('Não informado')
+})
+
+it('identifies the latest authorized plan on the summary of a historical relationship',async()=>{
+ mocks.repo.relationshipCycles.mockResolvedValueOnce([{id:'old-cycle',status:'revoked',created_at:'2026-08-12',revoked_at:'2026-10-25'}])
+ mocks.repo.clientDetail.mockResolvedValueOnce(null)
+ mocks.repo.historicalClientDetail.mockResolvedValueOnce({displayName:'Ana',assignments:[{id:'old-plan',status:'revoked',program_title:'Força anterior',created_at:'2026-09-01'},{id:'last-plan',status:'revoked',program_title:'Resistência final',created_at:'2026-10-01'}],notes:[]})
+ await render()
+ const overview=container.querySelector('.professional-student-overview')
+ expect(overview.querySelector('h3').textContent).toBe('Resistência final')
+ expect(overview.textContent).not.toContain('Nenhum plano criado')
+ expect(overview.querySelector('a[href="/professional/students/s/plan"]')).toBeNull()
+})

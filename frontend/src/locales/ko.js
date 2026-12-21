@@ -1348,4 +1348,8 @@ export default {
   "Read-only tab. Use the active tab to save changes.": "읽기 전용 탭입니다. 활성 탭에서 변경 사항을 저장하세요.",
   "Only loaded workouts are shown. History is incomplete.": "불러온 운동만 표시됩니다. 기록이 완전하지 않습니다.",
   "Enter a valid date range.": "유효한 날짜 범위를 입력하세요.",
+  "Body measurements": "신체 치수",
+  "Progress photos": "변화 사진",
+  "Archive": "보관",
+  "Restore": "복원",
 }

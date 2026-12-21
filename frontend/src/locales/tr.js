@@ -1348,4 +1348,8 @@ export default {
   "Read-only tab. Use the active tab to save changes.": "Salt okunur sekme. Değişiklikleri etkin sekmede kaydedin.",
   "Only loaded workouts are shown. History is incomplete.": "Yalnızca yüklenen antrenmanlar gösterilir. Geçmiş eksik.",
   "Enter a valid date range.": "Geçerli bir tarih aralığı girin.",
+  "Body measurements": "Vücut ölçüleri",
+  "Progress photos": "Gelişim fotoğrafları",
+  "Archive": "Arşivle",
+  "Restore": "Geri yükle",
 }

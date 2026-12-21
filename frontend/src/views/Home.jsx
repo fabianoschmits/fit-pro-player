@@ -255,7 +255,7 @@ export default function Home() {
           <Button size="sm" variant="ghost" icon="target" style={S.targetW ? { color: 'var(--yellow)' } : undefined} onClick={goalSheet}>{S.targetW ? fmtNum(displayMass(S.targetW)) : t('Goal')}</Button>
           <Button size="sm" variant="tinted" icon="plus" onClick={() => bwSheet()}>{t('Log')}</Button>
           {bw && <button type="button" className="home-weight-expand" aria-expanded={weightExpanded} aria-label={t(weightExpanded ? 'Collapse' : 'Expand')} onClick={() => setWeightExpanded(expanded => !expanded)}>
-            <Icon name={weightExpanded ? 'chevronUp' : 'chevronDown'} />
+            <Icon name={weightExpanded ? 'minus' : 'plus'} />
           </button>}
         </div>
       </div>

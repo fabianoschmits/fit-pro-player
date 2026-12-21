@@ -71,7 +71,8 @@
 .management-layout .btn.fpp-choice-row .fpp-button-label { overflow-wrap: anywhere; }
 .management-layout .btn.fpp-choice-row .icn { flex: none; color: var(--label-2); }
 .management-layout .btn.fpp-choice-row:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.fpp-empty-inline { margin: 0; color: var(--label-2); font-size: 13px; line-height: 1.5; }
+.fpp-empty-inline { margin: 0; color: var(--empty-label); font-size: 14px; line-height: 1.5; font-weight: 400; }
+[data-empty="true"] { color: var(--empty-label); font-weight: 400; }
 
 .fpp-details-body { display: grid; gap: var(--space-3, 12px); min-width: 0; padding-top: var(--space-3, 12px); }
 .fpp-history-list { display: grid; gap: var(--space-2, 8px); min-width: 0; }

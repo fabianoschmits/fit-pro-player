@@ -24,7 +24,7 @@ export default function ProfessionalExercisePicker({ exercises: sourceExercises,
   const resetList = () => { setCount(40); setExpanded(null) }
   return <Dialog title={t('Selecionar exercício')} onClose={onClose} className="professional-exercise-modal">
     <div className="professional-picker-tools">
-      <p className="muted small">{dayLabel} · {t('Use a seta para ver a animação e Adicionar para incluir no dia.')}</p>
+      <p className="muted small">{dayLabel}</p>
       <SearchField type="search" inputMode="search" aria-label={t('Pesquisar exercício')} placeholder={t('Pesquisar por nome, músculo ou equipamento')} value={query} onChange={event => { setQuery(event.target.value); setEquipment(''); resetList() }} onClear={() => { setQuery(''); setEquipment(''); resetList() }} />
       <div className="professional-picker-filters">
         <select aria-label={t('Filtrar por músculo')} value={muscle} onChange={event => { setMuscle(event.target.value); setEquipment(''); resetList() }}><option value="">{t('All')}</option>{muscles.map(value => <option key={value} value={value}>{sentenceCase(t(value))}</option>)}</select>
@@ -39,7 +39,7 @@ export default function ProfessionalExercisePicker({ exercises: sourceExercises,
         <div className="professional-picker-line">
           <Thumb ex={exercise} />
           <div className="professional-picker-name"><strong>{name}</strong><small>{[exercise.tg || exercise.bp, exercise.eq].filter(Boolean).map(value => sentenceCase(t(value))).join(' · ')}</small></div>
-          <button type="button" className="professional-picker-preview-button" aria-expanded={open} aria-controls={open ? previewId : undefined} aria-label={t('Ver animação de {0}', name)} onClick={() => setExpanded(open ? null : exercise.id)}><Icon name={open ? 'chevronUp' : 'chevronDown'} /></button>
+          <button type="button" className="professional-picker-preview-button" aria-expanded={open} aria-controls={open ? previewId : undefined} aria-label={t('Ver animação de {0}', name)} onClick={() => setExpanded(open ? null : exercise.id)}><Icon name={open ? 'minus' : 'plus'} /></button>
           <Button size="sm" variant={selected ? 'plain' : 'tinted'} activation="immediate" disabled={selected || exerciseCount >= 50} onClick={() => onAdd(exercise)}>{t(selected ? 'Selecionado' : 'Adicionar')}</Button>
         </div>
         {open && <div id={previewId} className="professional-exercise-animation">{exerciseGuideAsset(exercise) ? <ExerciseGuideAnimation ex={exercise} playing fallback={<p className="muted small">{t('Animação ainda não disponível para este exercício.')}</p>} /> : <p className="muted small">{t('Animação ainda não disponível para este exercício.')}</p>}</div>}

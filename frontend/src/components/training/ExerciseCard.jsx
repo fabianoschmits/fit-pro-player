@@ -11,7 +11,7 @@ export default function ExerciseCard({ entry, unit = 'kg', onEdit = undefined, o
   const id = useId(), ex = exOr(entry.id)
   return <article className="card training-exercise-card">
     <div className="routine-item-heading"><button type="button" className="routine-item-main" aria-expanded={expanded} aria-controls={id} onClick={() => setExpanded(value => !value)}>
-      <ExerciseSpriteThumb ex={ex} /><span className="grow"><strong className="tt">{exerciseName(ex)}</strong><span className="ss">{exLine(entry, unit)}{entry.rest != null ? ` · ${entry.rest}s` : ''}</span><span className="ss">{t(ex.tg || ex.bp)}{ex.secondaryMuscles?.length ? ` · ${ex.secondaryMuscles.map(t).join(' · ')}` : ''}</span></span><Icon name={expanded ? 'chevronUp' : 'chevronDown'} />
+      <ExerciseSpriteThumb ex={ex} /><span className="grow"><strong className="tt">{exerciseName(ex)}</strong><span className="ss">{exLine(entry, unit)}{entry.rest != null ? ` · ${entry.rest}s` : ''}</span><span className="ss">{t(ex.tg || ex.bp)}{ex.secondaryMuscles?.length ? ` · ${ex.secondaryMuscles.map(t).join(' · ')}` : ''}</span></span><Icon name={expanded ? 'minus' : 'plus'} />
     </button>{actions?.length > 0 && <ActionMenu label={t('More')} items={actions} />}</div>
     {expanded && <div id={id} className="training-exercise-details"><Media ex={ex} compact />
       <p>{exLine(entry, unit)}</p>{entry.rest != null && <p>{entry.rest} s · {t('Rest')}</p>}

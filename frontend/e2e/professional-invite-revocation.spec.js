@@ -3,6 +3,12 @@ import { seed } from './fixtures.test.js'
 
 const invite = { id: 'generated-invite', code: 'PENDING123', status: 'pending', is_personal: false, created_at: '2026-11-05T12:00:00Z' }
 
+async function requestRevocation(page,card) {
+  await card.getByRole('button',{name:'Mais opções',exact:true}).click()
+  const action=page.getByRole('button',{name:'Revogar',exact:true}).or(page.getByRole('menuitem',{name:'Revogar',exact:true}))
+  await action.click()
+}
+
 for (const failFirst of [false, true]) test(`collapsed invites support confirmation, cancellation and revocation (retry=${failFirst})`, async ({ page }, testInfo) => {
   const calls = []
   let current = { ...invite }
@@ -24,14 +30,14 @@ for (const failFirst of [false, true]) test(`collapsed invites support confirmat
   }
   await card.locator('summary').focus()
   await page.keyboard.press('Enter')
-  await card.getByRole('button', { name: 'Revogar', exact: true }).click()
+  await requestRevocation(page,card)
   await card.getByRole('button', { name: 'Cancelar', exact: true }).click()
   expect(calls).toEqual([])
-  await card.getByRole('button', { name: 'Revogar', exact: true }).click()
+  await requestRevocation(page,card)
   await card.getByRole('button', { name: 'Confirmar', exact: true }).click()
   if (failFirst) {
     await expect(page.getByRole('alert')).toContainText('Este recurso está temporariamente indisponível. Tente novamente em instantes.')
-    await expect(card).toContainText('Ativo')
+    await expect(card).toContainText('Pendente')
     await card.getByRole('button', { name: 'Tentar novamente', exact: true }).click()
   }
   await expect(page.locator('.management-notice')).toContainText('Convite revogado.')
@@ -60,7 +66,7 @@ test('newly created invites open their sharing and revocation options', async ({
   const card = page.locator('.management-invite')
   await expect(card.locator('details')).toHaveAttribute('open', '')
   await expect(card.getByRole('button', { name: 'Copiar link', exact: true })).toBeVisible()
-  await card.getByRole('button', { name: 'Revogar', exact: true }).click()
+  await requestRevocation(page,card)
   await card.getByRole('button', { name: 'Confirmar', exact: true }).click()
   await expect(card).toContainText('Revogado')
 })

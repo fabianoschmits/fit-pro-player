@@ -253,6 +253,7 @@ export function Check({ checked, onChange = undefined, className = '', size = un
 // section holding rows separated by hairlines that stop short of the leading
 // edge, so the icon column reads as a continuous rail.
 export function Section({ title, footer = undefined, children = undefined, className = '', collapsible = false, defaultOpen = true, id = undefined }) {
+  const panelId = useId()
   const [open, setOpen] = useState(defaultOpen)
   const [rendered, setRendered] = useState(defaultOpen)
   const [expanded, setExpanded] = useState(defaultOpen)
@@ -281,8 +282,8 @@ export function Section({ title, footer = undefined, children = undefined, class
   const content = <><div className="sect-b">{children}</div>{footer && <p className="sect-f">{footer}</p>}</>
   return (
     <section id={id} className={'sect ' + className}>
-      {title && (collapsible ? <button type="button" className={'sect-t sect-toggle' + (open ? ' open' : '')} aria-expanded={open} onClick={toggle}><span>{title}</span><Icon name="chevronDown" /></button> : <h2 className="sect-t">{title}</h2>)}
-      {!collapsible ? content : rendered && <div inert={!open} aria-hidden={!open} className={'sect-motion' + (expanded ? ' open' : '')}><div className="sect-motion-inner">{content}</div></div>}
+      {title && (collapsible ? <button type="button" className={'sect-t sect-toggle' + (open ? ' open' : '')} aria-expanded={open} aria-controls={panelId} onClick={toggle}><span>{title}</span><Icon name={open ? 'minus' : 'plus'} /></button> : <h2 className="sect-t">{title}</h2>)}
+      {!collapsible ? content : <div id={panelId} hidden={!rendered} inert={!open} aria-hidden={!open} className={'sect-motion' + (expanded ? ' open' : '')}>{rendered && <div className="sect-motion-inner">{content}</div>}</div>}
     </section>
   )
 }

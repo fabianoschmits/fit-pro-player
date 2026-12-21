@@ -1348,4 +1348,8 @@ export default {
   "Read-only tab. Use the active tab to save changes.": "यह टैब केवल पढ़ने के लिए है। बदलाव सक्रिय टैब में सहेजें।",
   "Only loaded workouts are shown. History is incomplete.": "केवल लोड किए गए वर्कआउट दिखाए गए हैं। इतिहास अधूरा है।",
   "Enter a valid date range.": "मान्य तारीख सीमा दर्ज करें।",
+  "Body measurements": "शारीरिक माप",
+  "Progress photos": "प्रगति की तस्वीरें",
+  "Archive": "संग्रहित करें",
+  "Restore": "पुनर्स्थापित करें",
 }

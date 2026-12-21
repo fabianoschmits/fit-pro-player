@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { Window } from 'happy-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppHeader } from './AppHeader.jsx'
-import { bindUI, SelectRow } from './ui.jsx'
+import { bindUI, Section, SelectRow } from './ui.jsx'
 
 const mocks = vi.hoisted(() => ({ navigate: vi.fn() }))
 vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.navigate }))
@@ -27,6 +27,38 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount())
   container.remove()
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
+})
+
+describe('collapsible sections', () => {
+  it('connects each trigger to its panel and makes closed controls inaccessible', () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('requestAnimationFrame', callback => setTimeout(callback, 0))
+    vi.stubGlobal('cancelAnimationFrame', clearTimeout)
+    act(() => root.render(<><Section title="Preferências" collapsible defaultOpen={false}><button>Salvar preferência</button></Section><Section title="Notificações" collapsible><button>Salvar notificações</button></Section></>))
+    const [trigger, otherTrigger] = container.querySelectorAll('.sect-toggle')
+    const panel = document.getElementById(trigger.getAttribute('aria-controls'))
+    expect(panel).not.toBeNull()
+    expect(trigger.getAttribute('aria-controls')).not.toBe(otherTrigger.getAttribute('aria-controls'))
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+    expect(panel.hidden).toBe(true)
+
+    act(() => trigger.click())
+    act(() => vi.runOnlyPendingTimers())
+    expect(trigger.getAttribute('aria-expanded')).toBe('true')
+    expect(panel.hidden).toBe(false)
+    expect(panel.getAttribute('aria-hidden')).toBe('false')
+    expect(panel.querySelector('button')?.textContent).toBe('Salvar preferência')
+
+    act(() => trigger.click())
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+    expect(panel.getAttribute('aria-hidden')).toBe('true')
+    expect(panel.hasAttribute('inert')).toBe(true)
+    act(() => vi.runOnlyPendingTimers())
+    expect(panel.hidden).toBe(true)
+    expect(panel.querySelector('button')).toBeNull()
+  })
 })
 
 describe('AppHeader', () => {

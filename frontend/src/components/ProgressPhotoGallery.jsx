@@ -137,7 +137,7 @@ function AccountGallery({ userId, mode, body }) {
         <div><strong>{fmtDate(photo.photo_date, true)}</strong><span>{PHOTO_ANGLES.find(item => item.value === photo.angle)?.label}</span></div>
         <div className="bp-photo-record-actions">{!photo.deleting && !photo.upload_pending && <Button variant="plain" onClick={() => setViewing(photo)}>Visualizar</Button>}<Button variant="plain" disabled={busy || uploading} onClick={() => remove(photo)}>{photo.deleting ? 'Repetir exclusão' : 'Excluir'}</Button></div>
       </li>)}</ol>}
-      {!photos.length && <p>Seu histórico aparecerá aqui após adicionar a primeira foto.</p>}
+      {!photos.length && <p className="fpp-empty-inline">Seu histórico aparecerá aqui após adicionar a primeira foto.</p>}
       </details>
       <details className="bp-photo-disclosure"><summary>Opções de recuperação</summary><div className="bp-photo-actions"><Button variant="plain" disabled={!repository || busy || uploading} onClick={() => refresh()}>Atualizar histórico</Button><Button variant="plain" disabled={!repository || busy || uploading} onClick={cleanup}>Limpar envios incompletos</Button></div></details>
     </>}

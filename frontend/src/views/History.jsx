@@ -60,7 +60,7 @@ export default function History() {
       <label className="fpp-form-field"><span>{t('Até')}</span><TextField type="date" aria-invalid={invalidDates || undefined} aria-describedby={invalidDates ? 'history-date-error' : undefined} value={to} min={isCalendarDate(from) ? from : undefined} onChange={event=>changeFilter('to',event.target.value)}/></label>
       {invalidDates && <p id="history-date-error" role="alert">{t('Enter a valid date range.')}</p>}
       {hasFilters && <button type="button" className="btn ghost" onClick={clearFilters}>{t('Clear filters')}</button>}
-      {!invalidDates&&!filtered.length&&<p role="status">{t('Nenhum treino encontrado.')}</p>}
+      {!invalidDates&&!filtered.length&&<p role="status" className="fpp-empty-inline">{t('Nenhum treino encontrado.')}</p>}
     </div>}
     {requested && !selected && <div role="status"><p>{t('Treino indisponível')}</p><button type="button" className="btn ghost" onClick={clearSelection}>{t('Close')}</button></div>}
     {S.workouts.length ? <div className="history-groups">{[...groups].map(([month, workouts]) => {
