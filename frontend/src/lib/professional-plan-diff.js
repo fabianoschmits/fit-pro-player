@@ -1,5 +1,5 @@
 const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
-const FIELDS = ['sets', 'reps', 'load', 'rest', 'duration', 'distance', 'notes', 'mode', 'sec', 'min', 'speed', 'rir', 'rpe', 'unit', 'effort', 'sg']
+const FIELDS = ['sets', 'reps', 'load', 'rest', 'duration', 'distance', 'notes', 'mode', 'sec', 'min', 'speed', 'rir', 'rpe', 'unit', 'effort', 'sg', 'prog', 'inc', 'repsMin', 'repsMax', 'bodyweight', 'side']
 
 const exercisesFor = (version, day) => (version?.weekly_plan?.[day] || version?.weeklyPlan?.[day] || []).map(exercise => ({ ...exercise, exerciseId: exercise.exerciseId || exercise.id }))
 const titleFor = (version, day) => version?.workout_titles?.[day] || version?.workoutTitles?.[day] || 'Treino'

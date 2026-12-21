@@ -1,3 +1,4 @@
+import { professionalDeliveryWorkspace } from './professional-editor-context.js'
 import { DAYS, normalizeWeeklyPlan } from './professional-program.js'
 export function weeklyPlanToWorkspace(plan = {}, titles = {}) {
   const routines = [], week = {}
@@ -9,6 +10,7 @@ export function weeklyPlanToWorkspace(plan = {}, titles = {}) {
   return { routines, week, dayPlan: {}, planMode: 'weekly', onboardingDone: true }
 }
 export function workspaceToWeeklyPlan(state) {
+  state = professionalDeliveryWorkspace(state)
   const weeklyPlan = {}, workoutTitles = {}
   DAYS.forEach((day, index) => {
     const routine = state.routines.find(item => item.id === state.week[index])

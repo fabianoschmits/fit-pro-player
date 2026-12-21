@@ -8,7 +8,7 @@ import { exOr, exerciseName, isAvailableExercise, isPendingExercise } from '../l
 import { DAYN, DAYS, uid, routineId, sentenceCase } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
 import { planSetupProgress, smartDefaultConfig } from '../lib/ux.js'
-import { supersetUnits, cleanupSg } from '../lib/history.js'
+import { defaultConfig, supersetUnits, cleanupSg } from '../lib/history.js'
 import ExerciseCard from '../components/training/ExerciseCard.jsx'
 import ProfessionalWorkoutDuration from '../components/ProfessionalWorkoutDuration.jsx'
 
@@ -136,13 +136,14 @@ export function RoutineEditor({ state = undefined, onUpdate = undefined, routine
     if (s.week[day] === id) delete s.week[day]
     else s.week[day] = id
   })
+  const configure = (...args) => exConfigSheet(args[0],args[1],args[2],args[3],args[4],undefined,undefined,undefined,mode === 'professional' ? S : undefined)
   const addExercise = () => exercisePicker((ex, meta) => {
     insight('exercise')
     if (meta?.configure) {
-      exConfigSheet(ex, null, cfg => edit(list => { list.push({ id: ex.id, ...cfg }) }), null, r)
+      configure(ex, null, cfg => edit(list => { list.push({ id: ex.id, ...cfg }) }), null, r)
       return
     }
-    const cfg = smartDefaultConfig(ex.id, S)
+    const cfg = mode === 'professional' ? {...defaultConfig(ex.id),weight:0} : smartDefaultConfig(ex.id, S)
     edit(list => { list.push({ id: ex.id, ...cfg }) })
     useUI.getState().toast(t('"{0}" added — tap to adjust', exerciseName(ex)))
   }, { routineId: id, quickAdd: true, catalogOnly: mode === 'professional' })
@@ -220,15 +221,15 @@ export function RoutineEditor({ state = undefined, onUpdate = undefined, routine
         {unitFirst.has(i) && <div className="ss-label"><Icon name="link" />{t('Superset')}</div>}
         <div className={'item' + (inSS.has(i) ? ' in-ss' : '')}>
           <ExerciseCard entry={entry} actions={readOnly ? undefined : [
-            {id:'edit',label:t('Edit'),icon:'pencil',onSelect:()=>exConfigSheet(ex,entry,cfg=>edit(list=>{list[i]={...list[i],...cfg}}),()=>edit(list=>{list.splice(i,1);cleanupSg(list)}),r)},
+            {id:'edit',label:t('Edit'),icon:'pencil',onSelect:()=>configure(ex,entry,cfg=>edit(list=>{list[i]={...list[i],...cfg}}),()=>edit(list=>{list.splice(i,1);cleanupSg(list)}),r)},
             {id:'duplicate',label:t('Duplicate'),icon:'plus',onSelect:()=>edit(list=>{const copy=structuredClone(list[i]);delete copy.sg;list.splice(i+1,0,copy);cleanupSg(list)})},
-            {id:'replace',label:t('Replace'),icon:'shuffle',onSelect:()=>exercisePicker(next=>exConfigSheet(next,null,cfg=>edit(list=>{list[i]={id:next.id,...cfg};cleanupSg(list)}),null,r),{catalogOnly:mode==='professional'})},
+            {id:'replace',label:t('Replace'),icon:'shuffle',onSelect:()=>exercisePicker(next=>configure(next,null,cfg=>edit(list=>{list[i]={id:next.id,...cfg};cleanupSg(list)}),null,r),{catalogOnly:mode==='professional'})},
             {id:'superset',label:t('Superset with exercise above'),icon:'link',disabled:i===0,onSelect:()=>toggleLink(i)},
             {id:'up',label:t('Move up'),icon:'chevronUp',disabled:i===0,onSelect:()=>move(i,-1)},
             {id:'down',label:t('Move down'),icon:'chevronDown',disabled:i===r.ex.length-1,onSelect:()=>move(i,1)},
             {id:'remove',label:t('Remove'),icon:'trash',danger:true,onSelect:()=>confirmSheet({title:t('Remove exercise?'),message:exerciseName(ex),confirmText:t('Remove'),danger:true,onConfirm:()=>{edit(list=>{list.splice(i,1);cleanupSg(list)});return true}})},
           ]} onChange={mode === 'professional' && !readOnly ? patch => edit(x => { x[i] = { ...x[i], ...patch } }) : undefined} unit={S.displayUnit || 'kg'} onEdit={readOnly ? undefined : () => {
-            exConfigSheet(ex, entry, cfg => edit(x => { x[i] = { ...x[i], ...cfg } }), () => edit(x => { x.splice(i, 1); cleanupSg(x) }), r)
+            configure(ex, entry, cfg => edit(x => { x[i] = { ...x[i], ...cfg } }), () => edit(x => { x.splice(i, 1); cleanupSg(x) }), r)
           }} />
           {organizing && <span className="routine-item-tools">
             {i > 0 && <button className={'iconbtn' + (linkedPrev ? ' on-ss' : '')} title={t('Superset with exercise above')} aria-label={t('Superset with exercise above')} onClick={ev => { ev.stopPropagation(); toggleLink(i) }}><Icon name="link" /></button>}
@@ -286,7 +287,7 @@ export function RoutineEditor({ state = undefined, onUpdate = undefined, routine
       </div>
     })()}
 
-    <details className="routine-advanced" style={readOnly || S.simpleMode !== false ? { display: 'none' } : undefined}>
+    <details className="routine-advanced" style={readOnly || (mode !== 'professional' && S.simpleMode !== false) ? { display: 'none' } : undefined}>
       <summary><span><Icon name="gear" />{t('More')}</span></summary>
       <div className="routine-advanced-body">
         <div className="sect-b">

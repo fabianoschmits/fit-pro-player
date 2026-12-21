@@ -9,7 +9,7 @@ const program={id:PROGRAM,professional_user_id:USER,title:'Força e condicioname
 const version={id:VERSION,program_id:PROGRAM,version_number:2,weekly_plan:plan,published_at:stamp}
 const person={professional_user_id:PRO,relationship_id:'relationship',professional_name:name,bio:'Acompanhamento individual de força e condicionamento.',specialties:['musculação','condicionamento físico'],city_region:'São Paulo e online',registration_type:'CREF',registration_number:'012345-G/SP',verification_status:'verified',linked_at:stamp,received_count:1}
 const material={assignment_id:ASSIGNMENT,program_id:PROGRAM,version_id:VERSION,title:program.title,status:'active',version_number:2,assigned_at:stamp,published_at:stamp,weekly_plan:plan}
-const state=stateFixture(), draft={id:'plan-draft',student_user_id:STUDENT,title:program.title,revision:1,sent_revision:0,updated_at:stamp,workspace:{...state,routines:[{id:'routine-a',name:'Treino A',emoji:'dumbbell',ex:[{id:'0025',sets:3,reps:10,weight:25,rest:90}]}],week:{1:'routine-a'}}}
+const state=stateFixture(), draft={id:'plan-draft',student_id:STUDENT,relationship_id:'fixture-cycle',title:program.title,revision:1,sent_revision:0,updated_at:stamp,workspace:{...state,routines:[{id:'routine-a',name:'Treino A',emoji:'dumbbell',ex:[{id:'0025',sets:3,reps:10,weight:25,rest:90}]}],week:{1:'routine-a'}}}
 const account={user_id:STUDENT,display_name:name,email:'ana@example.invalid',roles:['professional'],professional_name:name,has_professional_profile:true,verification_status:'pending',created_at:stamp,city_region:'São Paulo',registration_type:'CREF',registration_number:'012345-G/SP'}
 const request={id:'request-a',student_user_id:STUDENT,professional_user_id:USER,display_name:name,status:'pending',created_at:stamp}
 const rpc={

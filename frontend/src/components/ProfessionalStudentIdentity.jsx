@@ -27,11 +27,11 @@ export default function ProfessionalStudentIdentity({data, action = undefined, c
   <h3>Histórico de peso</h3>
   {weights.length ? <table><thead><tr><th>Data</th><th>Peso</th></tr></thead><tbody>{weights.map(row=><tr key={row.id}><td>{date(row.measured_on)}</td><td>{weightText(Number(row.weight_kg))} kg</td></tr>)}</tbody></table> : <p className="fpp-empty-inline">Nenhum peso registrado.</p>}
   <h3>Medidas corporais</h3>
-  {data.measurements?.length ? data.measurements.map(row=><section key={row.id}><h4>{date(row.measured_on)}</h4>{details(Object.entries(row.measurements_cm || {}).map(([part,value])=>[BODY_MEASUREMENT_BY_ID[part]?.label || part,`${weightText(Number(value))} cm`]))}{row.note && <p>{row.note}</p>}</section>) : <p className="fpp-empty-inline">Nenhuma medida registrada.</p>}
+  {data.measurements?.length ? data.measurements.map(row=><section key={row.id}><h4>{date(row.measured_on)}</h4>{details(Object.entries(row.measurements_cm || {}).map(([part,value])=>[BODY_MEASUREMENT_BY_ID[part]?.label || part,`${weightText(Number(value))} cm`]))}</section>) : <p className="fpp-empty-inline">Nenhuma medida registrada.</p>}
  </section>)
  return <section className="card professional-student-identity" data-facts={fields.length} data-compact={compact || undefined} aria-label={`Resumo de ${data.displayName}`}>
   <div className="professional-student-heading">
-   <ManagementAvatar name={data.displayName} avatarRef={data.avatarRef} userId={data.studentUserId}/>
+   <ManagementAvatar name={data.displayName} avatarRef={data.avatarRef} lookupMissingAvatar={false}/>
    <div className="professional-student-heading-text"><h2>{data.displayName}</h2><p data-empty={!data.relationshipCreatedAt || undefined}>{data.relationshipCreatedAt ? `Aluno desde ${professionalDate(data.relationshipCreatedAt)}` : 'Data do vínculo não informada'}</p></div>
    {action && <div className="professional-student-contact-action">{action}</div>}
   </div>

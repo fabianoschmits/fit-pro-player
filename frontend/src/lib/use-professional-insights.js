@@ -4,8 +4,8 @@ import { getBrowserSupabaseClient } from './supabase-client.js'
 import { createProfessionalInsightsRepository } from './professional-insights-repository.js'
 import { applyInsightState, buildProfessionalInsights } from './professional-insights.js'
 import useRelationshipRefresh from '../components/useRelationshipRefresh.js'
-export function useProfessionalInsights({studentId=null,offset=0,limit=20}={}) {
- const {user}=useAuth(),owner=user?.id
+export function useProfessionalInsights({studentId=null,offset=0,limit=20,enabled=true}={}) {
+ const {user}=useAuth(),owner=enabled?user?.id:null
  const repo=useMemo(()=>createProfessionalInsightsRepository(getBrowserSupabaseClient()),[])
  const [state,setState]=useState(null),[attempt,setAttempt]=useState(0),[online,setOnline]=useState(navigator.onLine!==false)
  const refresh=useCallback(()=>{setState(null);setAttempt(n=>n+1)},[])
@@ -31,5 +31,5 @@ export function useProfessionalInsights({studentId=null,offset=0,limit=20}={}) {
  const data=online&&state?.key===key?state.data:null,error=online&&state?.key===key&&state.error
  const alerts=useMemo(()=>data?.items.flatMap(item=>buildProfessionalInsights({...item,now:new Date(),timeZone:item.timeZone||'America/Sao_Paulo'}).map(alert=>({...applyInsightState(alert,item.states?.find(s=>s.type===alert.type)),student:item.student,workouts:item.workouts})))||[],[data])
  const save=async(alert,status,days=null)=>{await repo.save(alert,status,days);refresh()}
- return {data,alerts,error,online,refresh,save,loading:online&&!data&&!error}
+ return {data,alerts,error,online,refresh,save,loading:enabled&&online&&!data&&!error}
 }

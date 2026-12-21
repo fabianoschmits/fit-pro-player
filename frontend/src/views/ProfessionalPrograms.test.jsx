@@ -13,6 +13,13 @@ let root,container
 beforeEach(()=>{vi.useFakeTimers();globalThis.IS_REACT_ACT_ENVIRONMENT=true;mocks.pendingConfirm=null;mocks.repo.programPage.mockResolvedValue({items:[{id:'p',title:'Iniciante',workoutCount:3,weeklyPlan:{monday:[{exerciseId:'0025',sets:3}]}}],hasMore:false});mocks.repo.program.mockResolvedValue({id:'p',title:'Iniciante',description:'',archived:false});mocks.repo.versions.mockResolvedValue([]);mocks.repo.deleteProgram.mockResolvedValue();mocks.repo.updateProgram.mockResolvedValue();container=document.createElement('div');root=createRoot(container)})
 afterEach(async()=>{await act(async()=>root.unmount());vi.useRealTimers();vi.clearAllMocks()})
 const render=async(path)=>{await act(async()=>root.render(<MemoryRouter initialEntries={[path]}><Routes><Route path="/professional/programs" element={<ProfessionalPrograms/>}/><Route path="/professional/templates" element={<ProfessionalPrograms/>}/><Route path="/professional/templates/:programId" element={<ProfessionalPrograms/>}/></Routes></MemoryRouter>));await act(async()=>vi.advanceTimersByTimeAsync(200))}
+const requestDelete=async()=>{
+ await act(async()=>container.querySelector('summary').click())
+ await act(async()=>container.querySelector('[aria-haspopup="menu"]').click())
+ const action=[...document.querySelectorAll('[role="menu"] button')].find(button=>button.textContent.includes('Excluir modelo'))
+ expect(action).toBeDefined()
+ await act(async()=>action.click())
+}
 it('preserves the programs alias while loading paginated templates',async()=>{await render('/professional/programs');expect(container.textContent).toContain('Modelos');expect(container.querySelector('a[href="/professional/programs/p"]')).not.toBeNull();expect(mocks.repo.programPage).toHaveBeenCalledWith({search:'',offset:0,archived:false})})
 it('does not show a publish/choose-student wizard',async()=>{await render('/professional/templates');expect(container.textContent).not.toContain('Publicar');expect(container.querySelector('select')).toBeNull()})
 it('shows a muscle preview for each published template and a neutral icon for empty models',async()=>{
@@ -26,9 +33,7 @@ it('shows a muscle preview for each published template and a neutral icon for em
 })
 it('confirms deletion and offers archive when history makes deletion unsafe',async()=>{
  await render('/professional/templates/p')
- await act(async()=>container.querySelector('summary').click())
- const action=[...container.querySelectorAll('button')].find(button=>button.textContent.includes('Excluir modelo'))
- await act(async()=>action.click())
+ await requestDelete()
  expect(mocks.pendingConfirm).toMatchObject({title:'Excluir modelo permanentemente?',danger:true})
  mocks.repo.deleteProgram.mockRejectedValueOnce(new Error('professional-program-in-use'))
  await act(async()=>mocks.pendingConfirm.onConfirm())
@@ -41,8 +46,7 @@ it('confirms deletion and offers archive when history makes deletion unsafe',asy
 it('does not offer to archive a model that is already archived',async()=>{
  mocks.repo.program.mockResolvedValueOnce({id:'p',title:'Iniciante',description:'',archived:true})
  await render('/professional/templates/p')
- await act(async()=>container.querySelector('summary').click())
- await act(async()=>[...container.querySelectorAll('button')].find(button=>button.textContent.includes('Excluir modelo')).click())
+ await requestDelete()
  mocks.repo.deleteProgram.mockRejectedValueOnce(new Error('professional-program-in-use'))
  await act(async()=>mocks.pendingConfirm.onConfirm())
  expect(container.querySelector('[role="alert"]')?.textContent).toContain('já está arquivado')

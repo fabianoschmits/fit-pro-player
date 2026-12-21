@@ -14,7 +14,7 @@ import { confirmSheet } from '../sheets.jsx'
 import { Button } from '../components/ui.jsx'
 import ManagementLayout from '../components/ManagementLayout.jsx'
 import { ManagementPanel, ManagementEmpty, ManagementAvatar, ManagementStatus } from '../components/ManagementUI.jsx'
-import '../components/StudentProgramOverview.jsx'
+import PlanLibrary from '../components/training/PlanLibrary.jsx'
 import StudentProfessionalInvite from '../components/StudentProfessionalInvite.jsx'
 import useStudentManagementRequest from '../components/useStudentManagementRequest.js'
 
@@ -40,13 +40,13 @@ function ProfessionalsOverview() {
   return <ManagementLayout audience="student" className="student-professionals-page" title={t('Meus profissionais')} subtitle={t('Pessoas que acompanham seu treino')} action={<Link className="management-button management-button-primary" to="/student/professionals/add">{t('Adicionar profissional')}</Link>}>
     {error && <p role="alert" className="management-error">{error} <Button onClick={refresh}>{t('Tentar novamente')}</Button></p>}
     {busy ? <FppSkeleton label={t('Carregando…')} /> : data && <>
-      <Link className="management-shortcut" to="/plan">Planos recebidos · Abrir biblioteca</Link>
+      <PlanLibrary variant="received"/>
+      <ManagementPanel title={t('Profissionais vinculados ({0})', data.professionals.length)}>{data.professionals.length ? <div className="management-person-list">{data.professionals.map(person => <Link className="management-person-link" to={`/student/professionals/${person.professionalId}`} key={person.professionalId}>
+        <ManagementAvatar name={person.professionalName} avatarRef={person.avatarRef} lookupMissingAvatar={false} /><div><h3>{person.professionalName}</h3>{person.specialties?.length > 0 && <p className="muted">{person.specialties.join(' · ')}</p>}<p>{t('Received plans')}: {person.receivedCount || 0}</p>{person.activeProgramTitle&&<p>{t('Received plan')}: {person.activeProgramTitle}</p>}<small className="muted">{t('Desde {0}', professionalDate(person.linkedAt))}</small></div><ManagementStatus tone="success">{t('Vínculo ativo')}</ManagementStatus>
+      </Link>)}</div> : <ManagementEmpty title={t('Você ainda não possui profissionais vinculados.')} description={t('Use o convite recebido para começar o acompanhamento.')} action={<Link className="management-button" to="/student/professionals/add">{t('Adicionar profissional')}</Link>} />}</ManagementPanel>
       {data.requests.some(request=>request.status==='pending')&&<ManagementPanel title="Solicitações pendentes"><RequestRows requests={data.requests.filter(request=>request.status==='pending')} onCancel={request => confirmSheet({ title: t('Cancel request?'), message: request.professionalName, confirmText: t('Cancel request'), onConfirm: async () => { await repo.cancelLinkRequest(request.id); refresh(); return true } })}/></ManagementPanel>}
       {data.requests.some(request=>request.status!=='pending')&&<details className="fpp-details-flow"><summary>Histórico de solicitações</summary><RequestRows requests={data.requests.filter(request=>request.status!=='pending')}/></details>}
 
-      <ManagementPanel title={t('Profissionais vinculados ({0})', data.professionals.length)}>{data.professionals.length ? <div className="management-person-list">{data.professionals.map(person => <Link className="management-person-link" to={`/student/professionals/${person.professionalId}`} key={person.professionalId}>
-        <ManagementAvatar name={person.professionalName} avatarRef={person.avatarRef} userId={person.professionalId} /><div><h3>{person.professionalName}</h3>{person.specialties?.length > 0 && <p className="muted">{person.specialties.join(' · ')}</p>}<p>{person.receivedCount || 0} planos recebidos</p><small className="muted">{t('Desde {0}', professionalDate(person.linkedAt))}</small></div><ManagementStatus tone="success">{t('Vínculo ativo')}</ManagementStatus>
-      </Link>)}</div> : <ManagementEmpty title={t('Você ainda não possui profissionais vinculados.')} description={t('Use o convite recebido para começar o acompanhamento.')} action={<Link className="management-button" to="/student/professionals/add">{t('Adicionar profissional')}</Link>} />}</ManagementPanel>
       <Link className="management-shortcut" aria-label={t('Ver materiais')} to="/student/professionals/materials"><span><strong>{t('Ver materiais')}</strong><small>{t('Programas e prescrições dos seus profissionais')}</small></span><span aria-hidden="true">›</span></Link>
     </>}
   </ManagementLayout>

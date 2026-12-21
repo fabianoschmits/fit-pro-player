@@ -1,3 +1,4 @@
+import { professionalWorkspaceLocale } from '../lib/professional-workspace-locales.js'
 import { liveTimerLocale } from '../lib/live-timer-locales.js'
 import { trainingPeriodizationLocale } from '../lib/training-periodization-locales.js'
 import { professionalInsightsLocale } from '../lib/professional-insights-locales.js'
@@ -9,6 +10,7 @@ import { onboardingLocale } from '../lib/onboarding-locales.js'
 
 // Russian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+ ...professionalWorkspaceLocale('ru'),
  ...liveTimerLocale('ru'),
  ...trainingPeriodizationLocale('ru'),
  ...professionalInsightsLocale('ru'),

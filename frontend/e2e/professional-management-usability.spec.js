@@ -38,11 +38,11 @@ test('student directory keeps filter, profile and task navigation usable across 
   await page.getByRole('button',{name:'Ativos',exact:true}).click()
   await page.getByRole('link',{name:'Abrir perfil de Ana Oliveira'}).click()
   await expect(page.getByRole('region',{name:'Resumo de Ana Oliveira'})).toBeVisible()
-  await expect(page.getByRole('region',{name:'Resumo do acompanhamento'})).toContainText(program.title)
-  await capture(page,'student-profile',page.getByRole('heading',{name:'Perfil do aluno',exact:true}))
-  await page.getByRole('navigation',{name:'Seções do aluno'}).getByRole('link',{name:'Anotações',exact:true}).click()
+  await expect(page.locator('.professional-student-overview')).toContainText(program.title)
+  await capture(page,'student-profile',page.getByRole('heading',{name:'Ana Oliveira',level:1,exact:true}))
+  await page.locator('.professional-student-tools a').filter({hasText:'Anotações privadas'}).click()
   await expect(page.getByLabel('Nova anotação privada')).toBeVisible()
-  await expect(page.locator('.professional-student-overview')).toBeHidden()
+  await expect(page.locator('.professional-student-overview')).toHaveCount(0)
 })
 
 test('invites distinguish reusable code from filtered history and selected sharing actions',async({page})=>{

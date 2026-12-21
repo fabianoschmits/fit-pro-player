@@ -910,8 +910,9 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit = undefined }) {
   </>
 }
 
-function ExConfig({ ex, existing, onSave = undefined, onDelete, close, routine, initial, saveLabel, sheetId, onSaved = undefined }) {
-  const st = useStore(s => s.S)
+function ExConfig({ ex, existing, onSave = undefined, onDelete, close, routine, initial, saveLabel, sheetId, onSaved = undefined, context = undefined }) {
+  const personal = useStore(s => s.S)
+  const st = context || personal
   const displayUnit = st.displayUnit || 'kg'
   const action = useLocalSheetSave(sheetId)
   const cardio = isCardio(ex.id)
@@ -919,7 +920,7 @@ function ExConfig({ ex, existing, onSave = undefined, onDelete, close, routine, 
     let cfg = existing || initial
     if (!cfg) {
       cfg = defaultConfig(ex.id)
-      cfg.weight = (st.exWeights[ex.id] || {}).w || suggestedWeightFor(st, ex.id)
+      cfg.weight = context ? 0 : (st.exWeights[ex.id] || {}).w || suggestedWeightFor(st, ex.id)
     }
     return cfg
   })
@@ -1049,9 +1050,9 @@ function ExConfig({ ex, existing, onSave = undefined, onDelete, close, routine, 
     {onDelete && <><div style={{ height: 8 }} /><Button variant="danger" disabled={localSavePending} onClick={() => { close(); onDelete() }}>{t('Remove from routine')}</Button></>}
   </>
 }
-export const exConfigSheet = (ex, existing, onSave, onDelete, routine, initial, saveLabel, onSaved = undefined) => {
+export const exConfigSheet = (ex, existing, onSave, onDelete, routine, initial, saveLabel, onSaved = undefined, context = undefined) => {
   let sheetId
-  const handle = ui().openSheet((close, context) => <ExConfig onSaved={onSaved} ex={ex} existing={existing} initial={initial} onSave={onSave} onDelete={onDelete} routine={routine} saveLabel={saveLabel} close={close} sheetId={context?.id || sheetId} />)
+  const handle = ui().openSheet((close, sheetContext) => <ExConfig context={context} onSaved={onSaved} ex={ex} existing={existing} initial={initial} onSave={onSave} onDelete={onDelete} routine={routine} saveLabel={saveLabel} close={close} sheetId={sheetContext?.id || sheetId} />)
   sheetId = handle.id
   return handle
 }
@@ -1254,7 +1255,8 @@ function WorkoutSetLabel({ label = undefined }) {
 }
 
 function WorkoutDetail({ w, close }) {
-  const st = useStore(s => s.S)
+  const personal = useStore(s => s.S)
+  const st = personal
   const displayUnit = st.displayUnit || 'kg'
   const [openEntry, setOpenEntry] = useState(null)
   const reduced = useReducedMotion()

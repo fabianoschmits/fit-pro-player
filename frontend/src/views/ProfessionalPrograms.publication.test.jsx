@@ -15,8 +15,12 @@ let writer
 let root,container,current,versions
 const plan={monday:[{exerciseId:'0025',sets:3,reps:8,load:0}]},titles={monday:'A'},metadata={title:'Updated',description:'Description',objective:'Strength'}
 const intended=()=>({id:'v2',weekly_plan:structuredClone(plan),workout_titles:structuredClone(titles)})
-beforeEach(()=>{
+beforeEach(async()=>{
  vi.useFakeTimers();vi.resetAllMocks();useStore.setState({S:structuredClone(DEF)});globalThis.IS_REACT_ACT_ENVIRONMENT=true
+ localStorage.clear()
+ await act(async()=>useStore.getState().activateLocalScope('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'))
+ // Mounting this view alone does not mount the app shell that grants writer authority.
+ writer=connectActiveSessionWriter({scope:storageKeyForScope(useStore.getState().getActiveLocalScope()),native:true,changed:()=>{}})
  useUI.setState({sessionReadOnly:false})
  current={id:'p',title:'Original',description:'',objective:'Strength',archived:false};versions=[{id:'v1',weekly_plan:{},workout_titles:{}}]
  mocks.repo.program.mockImplementation(async()=>structuredClone(current));mocks.repo.versions.mockImplementation(async()=>structuredClone(versions))
@@ -31,6 +35,7 @@ it.each(['read-only','lock-follower','lost-after-read','lost-after-metadata'])('
  await render()
  if(mode==='read-only')useUI.setState({sessionReadOnly:true})
  if(mode==='lock-follower'){
+  writer.dispose()
   writer=connectActiveSessionWriter({scope:storageKeyForScope(useStore.getState().getActiveLocalScope()),locks:{request:async(_name,_options,callback)=>callback(null)},changed:()=>{}})
   await Promise.resolve()
  }

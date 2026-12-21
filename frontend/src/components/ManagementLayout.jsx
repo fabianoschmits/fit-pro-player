@@ -32,10 +32,10 @@ function getSceneryClass(pathname) {
 export default function ManagementLayout({ title, subtitle = undefined, backTo = undefined, backState = undefined, action = undefined, audience = 'professional', children = undefined, className = '', nav = undefined }) {
   const { pathname } = useLocation()
   const active = useStore(state => !!state.S.active)
-  const sceneryClass = getSceneryClass(pathname)
+  const sceneryClass = pathname.startsWith('/invite/') ? getSceneryClass(pathname) : ''
   const navigation = nav === undefined ? (audience === 'student' ? <StudentWorkspaceNav /> : <ProfessionalWorkspaceNav />) : nav
   const home = audience === 'student' ? '/student/professionals' : '/professional'
-  return <div className={`management-layout fpp-ui-management ${sceneryClass} ${className}`.trim()}>
+  return <div data-audience={audience} className={`management-layout fpp-ui-management ${sceneryClass} ${className}`.trim()}>
     <header className="management-topbar">
       <Link className="management-brand" to={home}><span className="management-brand-mark"><Icon name={audience === 'student' ? 'personCircle' : 'clipboard'} /></span><span>{t(audience === 'student' ? 'Meus profissionais' : 'Área profissional')}<small>Fit Pro Player</small></span></Link>
       {active && <Link className="management-resume" to="/workout">{t('Resume')}</Link>}

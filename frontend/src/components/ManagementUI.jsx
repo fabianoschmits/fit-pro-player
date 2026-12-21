@@ -28,11 +28,11 @@ export function ManagementStatus({ children = undefined, tone = 'neutral' }) {
   return <span className="management-status" data-tone={tone}>{children}</span>
 }
 
-export function ManagementAvatar({ name, avatarRef, userId = undefined }) {
+export function ManagementAvatar({ name, avatarRef, userId = undefined, lookupMissingAvatar = true }) {
   const [identity, setIdentity] = useState(null)
   useEffect(() => {
     let alive = true
-    if (!/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(userId || '') || avatarRef) return undefined
+    if (!lookupMissingAvatar || !/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(userId || '') || avatarRef) return undefined
     const load = async () => {
       try {
         const client = getBrowserSupabaseClient()
@@ -43,7 +43,7 @@ export function ManagementAvatar({ name, avatarRef, userId = undefined }) {
     }
     load()
     return () => { alive = false }
-  }, [userId, avatarRef])
+  }, [userId, avatarRef, lookupMissingAvatar])
   const selected = avatarRef || (identity?.userId === userId ? identity?.avatarRef : null)
   const words = String(name || '').trim().split(/\s+/).filter(Boolean)
   const initials = words.length ? `${Array.from(words[0])[0]}${words.length > 1 ? Array.from(words.at(-1))[0] : ''}`.toLocaleUpperCase() : null

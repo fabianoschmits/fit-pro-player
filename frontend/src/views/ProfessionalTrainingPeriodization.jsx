@@ -1,3 +1,4 @@
+import ProfessionalProgramSourcePicker from '../components/professional/ProfessionalProgramSourcePicker.jsx'
 import { createProfessionalInsightsRepository } from '../lib/professional-insights-repository.js'
 import { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
@@ -19,6 +20,7 @@ export default function ProfessionalTrainingPeriodization() {
 function ProfessionalCycles({ userId, studentId }) {
   const repo = useMemo(() => createProfessionalWorkflowRepository({ client: getBrowserSupabaseClient() }), [])
   const [state, setState] = useState({ loading: true, plans: [], templates: [], authorizedWorkouts: [], error: false })
+  const [choosingPlan,setChoosingPlan]=useState(false),[selectedPlans,setSelectedPlans]=useState([])
   const [online, setOnline] = useState(() => navigator.onLine)
   const [retry, setRetry] = useState(0)
   useRelationshipRefresh(() => { setState({ loading: true, plans: [], templates: [], authorizedWorkouts: [], error: false }); setRetry(value => value + 1) })
@@ -56,13 +58,6 @@ function ProfessionalCycles({ userId, studentId }) {
             plans.push({ id: assignment.id, name: assignment.program_title, ...workspace, routines: workspace.routines.map(routine => ({ ...routine, assigned: true, assignedDayKey: ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'][Number(Object.keys(workspace.week).find(day => workspace.week[day] === routine.id))], assignmentId: assignment.id, programVersionId: version.id })), programVersionId: version.id, programAssignmentId: assignment.id })
           }
         }
-      } else {
-        const page = await repo.programPage({ archived: false })
-        for (const program of page.items || []) {
-          const versions = await repo.versions(program.id)
-          const version = versions.find(item => item.published_at)
-          if (version) plans.push({ id: version.id, name: program.title, ...weeklyPlanToWorkspace(version.weekly_plan, version.workout_titles), programVersionId: version.id })
-        }
       }
       if (alive && navigator.onLine) setState({ loading: false, plans, templates, authorizedWorkouts, error: false })
     }
@@ -71,5 +66,6 @@ function ProfessionalCycles({ userId, studentId }) {
   }, [repo, userId, studentId, online, retry])
   if (!online) return <ManagementLayout title={t('Training cycles')} backTo={studentId ? `/professional/students/${studentId}` : '/professional'}><p role="status">{t('Connect to access professional cycles.')}</p></ManagementLayout>
   if (state.loading || state.error) return <ManagementLayout title={t('Training cycles')} backTo={studentId ? `/professional/students/${studentId}` : '/professional'}><p role={state.error ? 'alert' : 'status'}>{t(state.error ? 'Unable to save cycle' : 'Loading')}</p></ManagementLayout>
-  return <TrainingPeriodization professional plans={state.plans} templates={state.templates} authorizedWorkouts={state.authorizedWorkouts} />
+  if(choosingPlan)return <ManagementLayout title={t('Choose template')} backTo={studentId?'/professional/students/'+studentId+'?section=training':'/professional/periodization'}><ProfessionalProgramSourcePicker repo={repo} onCancel={()=>setChoosingPlan(false)} onChoose={source=>{setSelectedPlans(old=>[...old.filter(p=>p.id!==source.version.id),{id:source.version.id,name:source.title,...source.workspace,programVersionId:source.version.id}]);setChoosingPlan(false)}}/></ManagementLayout>
+  return <TrainingPeriodization onChoosePlan={()=>setChoosingPlan(true)} professional plans={[...state.plans,...selectedPlans]} templates={state.templates} authorizedWorkouts={state.authorizedWorkouts} />
 }

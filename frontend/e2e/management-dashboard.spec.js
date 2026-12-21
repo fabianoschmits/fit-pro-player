@@ -23,7 +23,7 @@ for (const width of [320, 390, 1440]) test(`professional dashboard makes next ac
   const row = attention.locator('.professional-dashboard-row')
   expect((await row.boundingBox()).height).toBeLessThanOrEqual(150)
   await expect(row).toContainText(student.display_name)
-  await expect(page.locator('.professional-insights-preview')).toContainText('0 novos alertas nos registros disponíveis.')
+  await expect(page.locator('.professional-insights-preview')).toContainText('Nenhum alerta novo nos registros analisados.')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
   await page.screenshot({ path: testInfo.outputPath(`dashboard-${width}.png`), fullPage: true })
 })

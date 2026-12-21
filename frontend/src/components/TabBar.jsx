@@ -1,3 +1,4 @@
+import { PROFESSIONAL_PRIMARY_DESTINATIONS, PROFESSIONAL_UTILITY_DESTINATIONS, PROFESSIONAL_STUDENT_SECTIONS, professionalStudentSectionLocation, professionalBackLocation } from '../lib/professional-workspace-navigation.js'
 import { useCommunityAccess } from '../community-access/CommunityAccess.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -205,7 +206,7 @@ export default function TabBar({ onStart }) {
     if (routine?.ex.length) return onStart(routine.id)
     nav('/workout')
   }
-  const go = to => { setMoreOpen(false); nav(to) }
+  const go = to => { setMoreOpen(false); nav(to, { state: /^\/professional\/students\//.test(loc.pathname) && /^\/professional\/students\//.test(to) ? loc.state : undefined }) }
   const menuKeys = event => {
     const buttons = [...rootRef.current.querySelectorAll('[role="menuitem"]:not(:disabled)')]
     const current = buttons.indexOf(document.activeElement)
@@ -274,6 +275,7 @@ export default function TabBar({ onStart }) {
       { icon: 'chartLine', title: 'Evolução corporal', sub: 'Medidas semanais e evolução do corpo', to: '/body-progress' },
     ]],
     ...((account || professional) ? [/** @type {[string,Array<{icon:string,title:string,sub?:string,to?:string,action?:Function,dragToggle?:boolean}>]} */ (['Profissional', [
+      ...(professional ? [...PROFESSIONAL_PRIMARY_DESTINATIONS, ...PROFESSIONAL_UTILITY_DESTINATIONS].map(item => ({icon:item.icon,title:t(item.title),to:item.to})) : []),
       ...(account ? [{ icon: 'personCircle', title: 'Meus profissionais', sub: 'Programas e prescrições', to: '/student/professionals' }] : []),
       { icon: 'clipboard', title: professional ? 'Área profissional' : 'Tornar-se profissional', sub: professional ? 'Alunos, convites e programas' : t('Create your profile to coach students'), to: professional ? '/professional' : '/professional/profile' },
     ]])] : []),
@@ -291,6 +293,15 @@ export default function TabBar({ onStart }) {
     workoutState: S.active,
     hasActiveWorkout: Boolean(S.active),
   })
+  const studentMatch = loc.pathname.match(/^\/professional\/students\/([^/]+)/)
+  if (studentMatch) groups.unshift([t('Students'), [
+    { icon: 'person2', title: t('Switch student'), to: professionalBackLocation(loc.state) },
+    ...[...PROFESSIONAL_STUDENT_SECTIONS, ['notes','Private notes','clipboard'], ['relationship','Vínculo','person2']].map(([section,label,icon]) => ({icon,title:t(label),to:professionalStudentSectionLocation(studentMatch[1],section,loc.search)})),
+  ]])
+  if (loc.pathname.startsWith('/student/professionals/')) {
+    const id = loc.pathname.split('/')[3]
+    if (!['add','materials'].includes(id)) groups.unshift([t('Meus profissionais'), [{icon:'person2',title:t('Vínculo'),to:'/student/professionals/'+id+'?section=relationship'}]])
+  }
   const navItems = resolved.items
   if (!navItems.length) return null
   const currentKey = resolved.activeKey

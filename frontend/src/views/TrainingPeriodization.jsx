@@ -1,3 +1,4 @@
+import { createProfessionalEditorContext } from '../lib/professional-editor-context.js'
 import { thresholdsOf } from '../lib/training-comparison.js'
 import { toDisplayMass } from '../lib/mass.js'
 import { fmtNum } from '../lib/format.js'
@@ -42,7 +43,7 @@ function PersonalPeriodization(props) {
   const history = useWeeklyHistory(navigator.onLine), checkins = useTrainingCheckins()
   return <PeriodizationView {...props} history={history} checkins={checkins} />
 }
-function PeriodizationView({ professional = false, plans = [], templates = [], authorizedWorkouts = PROFESSIONAL_HISTORY.workouts, history, checkins }) {
+function PeriodizationView({ professional = false, plans = [], templates = [], authorizedWorkouts = PROFESSIONAL_HISTORY.workouts, history, checkins, onChoosePlan = undefined }) {
   const params = useParams()
   const [search,setSearch] = useSearchParams()
   const route = parseCycleLocation(search), routeRef = useRef(route)
@@ -60,7 +61,8 @@ function PeriodizationView({ professional = false, plans = [], templates = [], a
   const repository = useTrainingCycles({ studentId: professional ? params.studentId : undefined, professional })
   const { cycles: storedCycles = [], loading, online, error, save, archive, deleteDraft, refresh, scopeKey } = repository
   const cycles = professional && !params.studentId ? storedCycles.filter(item => item.status === 'draft') : storedCycles
-  const S = useStore(state => state.S)
+  const personalState = useStore(state => state.S)
+  const S = useMemo(()=>professional?createProfessionalEditorContext({displayPreferences:{displayUnit:personalState.displayUnit}}):personalState,[professional,personalState])
   const {draft:editor,setDraft:setEditor,clearDraft,dirty} = useFormDraft({draftKey:`cycle:${professional}:${params.studentId||''}`,initialValue:null})
   const [message, setMessage] = useState(''), [busy, setBusy] = useState(false), [confirmation, setConfirmation] = useState(null)
   const [reviewNote, setReviewNote] = useState(''), [reviewAction, setReviewAction] = useState('keep')
@@ -145,6 +147,7 @@ function PeriodizationView({ professional = false, plans = [], templates = [], a
   const header = { title: t('Training cycles'), subtitle: t('Plan blocks. Review real training.'), backTo: professional ? (params.studentId ? `/professional/students/${params.studentId}` : '/professional') : draft ? undefined : '/plan', action: !draft && <Button onClick={() => begin(newCycle(8))}>{t('New cycle')}</Button> }
   const content = <div className="periodization-view fpp-ui-view">
     {!professional && <AppHeader {...header} />}
+    {professional&&onChoosePlan&&<Button onClick={onChoosePlan}>{t('Choose template')}</Button>}
     {(error || message) && <p className="period-notice" role="alert">{message || t(error?.code==='40001'?'Cycle changed. Reload before trying again.':'Unable to save cycle')}<Button onClick={refresh}>{t('Reload')}</Button></p>}
     {undoArchive&&<div role="status">{t('Cycle archived')}<Button onAction={async()=>{await archive(undoArchive,false);setUndoArchive(null)}}>{t('Undo')}</Button></div>}
     {!online && <p className="period-notice">{t('Offline changes are saved as drafts.')}</p>}

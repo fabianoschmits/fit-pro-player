@@ -8,12 +8,15 @@ import { useUI } from '../store/useUI.js'
 import { canReloadForUpdate } from '../lib/reload-safety.js'
 import { connectActiveSessionWriter } from '../lib/active-session-writer.js'
 import DraftRecovery from './DraftRecovery.jsx'
+import { storageKeyForScope } from '../lib/local-state-scope.js'
 import { t } from '../lib/i18n.js'
 
-let root, host, form
+let root, host, form, scopeWriter
+// The app shell normally establishes writer authority and read-only UI together.
+const claimScope = () => { scopeWriter?.dispose(); scopeWriter=connectActiveSessionWriter({scope:storageKeyForScope(useStore.getState().getActiveLocalScope()),native:true,changed:owner=>useUI.setState({sessionReadOnly:!owner})}) }
 function Form() { form = useFormDraft({draftKey:'refinement-test',initialValue:{title:''}}); return <input value={form.draft.title} readOnly /> }
 beforeEach(() => { globalThis.IS_REACT_ACT_ENVIRONMENT=true; host=document.createElement('div'); document.body.append(host); root=createRoot(host) })
-afterEach(async () => { act(()=>root.unmount()); host.remove(); useUI.getState().clearSheetsForScope(); await act(async()=>{ await useStore.getState().activateLocalScope(null) }) })
+afterEach(async () => { await act(async()=>root.unmount()); scopeWriter?.dispose(); scopeWriter=null; host.remove(); useUI.getState().clearSheetsForScope(); await act(async()=>{ await useStore.getState().activateLocalScope(null) }) })
 it('retains detached drafts and update blockers, then clears private values on scope change', async () => {
   await act(async()=>{ await useStore.getState().activateLocalScope('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') })
   act(()=>root.render(<Form />))
@@ -66,8 +69,9 @@ function RecoverableModelForm(){form=useFormDraft({draftKey:'model:scoped-reload
 it('persists model edits through account cache reload while isolating other accounts',async()=>{
  const owner='cccccccc-cccc-4ccc-8ccc-cccccccccccc',other='dddddddd-dddd-4ddd-8ddd-dddddddddddd'
  await act(async()=>useStore.getState().activateLocalScope(owner))
+ claimScope()
  act(()=>root.render(<ModelForm/>))
- act(()=>form.setDraft({workspace:{routines:[{id:'routine',name:'Private',ex:[]}],week:{0:'routine'}},metadata:{title:'Cached model',description:'Cached description'}}))
+ await act(async()=>{const result=await form.setDraft({workspace:{routines:[{id:'routine',name:'Private',ex:[]}],week:{0:'routine'}},metadata:{title:'Cached model',description:'Cached description'}});expect(result).toBe(true)})
  expect(useStore.getState().S.professionalProgramDrafts['model:scoped-reload'].description).toBe('Cached description')
  await act(async()=>useStore.getState().activateLocalScope(other))
  expect(form.draft.metadata.title).toBe('Original')
@@ -75,7 +79,7 @@ it('persists model edits through account cache reload while isolating other acco
  expect(form.draft.metadata.title).toBe('Cached model')
  expect(form.draft.metadata.description).toBe('Cached description')
  expect(form.recovered).toBe(true)
- act(()=>form.discardDraft())
+ claimScope(); await act(async()=>{expect(await form.discardDraft()).toBe(true)})
 })
 
 describe('durable model draft writes', () => {

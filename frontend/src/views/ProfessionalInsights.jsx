@@ -1,5 +1,6 @@
+import { professionalReturnState } from '../lib/professional-workspace-navigation.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams, useLocation } from 'react-router-dom'
 import ManagementLayout from '../components/ManagementLayout.jsx'
 import { ManagementAvatar } from '../components/ManagementUI.jsx'
 import { Button } from '../components/ui.jsx'
@@ -27,6 +28,7 @@ const priorityLabels={review:'Review',attention:'Attention',positive:'Positive'}
 const insightIcon=type=>type.includes('time')||type.includes('duration')||type.includes('flex')?'clock':type==='reported_discomfort'?'info':'chart'
 const formatDate=value=>new Intl.DateTimeFormat(dateLocale(),{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(value+'T12:00:00Z'))
 export default function ProfessionalInsights(){
+ const location=useLocation()
  const [params,setParams]=useSearchParams(),studentId=params.get('alert')?params.get('student'):params.get('listStudent')||params.get('student'),offset=Math.max(0,Number(params.get('offset'))||0)
  const {data,alerts,error,online,loading,refresh,save}=useProfessionalInsights({studentId,offset:params.get('alert')?0:offset})
  const listScroll=useRef(0),wasDetail=useRef(false)
@@ -42,7 +44,7 @@ export default function ProfessionalInsights(){
   return rank(a)-rank(b)||a.episodeKey.localeCompare(b.episodeKey)
  }),[alerts,params])
  const mark=async(status,days=null)=>{setBusy(true);setFailure(false);try{await save(selected,status,days)}catch{setFailure(true)}finally{setBusy(false)}}
- const actionPath=selected?'/professional/students/'+selected.studentId+(selected.type.includes('time')||selected.type.includes('flex')||selected.type.includes('completion')||selected.type.includes('equipment')?'/plan':'?section=history'):''
+ const actionPath=selected?(['reduced_training_frequency','positive_training_consistency'].includes(selected.type)?'/professional/students/'+selected.studentId+'?section=evolution':'/professional/students/'+selected.studentId+(selected.type.includes('time')||selected.type.includes('flex')||selected.type.includes('completion')||selected.type.includes('equipment')?'/plan':'?section=history')):''
  const listParams=new URLSearchParams(params);listParams.delete('alert');listParams.delete('student')
  return <ManagementLayout title={t(selected?'Insight details':'Student follow-up')} subtitle={t('Understand the records that may need your attention.')} backTo={selected?'/professional/insights?'+listParams:'/professional'}>
  <div className="professional-insights" data-professional-insights>
@@ -52,12 +54,12 @@ export default function ProfessionalInsights(){
  <div className="management-record professional-insight-student"><ManagementAvatar name={selected.student.displayName} avatarRef={selected.student.avatarRef} userId={selected.studentId}/><strong>{selected.student.displayName}</strong></div>
  <section className="card"><h2><Icon name={insightIcon(selected.type)}/>{t(selected.titleKey)}</h2><small>{t(statusLabels[selected.status])}</small><p>{t(ruleKeys[selected.type])}</p>{selected.scope==='authorized-professional-executions'&&<p className="small dim">{t('Only workouts linked to this professional are analyzed.')}</p>}<small>{formatDate(selected.window.start)} – {formatDate(selected.window.end)}</small><p>{t('{0} related workouts.',selected.evidence.count)}</p>{selected.evidence.completion!=null&&<p>{t('{0}% of adjusted sets.',new Intl.NumberFormat(undefined,{maximumFractionDigits:1}).format(selected.evidence.completion))}</p>}</section>
  <h3>{t('Related workouts')}</h3>{related.map(workout=>{
-  const id=workout.id,date=workoutCalendarDate(workout,selected.timeZone),comparison=compareTraining(workout),percent=comparison.summary.percent
-  return <Link className="professional-insight-workout" key={id} to={'/professional/students/'+selected.studentId+'?section=history&execution='+encodeURIComponent(id)}>
+  const id=workout.executionId || workout.id,date=workoutCalendarDate(workout,selected.timeZone),comparison=compareTraining(workout),percent=comparison.summary.percent
+  return <Link className="professional-insight-workout" state={professionalReturnState(location)} key={id} to={'/professional/students/'+selected.studentId+'?section=history&execution='+encodeURIComponent(id)}>
    <time>{date?formatDate(date):'—'}</time><div><strong>{workout?.name||t('Workout')}</strong>{percent!=null&&<><small>{t('{0}% of adjusted sets.',new Intl.NumberFormat(undefined,{maximumFractionDigits:1}).format(percent))}</small><progress aria-label={t('Execution below the confirmed plan')} value={percent} max={Math.max(100,percent)}/></>}</div><span>›</span>
   </Link>
  })}
- <Link className="management-button management-button-primary" to={actionPath}>{t(actionPath.endsWith('/plan')?selected.suggestedAction:'View student history')} ›</Link>
+ <Link className="management-button management-button-primary" state={professionalReturnState(location)} to={actionPath}>{t(actionPath.endsWith('/plan')?selected.suggestedAction:'View student history')} ›</Link>
  <Button disabled={busy} onClick={()=>mark('reviewed')}>{t('Mark as reviewed')}</Button>
  <details><summary>{t('Follow up later')}</summary>{[1,3,7].map(days=><Button key={days} disabled={busy} onClick={()=>mark('snoozed',days)}>{t('In {0} days',days)}</Button>)}</details>
  <Button variant="ghost" disabled={busy} onClick={()=>mark(selected.status==='archived'?'new':'archived')}>{t(selected.status==='archived'?'Restore follow-up':'Arquivar')}</Button>
