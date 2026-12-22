@@ -166,6 +166,8 @@ export default function Home() {
       {matchingPrevious && workoutDuration(matchingPrevious) > 0 && <div className="home-last-session"><span>{t('Last time')}</span><b>{fmtDur(workoutDuration(matchingPrevious))}</b><small>{fmtDate(matchingPrevious.d, true)}</small></div>}
       <div className="home-now-actions fpp-spaced-actions">
         <Button variant="primary" icon="play" onClick={() => startFlow(routine.id)}>{t('Start {0}', routineName(routine))}</Button>
+        {routine.assigned && S.routines.some(item => item.id === routine.id && item.assigned) &&
+          <Button variant="tinted" icon="dumbbell" onClick={() => nav('/plan/r/' + routine.id)}>{t('View exercises')}</Button>}
       </div>
     </section>
 

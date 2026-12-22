@@ -1,0 +1,104 @@
+/* Prescription details appear beside their own day, in the order they will be performed. */
+.plan-library .plan-library-chooser { margin:0; grid-template-columns:repeat(2,minmax(0,1fr)); background:var(--surface); padding:4px; border-radius:12px; gap:4px }
+.plan-library .plan-library-chooser button { min-width:0; padding:8px; white-space:normal; font-size:14px; line-height:1.25; background:none; box-shadow:none }
+.plan-library .plan-library-chooser button.on { background:var(--acc-soft); color:var(--label); border-color:var(--acc-line) }
+.plan-library .professional-plan-preview { padding:14px; gap:8px }
+.plan-library .professional-plan-preview :is(h4,p),.plan-library-review :is(h3,p),.prescribed-week p { margin:0; overflow-wrap:anywhere }
+.plan-library .professional-plan-preview h4 { font-size:18px; line-height:1.35 }
+.professional-plan-preview > p,.plan-review-meta,.prescribed-rest,.professional-received-plan summary > span { color:var(--label-2); font-size:14px; line-height:1.45 }
+.plan-library .professional-received-plan > summary { gap:3px; padding-block:8px; min-height:60px; overflow-wrap:anywhere }
+.plan-library .professional-received-plan { padding-block:6px }
+.professional-received-plan .plan-received-state,.professional-plan-preview [role=status] { color:var(--label); font-size:13px; font-weight:600; background:var(--acc-soft); border-radius:6px; width:fit-content; padding:4px 8px; margin-top:4px }
+.plan-library .professional-received-plan[open] .plan-library-review { padding:8px 0 16px }
+.plan-library-review > .btn,.professional-plan-preview > .btn,.assigned-routine-intro .btn { width:100%; min-height:46px }
+.plan-library .plan-remove-professional { color:var(--label-2); min-height:44px }
+.prescribed-week,.prescribed-exercises,.plan-library-preview-sheet { display:grid; grid-template-columns:minmax(0,1fr); min-width:0; gap:10px }
+.prescribed-day { min-width:0; border-radius:12px; border:1px solid var(--sep); overflow:hidden; background:var(--surface) }
+.prescribed-day > summary { display:grid; gap:2px; padding:12px 48px 12px 14px; cursor:pointer; overflow-wrap:anywhere }
+.prescribed-day > summary > span,.prescribed-day > summary > small { color:var(--label-2); font-weight:400; font-size:13px }
+.prescribed-day > summary strong { font-size:17px; line-height:1.35 }
+.prescribed-day[open] > summary { background:var(--acc-soft) }
+.prescribed-day > .btn { margin:12px }
+.prescribed-day .prescribed-exercises { gap:0 }
+.prescribed-day .training-exercise-card { margin:0; border:0; border-top:1px solid var(--sep); border-radius:0; background:transparent }
+.training-exercise-card .prescribed-note { margin:0 12px 12px; border-left:2px solid var(--acc); padding-left:10px; font-size:14px; line-height:1.45; color:var(--label); white-space:pre-wrap; overflow-wrap:anywhere }
+.assigned-routine-title { display:block; font-size:21px; line-height:1.25; overflow-wrap:anywhere }
+.assigned-routine-intro { display:grid; gap:8px; margin:12px 0 18px; min-width:0; overflow-wrap:anywhere }
+.assigned-routine-intro > div { display:flex; align-items:center; gap:8px; font-size:15px; font-weight:600 }
+.assigned-routine-intro .icn { flex:none }
+.assigned-routine-intro p { margin:0; font-size:14px; color:var(--label-2) }
+.plan-library-preview-sheet .sheet-title-row h2,.plan-update-sheet p { min-width:0; overflow-wrap:anywhere }
+.plan-library-preview-sheet .sheet-title-row .btn { flex:none; min-height:44px }
+.plan-update-sheet .row.gap { flex-wrap:wrap }
+
+.training-plan-workspace .plan-cols { min-width:0; display:grid; grid-template-columns:minmax(0,1fr); gap:16px }
+.training-plan-workspace .plan-section-head { gap:8px; flex-wrap:wrap }
+.plan-routine-list .item { min-width:0; width:100%; gap:10px; text-align:left }
+.plan-routine-list .item .grow { display:grid; min-width:0; gap:4px }
+.plan-routine-list .item :is(.tt,.ss) { overflow-wrap:anywhere; line-height:1.35; white-space:normal; text-overflow:initial }
+.plan-routine-list :is(.professional-routine-row,.plan-routine-row) + div { border-top:1px solid var(--sep) }
+.plan-routine-list .professional-routine-row > .professional-workout-duration { padding:0 14px 14px; min-width:0; gap:6px }
+.plan-routine-list .professional-routine-row > .professional-workout-duration p { margin:0; overflow-wrap:anywhere }
+.plan-routine-list .routine-assigned-days { flex-flow:row wrap; font-size:13px; gap:4px 8px; max-width:32%; white-space:normal; justify-content:flex-end }
+.plan-routine-list .routine-assigned-day { overflow-wrap:anywhere }
+.plan-routine-list .item > .icn { flex:none }
+.professional-exercise-fields .prescribed-note { grid-column:1/-1; margin:0 }
+.professional-exercise-advanced[open] + .prescribed-note { display:none }
+.management-routine-editor .professional-exercise-fields { padding:4px 12px 10px; gap:10px 12px }
+.management-routine-editor .professional-exercise-fields .num { border:1px solid var(--sep); border-radius:9px; padding:8px 10px; background:var(--bg); color:var(--label); font:inherit; font-size:16px; font-variant-numeric:tabular-nums }
+.management-routine-editor .professional-exercise-fields label { gap:4px; color:var(--label-2); min-width:0; overflow-wrap:anywhere }
+.management-routine-editor .professional-exercise-advanced summary { min-height:44px; font-size:14px; display:flex; align-items:center }
+.routine-builder .routine-builder-actions { margin-top:12px }
+.management-routine-editor .routine-builder-actions .btn { width:100% }
+.routine-exercise-list > div + div { border-top:1px solid var(--sep) }
+.routine-exercise-list .routine-item-tools .iconbtn { min-width:44px; min-height:44px }
+.routine-exercise-list .training-exercise-card .routine-item-main .tt { white-space:normal; overflow-wrap:anywhere }
+.management-routine-editor .routine-completion-actions { padding:6px 0 }
+
+@media(max-width:759px) {
+  .plan-view .app-header { flex-wrap:wrap; row-gap:12px }
+  .plan-view .app-header-main { flex:1 1 160px }
+  .plan-view .app-header-action { margin-left:auto }
+  .plan-view .app-header-action .fpp-action-group { gap:8px }
+  .plan-view .app-header-action .iconbtn { flex:0 0 44px; min-height:44px }
+  .plan-view .app-header h1 { font-size:22px; line-height:1.22 }
+  .plan-view .app-header .sub { font-size:14px }
+  .plan-view .plan-library { margin-top:14px }
+  .plan-routine-list .item { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:5px 10px; padding:12px }
+  .plan-routine-list .item > .lrow-i { grid-column:1; grid-row:1 / span 2 }
+  .plan-routine-list .item > .grow { grid-column:2; grid-row:1 }
+  .plan-routine-list .item > .icn { grid-column:3; grid-row:1 / span 2 }
+  .plan-routine-list .item > .routine-assigned-days { grid-column:2; grid-row:2; max-width:none; margin:0; justify-content:flex-start; text-align:left; line-height:1.4 }
+  .plan-routine-list .received-workout-card.item { grid-template-columns:minmax(0,1fr) auto; gap:5px 10px }
+  .plan-routine-list .received-workout-card.item > .grow { grid-column:1; grid-row:2 }
+  .plan-routine-list .received-workout-card.item > .routine-assigned-days { grid-column:1; grid-row:1 }
+  .plan-routine-list .received-workout-card.item > .icn { grid-column:2 }
+  .plan-routine-list .received-workout-card .tt { font-size:16px }
+  .professional-editable-week .plan-day { grid-template-columns:44px 28px minmax(0,1fr); min-height:50px; padding:8px 12px; gap:10px }
+  .professional-editable-week .plan-day-name { text-align:left; font-size:15px; color:var(--label) }
+  .professional-editable-week .plan-day:not(.on) .plan-day-name { color:var(--label-2) }
+  .professional-editable-week .plan-day.on .plan-day-label { color:var(--label); font-weight:700 }
+  .professional-editable-week .plan-week-grid { padding-bottom:0 }
+}
+@media(max-width:559px) {
+  .routine-week-card .plan-week-grid.compact,.plan-view .plan-week-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; padding-bottom:0 }
+  .plan-view .plan-day-column { gap:2px }
+  .plan-view .plan-week-grid:not(:has(.plan-day-professional)) .plan-day-marker:first-child,
+  .plan-view .plan-week-grid:not(:has(.plan-day-update:not(:empty))) .plan-day-update { display:none }
+  .plan-view .plan-day-column .plan-day { min-height:72px; padding:6px 3px }
+  .plan-view .plan-day.on,.routine-week-card .plan-day.on { color:var(--label) }
+  .plan-view .plan-day-name,.routine-week-card .plan-day-name { min-width:0; line-height:1.25; white-space:normal; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2 }
+  .plan-view .plan-day:disabled { opacity:1; color:var(--empty-label) }
+  .management-routine-editor .professional-exercise-fields .field { font-size:16px }
+}
+
+@media(max-width:409px) {
+  .plan-view .app-header-action,.plan-view .app-header-action .fpp-action-group { width:100% }
+  .plan-view .app-header-action .primary { flex:1 }
+}
+@media(max-width:430px) {
+ .management-layout .plan-routine-list .professional-routine-row .tt { font-size:16px }
+ .plan-routine-list .professional-routine-row .item { padding-inline:10px 0; column-gap:7px }
+ .plan-routine-list .professional-routine-row .item > .lrow-i { width:34px }
+ .plan-routine-list .professional-routine-row .item > .lrow-i .plan-routine-body-thumb { width:34px }
+}

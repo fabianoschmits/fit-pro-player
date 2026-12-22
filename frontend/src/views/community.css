@@ -31,3 +31,7 @@
 .community-primary-action{border-radius:10px;background:var(--acc);color:var(--on-acc)}
 .community-feed-heading{margin-block:20px 12px}
 @media(max-width:360px){.community-topbar-publish span{display:none}.community-topbar-publish{width:44px;padding:0}.community-topbar{align-items:center}}
+
+/* Let the focused dialog own the entire viewport, including the composer footer. */
+body:has(.community-overlay) #tabbar.corner-nav { display:none }
+body:has(.community-overlay:not([inert])) .community-overlay[inert] { visibility:hidden }

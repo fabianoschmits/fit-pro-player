@@ -1,9 +1,49 @@
-import { weeklyExerciseCatalog } from '../../lib/exercises.js'
 import { useState } from 'react'
-import TrainingPlanWorkspace from './TrainingPlanWorkspace.jsx'
+import { useNavigate } from 'react-router-dom'
+import { weeklyExerciseCatalog } from '../../lib/exercises.js'
+import { DAYN, exCount } from '../../lib/format.js'
+import { t } from '../../lib/i18n.js'
 import ExerciseCard from './ExerciseCard.jsx'
-export default function TrainingPlanPreview({ state = undefined, initialRoutineId = null, variant = 'personal' }) {
- const [routineId,setRoutineId]=useState(initialRoutineId)
- const routine=state.routines.find(item=>item.id===routineId)
- return <><TrainingPlanWorkspace variant={variant} state={state} onOpen={setRoutineId}/>{routine&&<section><h3>{routine.name}</h3>{routine.ex.map((entry,index)=><ExerciseCard exerciseCatalog={variant==='professional'?weeklyExerciseCatalog([]):undefined} key={index} entry={entry}/>)}</section>}</>
+import { Button } from '../ui.jsx'
+
+const catalog = weeklyExerciseCatalog([])
+const week = [1, 2, 3, 4, 5, 6, 0]
+
+function Exercises({ routine }) {
+  return <div className="prescribed-exercises">
+    {routine.ex.map((entry, index) => <ExerciseCard key={index} entry={entry} showPrescription exerciseCatalog={catalog} />)}
+  </div>
+}
+
+function WorkoutDay({ day, routine, expanded, activeId }) {
+  const [open, setOpen] = useState(expanded)
+  const navigate = useNavigate()
+  return <details className="prescribed-day" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary>
+      <span>{t(DAYN[day])}</span>
+      <strong>{routine.name}</strong>
+      <small>{exCount(routine.ex.length)}</small>
+    </summary>
+    {open && <>
+      {activeId && <Button variant="tinted" icon="dumbbell" onClick={() => navigate('/plan/r/' + activeId)}>{t('Ver treino recebido')}</Button>}
+      <Exercises routine={routine} />
+    </>}
+  </details>
+}
+
+// A workout opened from the library already has a selected day. Show its
+// prescription immediately. A full delivery is grouped by scheduled day.
+export default function TrainingPlanPreview({ state, initialRoutineId = null, activeWeek = undefined }) {
+  const selected = state.routines.find(item => item.id === initialRoutineId)
+  if (selected) return <Exercises routine={selected} />
+  const scheduled = week.filter(day => state.week[day])
+  const rest = week.filter(day => !state.week[day])
+  if (!scheduled.length) return <p className="fpp-empty-inline">{t('Nenhum treino programado.')}</p>
+  return <div className="prescribed-week">
+    {scheduled.map(day => {
+      const routine = state.routines.find(item => item.id === state.week[day])
+      return routine && <WorkoutDay key={day} day={day} routine={routine} expanded={scheduled.length === 1} activeId={activeWeek?.[day]} />
+    })}
+    {rest.length > 0 && <p className="prescribed-rest">{t('Rest')}: {rest.map(day => t(DAYN[day])).join(', ')}</p>}
+  </div>
 }

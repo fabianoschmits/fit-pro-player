@@ -15,7 +15,7 @@ export function ProfessionalPrescription({ plan = {}, entries = undefined, unit 
   const days = entries ? { session: entries } : normalizeWeeklyPlan(plan)
   return <div className="professional-prescription">{Object.entries(days).map(([day, items]) => <div key={day}>
     {day !== 'session' && <h4>{professionalDayLabel(day)}</h4>}
-    {items.map((entry, index) => <ExerciseCard key={`${entry.exerciseId || entry.id}-${index}`} entry={{ ...entry, id: entry.exerciseId || entry.id, weight: entry.load ?? entry.weight ?? 0 }} unit={unit} exerciseCatalog={catalog} />)}
+    {items.map((entry, index) => <ExerciseCard showPrescription key={`${entry.exerciseId || entry.id}-${index}`} entry={{ ...entry, id: entry.exerciseId || entry.id, weight: entry.load ?? entry.weight ?? 0 }} unit={unit} exerciseCatalog={catalog} />)}
   </div>)}</div>
 }
 
@@ -28,7 +28,7 @@ export function ProfessionalSessionDetail({ execution, sharedCheckin = undefined
   return <div className="professional-session-detail">
     {payload.flex?.mode === 'adapted' && <p className="muted small">FPP Flex · tempo escolhido: {payload.flex.targetMinutes} min · {payload.flex.outline?.filter(item => !item.selected).length || 0} exercícios retirados pelo tempo</p>}
     <div><h4>{t('Planned')}</h4>{prescription.length ? <ProfessionalPrescription entries={prescription} unit={unit} /> : <p className="muted">{t('Prescrição não disponível nesta execução.')}</p>}</div>
-    <div><h4>{t('Adjusted by Flex')}</h4>{comparison.hasAdjusted?<><p>{comparison.summary.adjustedSets} {t('Sets')}</p>{payload.comparison?.adjusted?.map((entry,index)=><p key={index}>{nameOf(entry.exerciseId || entry.id)} · {entry.workSets} {t('Sets')}</p>)}<p>{t('Only saved prescription details are available.')}</p></>:<p>{t('Not recorded')}</p>}</div>
+    <div><h4>{t('Adjusted by Flex')}</h4>{comparison.hasAdjusted?<><p>{comparison.summary.adjustedSets} {t('Sets')}</p>{payload.comparison?.adjusted?.map((entry,index)=><p key={index}>{nameOf(entry.exerciseId || entry.id)} · {entry.workSets} {t('Sets')}</p>)}<p>{t('Only saved prescription details are available.')}</p></>:<p className="fpp-empty-inline">{t('Not recorded')}</p>}</div>
     <div><h4>{t('Realizado')}</h4>{actual.length ? actual.map((entry, index) => {
       const sets = entry.sets || []; const completed = sets.filter(set => set.done)
       return <div className="professional-prescription-row" key={`${entry.id}-${index}`}><strong>{nameOf(entry.id)}</strong><span>{t('Séries concluídas')}: {completed.length}/{sets.length}</span>

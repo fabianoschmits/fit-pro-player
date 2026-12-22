@@ -125,6 +125,9 @@ export default function WorkoutExercisePlayer({ entryIdx, compact = undefined, l
   const cell = (s, i, col, cls, labelled = false) => {
     const decFloats = floats.filter(f => f.btnKey === `${col.f}-dec`)
     const incFloats = floats.filter(f => f.btnKey === `${col.f}-inc`)
+    // Conversion precision stays in the stored kg value; two displayed decimals
+    // keep fractional plates readable without exposing conversion artifacts.
+    const displayMass = col.f === 'w' ? toDisplayMass(s[col.f] ?? 0, displayUnit) : null
     return <div className={'stp ' + cls}>
       {labelled && <span className="wp-set-field-label">{col.hd}</span>}
       <button type="button" className="wp-bump-btn" aria-label={`${t('Decrease')} ${col.hd}`} disabled={fieldsLocked} onClick={() => bump(s, i, col, -1)}>
@@ -132,7 +135,7 @@ export default function WorkoutExercisePlayer({ entryIdx, compact = undefined, l
         {decFloats.map(f => <span key={f.id} className="wp-bump-float wp-bump-float--minus" aria-hidden="true">{f.symbol}</span>)}
       </button>
       <span className="val"><NumberField decimal={col.dec} nullable={col.opt}
-        value={col.f === 'w' ? (toDisplayMass(s[col.f] ?? 0, displayUnit) ?? '') : (s[col.f] ?? '')}
+        value={col.f === 'w' ? (displayMass == null ? '' : Math.round(displayMass * 100) / 100) : (s[col.f] ?? '')}
         aria-label={col.hd} disabled={fieldsLocked}
         onChange={v => onField(i, col.f, col.eff ? capEffort(col.eff, v) : col.f === 'w' ? fromDisplayMass(v, displayUnit) : v)} /></span>
       <button type="button" className="wp-bump-btn" aria-label={`${t('Increase')} ${col.hd}`} disabled={fieldsLocked} onClick={() => bump(s, i, col, 1)}>

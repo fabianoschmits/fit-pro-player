@@ -1,11 +1,10 @@
-import { useNavigate } from 'react-router-dom'
 import { t } from '../../../lib/i18n.js'
 import { professionalDate } from '../../../lib/professional-ux.js'
 import Link from '../../ManagementLink.jsx'
 import { buildProfessionalStudentSummary } from '../../../lib/professional-student-view-model.js'
-import { deriveProfessionalPlanState } from '../../../lib/professional-plan-state.js'
+import { assignmentLabel, deriveProfessionalPlanState } from '../../../lib/professional-plan-state.js'
 import { professionalStudentSectionLocation } from '../../../lib/professional-workspace-navigation.js'
-import WeeklyActivityChart from '../../training/weekly/WeeklyActivityChart.jsx'
+import Icon from '../../Icon.jsx'
 import ProfessionalInsightsPreview from '../insights/ProfessionalInsightsPreview.jsx'
 import '../../../weekly-progress.css'
 export function StudentWeekMetrics({ summary }) {
@@ -20,16 +19,27 @@ export function StudentWeekMetrics({ summary }) {
   {summary.planning.eligibleWorkouts > 0 && <p>{t('Execution of adjusted sets')}: {Math.round(summary.planning.adjustedCompletion)}% · {t('Comparable sessions: {0} of {1}',summary.planning.eligibleWorkouts,summary.metrics.workouts)}</p>}
  </>
 }
-export default function ProfessionalStudentOverview({ detail, studentId, insights, state }) {
- const nav=useNavigate()
- const alert=insights?.alerts?.filter(a=>a.status==='new').sort((a,b)=>['review','attention','positive'].indexOf(a.priority)-['review','attention','positive'].indexOf(b.priority))[0]
+export default function ProfessionalStudentOverview({ detail, studentId, insights, state, children }) {
  const plan=deriveProfessionalPlanState({assignments:detail.assignments}), summary=buildProfessionalStudentSummary({detail,insightsContext:insights?.data})
- const nextLocation=plan.applicationState==='update_pending'?professionalStudentSectionLocation(studentId,'training'):alert?'/professional/insights?student='+encodeURIComponent(studentId)+'&alert='+encodeURIComponent(alert.episodeKey):professionalStudentSectionLocation(studentId,plan.latestSentAssignment?'history':'training')
+ const selected=plan.selectedAssignment
+ const sent=plan.latestSentAssignment
+ const training=professionalStudentSectionLocation(studentId,'training')
  return <div className="professional-student-overview">
-  <section><h2>{t('Last shared activity')}</h2>{summary.lastExecution?<Link to={professionalStudentSectionLocation(studentId,'history')+'&execution='+encodeURIComponent(summary.lastExecution.executionId)} state={state}><strong>{summary.lastExecution.name || t('Workout')}</strong><p>{professionalDate(summary.lastExecution.startedAt,true)}</p></Link>:<p className="fpp-empty-inline">{t('No shared activity recorded')}</p>}</section>
-  <section className="professional-plan-state"><h2>{t('Plan in use')}</h2><p data-empty={!plan.selectedAssignment || undefined}>{plan.selectedAssignment?plan.selectedAssignment.program_title+(plan.selectedAssignment.version_number!=null?' · v'+plan.selectedAssignment.version_number:''):t('Use of this professional plan is not confirmed')}</p>
-   <p>{t('Draft changes have not been checked in this view.')}</p><Link className="management-button" state={state} to={professionalStudentSectionLocation(studentId,'training')}>{t('View plan')} →</Link></section>
-  <section><h2>{t('This week')}</h2><StudentWeekMetrics summary={summary}/><WeeklyActivityChart summary={summary} onDay={date=>nav(professionalStudentSectionLocation(studentId,'history')+'&from='+date+'&to='+date)}/></section>
-  {detail.relationshipActive&&<><section><h2>{t('Next action')}</h2><Link className="management-button management-button-primary" state={state} to={nextLocation}>{t(alert?alert.suggestedAction:plan.latestSentAssignment?'View student history':'View plan')} →</Link></section><ProfessionalInsightsPreview studentId={studentId} resource={insights} state={state}/></>}
+  <section className="professional-plan-state">
+   <h2>{t(selected?'Plan in use':sent?'Sent plan':'Training plan')}</h2>
+   <p data-empty={!selected && !sent || undefined}>{selected||sent ? assignmentLabel(selected||sent) : t('No confirmed plan')}</p>
+   {sent && !selected && <small>{t('Use of this professional plan is not confirmed')}</small>}
+   {plan.applicationState==='update_pending' && <small>{t('Update sent; previous version remains in use')}</small>}
+   <div className="student-plan-links">
+    {detail.relationshipActive && <Link className="management-button management-button-primary" to={'/professional/students/'+studentId+'/plan'} state={{...state,studentPlanReturn:'summary'}}><Icon name="clipboard"/>{t(selected || sent ? 'Open plan editor' : 'Build plan')}</Link>}
+    {(selected || sent) && <Link className="management-button" state={state} to={training}>{t('View plan')}</Link>}
+   </div>
+  </section>
+  {children}
+  <section className="student-latest-activity"><h2>{t('Last shared activity')}</h2>{summary.lastExecution?<Link to={professionalStudentSectionLocation(studentId,'history')+'&execution='+encodeURIComponent(summary.lastExecution.executionId)} state={state}><span><strong>{summary.lastExecution.name || t('Workout')}</strong><small>{professionalDate(summary.lastExecution.startedAt,true)}</small></span><Icon name="chevronRight"/></Link>:<p className="fpp-empty-inline">{t('No shared activity recorded')}</p>}</section>
+  <section className="student-week-overview"><h2>{t('This week')}</h2><StudentWeekMetrics summary={summary}/>
+   <Link state={state} to={professionalStudentSectionLocation(studentId,'evolution')}>{t('Training progress')}<Icon name="chevronRight"/></Link>
+  </section>
+  {detail.relationshipActive&&<ProfessionalInsightsPreview studentId={studentId} resource={insights} state={state}/>}
  </div>
 }

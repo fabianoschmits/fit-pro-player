@@ -1,0 +1,84 @@
+.management-layout.student-phone-workspace .management-content { gap:24px; }
+.student-phone-workspace .management-header .app-header-main { min-width:0; }
+.student-phone-workspace .management-header h1 { overflow-wrap:anywhere; }
+.student-phone-workspace .management-panel-heading { margin-bottom:14px; }
+.student-phone-workspace .management-panel-heading h2 { font-size:18px; line-height:1.4; }
+.student-phone-workspace .management-help { font-size:14px; line-height:1.5; }
+.student-phone-shortcuts { display:grid; gap:4px; }
+.student-phone-library-link { display:flex; align-items:center; gap:14px; min-height:84px; padding:16px; border:1px solid var(--sep); border-radius:12px; background:var(--surface); color:var(--label); text-decoration:none; }
+.student-phone-library-link > .icn:first-child { color:var(--acc); font-size:25px; }
+.student-phone-library-link > .icn:last-child { color:var(--label-2); margin-left:auto; flex:none; }
+.student-phone-library-link > span { display:grid; gap:4px; min-width:0; }
+.student-phone-library-link strong { font-size:17px; font-weight:650; }
+.student-phone-library-link small { color:var(--label-2); font-size:13px; }
+.student-phone-personal-link,.student-phone-text-link,.student-phone-back-link { display:inline-flex; align-items:center; gap:5px; min-height:44px; color:var(--acc); font-size:14px; text-decoration:none; }
+.student-phone-personal-link { justify-self:end; }
+.student-phone-workspace .student-phone-directory > .searchf { margin-bottom:14px; }
+.student-phone-workspace .management-person-list { gap:0; border:1px solid var(--sep); border-radius:12px; overflow:hidden; }
+.management-layout.student-phone-workspace .management-person-link { display:grid; grid-template-columns:46px minmax(0,1fr) 20px; align-items:center; gap:10px 12px; padding:16px; border:0; border-radius:0; background:var(--surface); }
+.student-phone-workspace .management-person-link + .management-person-link { border-top:1px solid var(--sep); }
+.student-phone-workspace .management-person-link > .management-avatar { align-self:start; }
+.student-phone-workspace .management-person-link > .icn { color:var(--label-2); grid-column:3; grid-row:1; }
+.student-phone-workspace .management-person-link > .management-status { grid-column:2; grid-row:2; }
+.student-phone-person-copy { min-width:0; display:grid; gap:6px; }
+.student-phone-person-copy h3 { margin:0; font-size:17px; line-height:1.4; }
+.student-phone-person-copy p,.student-phone-person-copy small { margin:0; color:var(--label-2); font-size:13px; line-height:1.5; overflow-wrap:anywhere; }
+.student-phone-workspace .student-phone-pending { padding:16px; border:1px solid var(--sep); border-radius:12px; background:var(--surface); }
+.student-phone-pending .fpp-request-row { grid-template-columns:minmax(0,1fr) auto; gap:6px 12px; padding-top:0; }
+.student-phone-pending .fpp-request-row + .fpp-request-row { padding-top:16px; }
+.student-phone-pending .fpp-request-row h3 { font-size:16px; margin:0; grid-column:1/-1; }
+.student-phone-pending .fpp-request-row p { margin:0; font-size:14px; }
+.student-phone-pending .fpp-request-row time { color:var(--label-2); font-size:12px; }
+.student-phone-pending .fpp-request-row > .btn { grid-column:2; grid-row:2/5; align-self:center; font-size:13px; }
+.management-layout.student-phone-workspace .student-phone-identity { display:grid; grid-template-columns:52px minmax(0,1fr); gap:10px 14px; padding:0; border:0; border-radius:0; background:transparent; }
+.student-phone-identity > .management-avatar { width:52px; height:52px; font-size:18px; }
+.student-phone-identity > div { min-width:0; }
+.student-phone-identity strong,.student-phone-identity h2 { font-size:21px; line-height:1.3; font-weight:650; margin:0; overflow-wrap:anywhere; }
+.student-phone-workspace .student-phone-identity > .management-status { grid-column:2; margin:0; width:fit-content; max-width:100%; justify-self:start; }
+.student-phone-identity p { margin:7px 0 0; font-size:14px; line-height:1.45; color:var(--label-2); }
+.student-phone-workspace .management-section-nav { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; overflow:visible; border-bottom:1px solid var(--sep); }
+.student-phone-workspace .management-section-nav a { justify-content:center; white-space:normal; text-align:center; font-size:14px; min-height:48px; padding:10px 4px; line-height:1.35; }
+.management-layout.student-phone-workspace .student-phone-latest-plan { padding:18px; border:1px solid var(--sep); border-radius:12px; background:var(--surface); }
+.student-phone-latest-plan .management-panel-heading h2 { font-size:14px; font-weight:500; color:var(--label-2); }
+.student-phone-latest-plan h3 { margin:0 0 10px; font-size:21px; line-height:1.35; overflow-wrap:anywhere; }
+.student-phone-plan-meta { display:flex; align-items:center; flex-wrap:wrap; gap:6px 12px; color:var(--label-2); font-size:13px; margin:0 0 18px; }
+.student-phone-latest-plan > .management-button { gap:10px; }
+.student-phone-latest-plan .student-phone-text-link { display:flex; width:fit-content; margin-top:8px; }
+.student-phone-material-row { display:flex; align-items:center; gap:12px; padding:16px 0; border-bottom:1px solid var(--sep); color:var(--label); text-decoration:none; }
+.student-phone-material-row > span { display:grid; gap:7px; flex:1; min-width:0; }
+.student-phone-material-row strong { font-size:16px; line-height:1.4; overflow-wrap:anywhere; }
+.student-phone-material-row small { color:var(--label-2); font-size:13px; }
+.student-phone-material-row .management-status { width:fit-content; max-width:100%; justify-self:start; }
+.student-phone-material-row > .icn { color:var(--label-2); flex:none; }
+.student-phone-material-row > .icn:first-child { color:var(--acc); font-size:23px; }
+.student-phone-plan-review { display:grid; gap:16px; min-width:0; }
+.student-phone-workspace .student-phone-professional-info,.student-phone-workspace .student-phone-code-editor { border-top:1px solid var(--sep); padding-top:4px; }
+.student-phone-professional-info > summary,.student-phone-code-editor > summary { display:flex; align-items:center; gap:10px; min-height:52px; padding:12px 44px 12px 0; color:var(--label-2); font-size:15px; }
+.student-phone-professional-info p { font-size:15px; line-height:1.6; overflow-wrap:anywhere; }
+.student-phone-code-editor > summary > span { display:grid; gap:5px; min-width:0; }
+.student-phone-code-editor > summary small { color:var(--label); font-size:13px; font-weight:500; overflow-wrap:anywhere; }
+.student-phone-code-editor > form { margin-top:14px; }
+.management-layout.student-phone-workspace .student-phone-code-entry,.management-layout.student-phone-workspace .student-phone-invite-preview { padding:20px; border:1px solid var(--sep); border-radius:12px; background:var(--surface); }
+.student-phone-workspace .management-invite-form { max-width:none; gap:12px; }
+.student-phone-workspace .management-invite-form label { font-size:15px; }
+.student-phone-workspace #student-invite-code { min-height:52px; font-size:20px; line-height:1.4; letter-spacing:.04em; }
+.student-phone-workspace .management-invite-form .row-actions { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; margin-top:6px; }
+.student-phone-invite-preview .student-phone-identity { margin-block:20px; }
+.student-phone-identity .student-phone-verification { font-size:13px; }
+.student-phone-invite-action { display:grid; justify-items:stretch; gap:6px; margin-top:20px; }
+.student-phone-invite-action > a { display:flex; align-items:center; justify-content:center; min-height:44px; color:var(--label-2); font-size:14px; text-decoration:none; }
+.student-phone-workspace :is(.student-phone-library-link,.student-phone-personal-link,.student-phone-material-row,.student-phone-text-link,.student-phone-back-link):focus-visible { outline:2px solid var(--acc); outline-offset:3px; border-radius:6px; }
+.student-phone-workspace .received-workouts { margin-block:0; }
+@media(max-width:599px) {
+ .management-layout.student-phone-workspace .management-main { padding:18px 16px; font-size:16px; line-height:1.5; }
+ .student-phone-workspace .management-header { align-items:start; row-gap:14px; }
+ .student-phone-workspace .management-header .app-header-action { flex:1 1 100%; width:100%; padding-left:0; margin-left:0; }
+ .student-phone-workspace .management-header .app-header-action > .management-button { width:100%; min-height:48px; }
+ .student-phone-workspace .management-header h1 { font-size:25px; line-height:1.2; }
+ .student-phone-workspace .management-header .sub { font-size:14px; line-height:1.5; }
+ .student-phone-workspace .student-phone-latest-plan > .management-button { width:100%; min-height:48px; }
+ .management-layout.student-phone-workspace .student-phone-code-entry,.management-layout.student-phone-workspace .student-phone-invite-preview { padding:16px; }
+ .student-phone-workspace .management-error { display:grid; gap:10px; line-height:1.5; }
+ .student-phone-workspace .danger-confirm { display:grid; gap:12px; }
+ .student-phone-workspace .danger-confirm > .btn { width:100%; }
+}

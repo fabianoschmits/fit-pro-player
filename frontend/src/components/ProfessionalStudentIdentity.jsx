@@ -1,4 +1,3 @@
-import { Button } from './ui.jsx'
 import { ManagementAvatar } from './ManagementUI.jsx'
 import { useUI } from '../store/useUI.js'
 import { ageFromBirthDate, heightText, weightText, currentProfileWeight, isValidWorkoutMinutes } from '../lib/profile.js'
@@ -21,8 +20,8 @@ export default function ProfessionalStudentIdentity({data, action = undefined, c
  if (data.relationshipActive) fields.push(['Tempo habitual de treino', isValidWorkoutMinutes(profile.preferredWorkoutMinutes) ? `${getPreferredWorkoutMinutes(profile)} minutos` : missing])
  const allFields = [...fields,['Nascimento',date(profile.birthDate)],['Sexo',{male:'Masculino',female:'Feminino'}[profile.sex] || missing],['Objetivo',goals[profile.goal] || missing],['Experiência',levels[profile.experience] || missing],['Aluno desde',date(data.relationshipCreatedAt)]]
  const details = entries => <dl className="professional-student-facts">{entries.map(([label,value])=><div key={label}><dt>{label}</dt><dd data-empty={value===missing || undefined}>{value}</dd></div>)}</dl>
- const open = () => useUI.getState().openSheet(close=><section className="professional-student-details">
-  <div className="professional-student-details-heading"><h2>Perfil de {data.displayName}</h2><Button size="sm" variant="tinted" onClick={close}>Fechar</Button></div>
+ const open = () => useUI.getState().openSheet(()=><section className="professional-student-details">
+  <div className="professional-student-details-heading"><h2>Perfil de {data.displayName}</h2></div>
   {details(allFields)}
   <h3>Histórico de peso</h3>
   {weights.length ? <table><thead><tr><th>Data</th><th>Peso</th></tr></thead><tbody>{weights.map(row=><tr key={row.id}><td>{date(row.measured_on)}</td><td>{weightText(Number(row.weight_kg))} kg</td></tr>)}</tbody></table> : <p className="fpp-empty-inline">Nenhum peso registrado.</p>}
@@ -32,10 +31,10 @@ export default function ProfessionalStudentIdentity({data, action = undefined, c
  return <section className="card professional-student-identity" data-facts={fields.length} data-compact={compact || undefined} aria-label={`Resumo de ${data.displayName}`}>
   <div className="professional-student-heading">
    <ManagementAvatar name={data.displayName} avatarRef={data.avatarRef} lookupMissingAvatar={false}/>
-   <div className="professional-student-heading-text"><h2>{data.displayName}</h2><p data-empty={!data.relationshipCreatedAt || undefined}>{data.relationshipCreatedAt ? `Aluno desde ${professionalDate(data.relationshipCreatedAt)}` : 'Data do vínculo não informada'}</p></div>
+   <div className="professional-student-heading-text"><p data-empty={!data.relationshipCreatedAt || undefined}>{data.relationshipCreatedAt ? `Aluno desde ${professionalDate(data.relationshipCreatedAt)}` : 'Data do vínculo não informada'}</p></div>
    {action && <div className="professional-student-contact-action">{action}</div>}
   </div>
   {!compact && details(fields)}
-  <button type="button" className="professional-student-expand" aria-label={`Ver perfil completo de ${data.displayName}`} aria-haspopup="dialog" onClick={open}>Expandir perfil e medidas<Icon name="plus"/></button>
+  <button type="button" className="professional-student-expand" aria-label={`Ver perfil completo de ${data.displayName}`} aria-haspopup="dialog" onClick={open}>Perfil e medidas<Icon name="plus"/></button>
  </section>
 }

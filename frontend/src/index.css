@@ -551,6 +551,14 @@ details[open]>:not(summary){animation:details-reveal .18s cubic-bezier(.2,.8,.2,
 .corner-nav.opens-left .corner-nav-main{left:auto;right:28px;transform-origin:right center;transform:perspective(900px) rotateY(88deg);border-radius:0 0 0 12px}
 .corner-nav.is-open.opens-left .corner-nav-main{transform:perspective(900px) rotateY(0deg)}
 .corner-nav.is-open.opens-left .corner-nav-toggle{border-radius:0 0 12px 0}
+/* An opaque mobile dock keeps scrolling text from competing with its labels,
+   including WebKit surfaces where backdrop blur may not be composited. */
+@media(max-width:767px){
+  #tabbar.corner-nav:not(.is-free) .corner-nav-main{
+    background:var(--bg-el);
+    border-top-color:var(--sep);
+  }
+}
 @media(min-width:768px){
   #tabbar.corner-nav:not(.is-free){
     --menu-width:min(640px,calc(100vw - 48px));

@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 import { seed, stateFixture } from './fixtures.test.js'
 import { weeklyState, WEEKLY_NOW } from './weekly-fixtures.js'
 
-const output = resolve(process.cwd(), '../output/ux-management-2026-12-20/personal-audit')
+const output = resolve(process.cwd(), process.env.FPP_UX_PERSONAL_OUTPUT || '../output/ux-management-2026-12-20/personal-audit')
 let disclosureRun = 0
 const onlyNames = process.env.FPP_UX_PERSONAL_ONLY?.split(',')
 const selected = ([name]) => !onlyNames || onlyNames.includes(name)

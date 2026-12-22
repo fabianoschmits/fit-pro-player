@@ -12,7 +12,7 @@ import { defaultConfig, supersetUnits, cleanupSg } from '../lib/history.js'
 import ExerciseCard from '../components/training/ExerciseCard.jsx'
 import ProfessionalWorkoutDuration from '../components/ProfessionalWorkoutDuration.jsx'
 
-import { exercisePicker, exConfigSheet, confirmSheet } from '../sheets.jsx'
+import { exercisePicker, exConfigSheet, confirmSheet, startFlow } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import RoutineMuscleThumb from '../components/RoutineMuscleThumb.jsx'
 import { Button, SelectRow, ActionMenu } from '../components/ui.jsx'
@@ -191,21 +191,34 @@ export function RoutineEditor({ state = undefined, onUpdate = undefined, routine
   const displayName = routineName(r)
   readOnly = readOnly || Boolean(r.assigned)
 
+  const assigned = mode === 'athlete' && r.assigned && r.programVersionId && r.programVersionId === S.assignedProgram?.versionId
+  const openSession = () => {
+    const current = useStore.getState().S
+    if (current.active) return nav('/workout')
+    if (current.assignedProgram?.versionId === r.programVersionId && current.routines.some(item => item.id === id && item.assigned && item.programVersionId === r.programVersionId)) startFlow(id)
+  }
+
   return <div className={`narrow routine-builder fpp-ui-view fpp-screen-routine${mode === 'professional' ? ' management-routine-editor' : ''}`}>
     {planProgress && <PlanProgress progress={planProgress} />}
     <div className="hdr routine-builder-head"><h1 className="sr-only">{t('Routine')}</h1>
       <button className="iconbtn" onClick={() => onBack ? onBack() : nav(returnPath)} aria-label={t('Plan')}><Icon name="chevronLeft" /></button>
       <div className="routine-name-wrap">
-        <input className="input routine-name" value={routineName(r)} readOnly={readOnly}
+        {readOnly ? <strong className="assigned-routine-title">{displayName}</strong> : <input className="input routine-name" value={routineName(r)} readOnly={readOnly}
           placeholder={t('Routine')}
           onChange={e => { update(s => { const routine = s.routines.find(x => x.id === id); routine.name = e.target.value; delete routine.starterKey; routine.starterCustomName = true }); if(e.target.value.trim()) insight('name') }}
-          aria-label={t('Routine')} />
+          aria-label={t('Routine')} />}
       </div>
       {!readOnly && <ActionMenu label={t('More')} items={[
         {id:'duplicate',label:t('Duplicate routine'),icon:'reset',onSelect:duplicateRoutine},
         {id:'delete',label:t('Delete routine'),icon:'trash',danger:true,onSelect:deleteRoutine},
       ]} />}
     </div>
+
+    {assigned && <section className="assigned-routine-intro">
+      <div><Icon name="shield" />{S.activeLibraryTitle || t('Plan in use')}</div>
+      <p>{assignedDays.map(day=>t(DAYN[day])).join(' · ')}</p>
+      {r.ex.length > 0 && <Button variant="primary" icon="play" onClick={openSession}>{t(S.active ? 'Resume' : 'Start workout')}</Button>}
+    </section>}
 
     {mode === 'professional' && <ProfessionalWorkoutDuration routine={r} studentProfile={studentProfile} context={{ ...S, ...r }} onApply={!readOnly && studentProfile ? exercises => update(next => { const draft = next.routines.find(item => item.id === id); if (draft) draft.ex = exercises.map(entry => ({ ...entry })) }) : undefined} />}
 
@@ -220,7 +233,7 @@ export function RoutineEditor({ state = undefined, onUpdate = undefined, routine
       return <div key={i}>
         {unitFirst.has(i) && <div className="ss-label"><Icon name="link" />{t('Superset')}</div>}
         <div className={'item' + (inSS.has(i) ? ' in-ss' : '')}>
-          <ExerciseCard entry={entry} actions={readOnly ? undefined : [
+          <ExerciseCard entry={entry} showPrescription={Boolean(assigned)} actions={readOnly ? undefined : [
             {id:'edit',label:t('Edit'),icon:'pencil',onSelect:()=>configure(ex,entry,cfg=>edit(list=>{list[i]={...list[i],...cfg}}),()=>edit(list=>{list.splice(i,1);cleanupSg(list)}),r)},
             {id:'duplicate',label:t('Duplicate'),icon:'plus',onSelect:()=>edit(list=>{const copy=structuredClone(list[i]);delete copy.sg;list.splice(i+1,0,copy);cleanupSg(list)})},
             {id:'replace',label:t('Replace'),icon:'shuffle',onSelect:()=>exercisePicker(next=>configure(next,null,cfg=>edit(list=>{list[i]={id:next.id,...cfg};cleanupSg(list)}),null,r),{catalogOnly:mode==='professional'})},
@@ -246,7 +259,7 @@ export function RoutineEditor({ state = undefined, onUpdate = undefined, routine
     </div>
     {!readOnly && !r.ex.length && <Button appearance="custom" className="routine-template-link" onClick={openTemplatePicker} icon="sparkles">{t('Start with a suggested or existing workout')}</Button>}
 
-    <div className="card routine-week-card">
+    {!assigned && <div className="card routine-week-card">
       {mode === 'athlete' && S.assignedProgram && !readOnly && <p>Para organizar os dias dos seus treinos, aplique Meus treinos. A semana profissional ativa permanece protegida.</p>}
       <div className="row between routine-card-title">
         <h2>{t('Week schedule')}</h2>
@@ -265,7 +278,7 @@ export function RoutineEditor({ state = undefined, onUpdate = undefined, routine
           </button>
         })}
       </div>
-    </div>
+    </div>}
 
     {saveError && <FppActionFeedback state="error">{saveError}</FppActionFeedback>}
     <div className="routine-completion-actions fpp-spaced-actions" hidden={readOnly}>

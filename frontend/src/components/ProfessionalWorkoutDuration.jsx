@@ -6,10 +6,11 @@ import { useUI } from '../store/useUI.js'
 import { ActionGroup, Button } from './ui.jsx'
 
 /** Local preview only; applying changes the individual student's editable draft. */
-export default function ProfessionalWorkoutDuration({ routine, studentProfile = undefined, context = {}, onApply = undefined }) {
+export default function ProfessionalWorkoutDuration({ routine, studentProfile = undefined, context = {}, onApply = undefined, compact = false }) {
   const current = useRef(routine)
   current.current = routine
   const hasPreference = isValidWorkoutMinutes(studentProfile?.preferredWorkoutMinutes)
+  if (compact && !hasPreference) return null
   const preferred = hasPreference ? getPreferredWorkoutMinutes(studentProfile) : null
   const seconds = estimateWorkoutDuration(routine.ex || [], context)
   const preview = () => {
@@ -33,8 +34,8 @@ export default function ProfessionalWorkoutDuration({ routine, studentProfile = 
     </section>)
   }
   return <div className="fpp-panel-flow professional-workout-duration">
-    <p className="small" style={hasPreference && seconds > preferred * 60 ? { color: 'var(--red)' } : undefined}>{routine.name} — duração estimada: {Math.ceil(seconds / 60)} min</p>
-    {studentProfile && (hasPreference ? <p className="small dim">Tempo habitual do aluno: {preferred} min</p> : <p className="fpp-empty-inline">Tempo habitual do aluno não informado</p>)}
+    {!compact && <p className="small" style={hasPreference && seconds > preferred * 60 ? { color: 'var(--red)' } : undefined}>{routine.name} — duração estimada: {Math.ceil(seconds / 60)} min</p>}
+    {studentProfile && (hasPreference ? <p className="small dim" style={compact && seconds > preferred * 60 ? { color: 'var(--red)' } : undefined}>Tempo habitual do aluno: {preferred} min</p> : <p className="fpp-empty-inline">Tempo habitual do aluno não informado</p>)}
     {hasPreference && onApply && routine.ex?.length > 0 && <Button size="sm" variant="plain" onClick={preview}>Adequar ao tempo do aluno</Button>}
   </div>
 }

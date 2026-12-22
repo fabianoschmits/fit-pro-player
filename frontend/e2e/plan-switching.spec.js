@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { seed, stateFixture, USER, openMainNavigation } from './fixtures.test.js'
+import { seed, stateFixture, USER, openMainNavigation, startWorkoutExecution } from './fixtures.test.js'
 
 const personalId = '66666666-6666-4666-8666-666666666666'
 const planId = '55555555-5555-4555-8555-555555555555'
@@ -153,8 +153,8 @@ test('routine details and actual workout execute the professional prescription',
  await page.goto('/#/plan')
  await applyProfessional(page)
  await page.goto(`/#/plan/r/${professionalRoutine}`)
- await expect(page.locator('.routine-name')).toHaveValue('Força prescrita')
- await expect(page.locator('.routine-name')).toHaveAttribute('readonly','')
+ await expect(page.locator('.assigned-routine-title')).toHaveText('Força prescrita')
+ await expect(page.locator('.routine-name')).toHaveCount(0)
  await page.goto('/#/home')
  await openMainNavigation(page)
  await page.locator('[data-tab-key="start"]').click()
@@ -211,18 +211,26 @@ test('server routines without starter metadata restore after local normalization
  await expect(page.locator('.created-workouts')).toBeVisible()
 })
 
-test('removing from one professional calendar day replaces the entire week and allows reapplication',async({page})=>{
+test('assigned day opens exercises, explicit removal confirms the entire week and allows reapplication',async({page})=>{
  const server=await backend(page)
  await page.goto('/#/plan')
  await applyProfessional(page)
  await expect(page.locator('.professional-plan-preview .received-workout-card')).toHaveCount(7)
  await expect(page.getByRole('button',{name:'Usar este plano',exact:true})).toHaveCount(0)
  await page.locator('.plan-view > .training-plan-workspace .plan-day').first().click()
+ await expect(page.locator('.routine-exercise-list')).toContainText('80 kg')
+ await expect(page.locator('.routine-exercise-list')).toContainText('90 s')
+ await expect(page.getByRole('dialog')).toHaveCount(0)
+ await expect(page.locator('.assigned-routine-intro').getByRole('button',{name:'Começar treino',exact:true})).toBeVisible()
+ await expect(page.getByRole('button',{name:'Adicionar exercício'})).toHaveCount(0)
+ await page.locator('.routine-builder-head .iconbtn').first().click()
+ const remove=page.getByRole('button',{name:'Retirar plano profissional',exact:true})
+ await remove.click()
  await expect(page.getByRole('dialog')).toContainText('Retirar plano profissional?')
  expect(server.calls).toBe(1)
  await page.getByRole('dialog').getByRole('button',{name:'Cancelar',exact:true}).click()
  await expect(header(page).locator('h1')).toHaveText(received.title)
- await page.locator('.plan-view > .training-plan-workspace .plan-day').first().click()
+ await remove.click()
  await page.getByRole('dialog').getByRole('button',{name:'Aplicar meus treinos',exact:true}).click()
  await expect(page.getByRole('dialog')).toHaveCount(0)
  await expect(tab(page,'Meus treinos')).toHaveAttribute('aria-pressed','true')
@@ -234,12 +242,47 @@ test('removing from one professional calendar day replaces the entire week and a
  expect(server.calls).toBe(3)
 })
 
+test('student opens a prescribed workout and starts the assigned sets on a phone',async({page},info)=>{
+ const server=await backend(page)
+ await page.setViewportSize({width:320,height:740})
+ await page.goto('/#/plan')
+ await applyProfessional(page)
+ const capture=async slug=>{
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true)
+  await page.screenshot({path:info.outputPath(slug+'.png'),animations:'disabled'})
+ }
+ const calendar=page.locator('.plan-view > .training-plan-workspace .plan-week-grid')
+ await expect(calendar.locator('.plan-day')).toHaveCount(7)
+ expect(await calendar.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true)
+ await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}))
+ await expect(page.locator('.app-header-action .iconbtn')).toBeInViewport()
+ expect(await page.locator('.app-header-action .iconbtn').evaluate(el=>el.getBoundingClientRect().width)).toBeGreaterThanOrEqual(44)
+ await capture('active-week')
+ await page.locator('.received-workout-card').first().click()
+ await expect(page.locator('.assigned-routine-title')).toHaveText('Força prescrita')
+ await expect(page.locator('.routine-exercise-list')).toContainText('4 × 8')
+ await expect(page.locator('.routine-exercise-list')).toContainText('80 kg')
+ await capture('prescription')
+ await page.locator('.assigned-routine-intro .btn').click()
+ await expect(page).toHaveURL(/#\/workout$/)
+ await expect(page.locator('.active-workout')).toBeVisible()
+ await capture('preparation')
+ await startWorkoutExecution(page)
+ await expect.poll(()=>page.evaluate(user=>JSON.parse(localStorage.getItem('fpp_account_cache_v1:'+user)).state.active?.programVersionId,USER)).toBe(versionId)
+ const active=await page.evaluate(user=>JSON.parse(localStorage.getItem('fpp_account_cache_v1:'+user)).state.active,USER)
+ expect(active.assignmentId).toBe('assignment')
+ expect(active.entries[0].sets).toHaveLength(4)
+ expect(active.entries[0].sets[0]).toMatchObject({w:80,r:8})
+ expect(server.calls).toBe(1)
+ await capture('execution')
+})
+
 test('creating a personal routine while professional is active returns to My workouts after Done',async({page})=>{
  const server=await backend(page)
  await page.goto('/#/plan')
  await applyProfessional(page)
  await tab(page,'Meus treinos').click()
- await page.locator('.created-workouts .plan-section-head button').click()
+ await page.locator('.app-header-action button.primary').click()
  await page.locator('.routine-name').fill('Novo pessoal')
  await page.locator('.routine-name').blur()
  await page.locator('.routine-completion-actions').getByRole('button',{name:'Pronto',exact:true}).click()

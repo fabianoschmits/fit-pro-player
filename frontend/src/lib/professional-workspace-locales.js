@@ -1,6 +1,18 @@
 // English source followed by pt, de, es, fr, it, pl, tr, ru, zh, ko, hi.
 const languages = ['pt','de','es','fr','it','pl','tr','ru','zh','ko','hi']
 const rows = `
+No notes yet.|Nenhuma anotação ainda.|Noch keine Notizen.|Aún no hay notas.|Aucune note pour le moment.|Ancora nessuna nota.|Nie ma jeszcze notatek.|Henüz not yok.|Пока нет заметок.|暂无备注。|아직 메모가 없습니다.|अभी कोई नोट नहीं है।
+Build plan|Montar plano|Plan erstellen|Preparar plan|Préparer un programme|Prepara piano|Ułóż plan|Plan hazırla|Составить план|制定计划|계획 만들기|योजना बनाएँ
+Open plan editor|Editar plano|Plan bearbeiten|Editar plan|Modifier le programme|Modifica piano|Edytuj plan|Planı düzenle|Изменить план|编辑计划|계획 편집|योजना संपादित करें
+Rest (s)|Descanso (s)|Pause (s)|Descanso (s)|Repos (s)|Recupero (s)|Przerwa (s)|Dinlenme (sn)|Отдых (с)|休息（秒）|휴식(초)|विश्राम (सेकंड)
+View exercises|Ver exercícios|Übungen ansehen|Ver ejercicios|Voir les exercices|Vedi esercizi|Zobacz ćwiczenia|Egzersizleri gör|Смотреть упражнения|查看动作|운동 보기|व्यायाम देखें
+New workout|Novo treino|Neues Training|Nuevo entrenamiento|Nouvelle séance|Nuovo allenamento|Nowy trening|Yeni antrenman|Новая тренировка|新建训练|새 운동|नया वर्कआउट
+View cycle|Ver ciclo|Zyklus ansehen|Ver ciclo|Voir le cycle|Vedi ciclo|Zobacz cykl|Döngüyü gör|Смотреть цикл|查看周期|주기 보기|चक्र देखें
+Remove professional plan|Retirar plano profissional|Trainerplan entfernen|Retirar plan profesional|Retirer le programme du coach|Rimuovi piano professionale|Usuń plan trenera|Eğitmen planını kaldır|Убрать план тренера|移除教练计划|트레이너 계획 해제|प्रशिक्षक की योजना हटाएँ
+No received plans yet.|Ainda não há planos recebidos.|Noch keine Pläne erhalten.|Aún no has recibido planes.|Aucun programme reçu pour le moment.|Ancora nessun piano ricevuto.|Nie otrzymano jeszcze żadnego planu.|Henüz plan alınmadı.|Пока нет полученных планов.|尚未收到计划。|아직 받은 계획이 없습니다.|अभी तक कोई योजना नहीं मिली।
+Filters|Filtros|Filter|Filtros|Filtres|Filtri|Filtry|Filtreler|Фильтры|筛选|필터|फ़िल्टर
+The start date cannot be after the end date.|A data inicial deve ser anterior ou igual à final.|Das Startdatum darf nicht nach dem Enddatum liegen.|La fecha inicial no puede ser posterior a la final.|La date de début ne peut pas dépasser la date de fin.|La data iniziale non può superare quella finale.|Data początkowa nie może być późniejsza od końcowej.|Başlangıç tarihi bitiş tarihinden sonra olamaz.|Дата начала не может быть позже даты окончания.|开始日期不能晚于结束日期。|시작일은 종료일보다 늦을 수 없습니다.|आरंभ की तारीख समाप्ति की तारीख के बाद नहीं हो सकती।
+Plan sent to student|Plano enviado ao aluno|Plan an Schüler gesendet|Plan enviado al alumno|Plan envoyé à l’élève|Piano inviato all’allievo|Plan wysłany do podopiecznego|Plan öğrenciye gönderildi|План отправлен ученику|计划已发送给学员|회원에게 계획을 보냈습니다|छात्र को योजना भेजी गई
 Overview|Visão geral|Überblick|Vista general|Vue d’ensemble|Panoramica|Przegląd|Genel bakış|Обзор|概览|개요|अवलोकन
 Students|Alunos|Schüler|Alumnos|Élèves|Allievi|Podopieczni|Öğrenciler|Ученики|学员|학생|विद्यार्थी
 Management|Gestão|Verwaltung|Gestión|Gestion|Gestione|Zarządzanie|Yönetim|Управление|管理|관리|प्रबंधन

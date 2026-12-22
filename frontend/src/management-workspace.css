@@ -157,6 +157,13 @@
 .management-person-heading h2{font-size:20px;line-height:1.3}
 .management-person-heading p,.management-person-strip p{font-size:14px;color:var(--management-muted);margin:3px 0 0;overflow-wrap:anywhere}
 .management-person-strip{flex-wrap:wrap}
+.management-person-strip>div{flex:1 1 210px}
+.management-person-strip h2{font-size:19px;line-height:1.3;overflow-wrap:anywhere;margin:0}
+.management-person-strip + p{margin-block:18px}
+@media(max-width:539px){
+ .management-person-strip:not(.student-phone-identity){display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start}
+ .management-person-strip:not(.student-phone-identity)>.management-status{grid-column:2;justify-self:start;margin:0}
+}
 .management-person-strip strong{font-size:15px;overflow-wrap:anywhere}
 .management-person-strip>.management-status{margin-left:46px}
 .management-profile-bio{border-top:1px solid var(--sep);margin-top:14px;padding-top:14px}
@@ -467,3 +474,17 @@
 .management-layout .searchf .field{padding-left:35px;padding-right:48px}
 .professional-summary-metrics dd[data-empty="true"],.professional-student-facts dd[data-empty="true"]{color:var(--empty-label);font-weight:400}
 .management-layout details:not(.fpp-phone-country)>summary{padding-inline-end:44px}
+
+/* Give the heading the whole line before wrapping an action on a small phone. */
+.management-layout .management-button { gap:7px }
+.management-layout .professional-contact-fact:has(dd:empty) { display:none }
+.management-layout .management-facts dd[data-empty="true"] { font-weight:400; color:var(--empty-label) }
+@media(max-width:539px) {
+ .management-layout[data-audience="professional"] .management-header:has(.app-header-action .management-button-primary) { display:grid; grid-template-columns:minmax(0,1fr); gap:12px }
+ .management-layout[data-audience="professional"] .management-header .app-header-action .management-button-primary { width:100%; min-height:46px }
+ .management-layout[data-audience="professional"] .management-header .app-header-main { align-items:flex-start }
+ .management-layout[data-audience="professional"] .management-header .app-header-back { flex:none }
+ .management-layout[data-audience="professional"] .management-header .app-header-copy { padding-top:6px }
+ .management-layout[data-audience="professional"] .management-header h1 { font-size:23px }
+ .management-layout[data-audience="professional"] .management-header .sub { line-height:1.4 }
+}

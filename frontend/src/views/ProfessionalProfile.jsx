@@ -114,14 +114,14 @@ function ProfileWorkspace({ auth }) {
     {notice && <FppActionFeedback state="success" className="management-notice">{notice}</FppActionFeedback>}
     <ManagementPanel className="management-profile-identity">
       <div className="management-person-heading"><ManagementAvatar name={profile.professionalName} avatarRef={avatarId} userId={auth.user?.id} /><div><h2>{profile.professionalName || t('Sem perfil profissional')}</h2>{profile.cityRegion && <p>{profile.cityRegion}</p>}</div></div>
-      <div className="management-profile-bio"><h3>{t('Apresentação')}</h3><p>{profile.bio || t('Adicione uma apresentação curta.')}</p></div>
+      <div className="management-profile-bio"><h3>{t('Apresentação')}</h3><p data-empty={!profile.bio || undefined}>{profile.bio || t('Adicione uma apresentação curta.')}</p></div>
     </ManagementPanel>
     <div className="management-profile-details">
       <ManagementPanel title={t('Atuação')}>
-        <dl className="management-facts"><div><dt>{t('Especialidades')}</dt><dd>{profile.specialties.length ? <ul className="management-specialties">{profile.specialties.map(value => <li key={value}>{specialtyText(value)}</li>)}</ul> : t('Não informado')}</dd></div><div><dt>{t('Estado')}</dt><dd>{profile.stateUf || t('Não informado')}</dd></div><div><dt>{t('Cidade')}</dt><dd>{profile.cityName || t('Não informado')}</dd></div><div><dt>{t('Bairro')}</dt><dd>{profile.neighborhood || t('Não informado')}</dd></div><div className="professional-contact-fact"><dt>{t('Contato')}</dt><dd><AccountPhone iconOnly /></dd></div></dl>
+        <dl className="management-facts"><div><dt>{t('Especialidades')}</dt><dd data-empty={!profile.specialties.length || undefined}>{profile.specialties.length ? <ul className="management-specialties">{profile.specialties.map(value => <li key={value}>{specialtyText(value)}</li>)}</ul> : t('Não informado')}</dd></div><div><dt>{t('Estado')}</dt><dd data-empty={!profile.stateUf || undefined}>{profile.stateUf || t('Não informado')}</dd></div><div><dt>{t('Cidade')}</dt><dd data-empty={!profile.cityName || undefined}>{profile.cityName || t('Não informado')}</dd></div><div><dt>{t('Bairro')}</dt><dd data-empty={!profile.neighborhood || undefined}>{profile.neighborhood || t('Não informado')}</dd></div><div className="professional-contact-fact"><dt>{t('Contato')}</dt><dd><AccountPhone iconOnly /></dd></div></dl>
       </ManagementPanel>
       <ManagementPanel title={t('Registro profissional')}>
-        <dl className="management-facts"><div><dt>{t('Tipo de registro')}</dt><dd>{profile.registrationType || t('Não informado')}</dd></div><div><dt>{t('Número do registro')}</dt><dd>{profile.registrationNumber || t('Não informado')}</dd></div><div><dt>{t('Status do registro')}</dt><dd><ManagementStatus tone={profile.verificationStatus === 'verified' ? 'success' : 'neutral'}>{status}</ManagementStatus></dd></div></dl>
+        <dl className="management-facts"><div><dt>{t('Tipo de registro')}</dt><dd data-empty={!profile.registrationType || undefined}>{profile.registrationType || t('Não informado')}</dd></div><div><dt>{t('Número do registro')}</dt><dd data-empty={!profile.registrationNumber || undefined}>{profile.registrationNumber || t('Não informado')}</dd></div><div><dt>{t('Status do registro')}</dt><dd><ManagementStatus tone={profile.verificationStatus === 'verified' ? 'success' : 'neutral'}>{status}</ManagementStatus></dd></div></dl>
       </ManagementPanel>
     </div>
   </ManagementLayout>

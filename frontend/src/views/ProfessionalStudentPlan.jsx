@@ -9,8 +9,9 @@ import { createProfessionalWorkflowRepository } from '../lib/professional-workfl
 import { getBrowserSupabaseClient } from '../lib/supabase-client.js'
 import { useProfessionalResource } from '../features/professional/hooks/useProfessionalResource.js'
 import { createProfessionalEditorContext, assignProfessionalDay, professionalDeliveryWorkspace } from '../lib/professional-editor-context.js'
-import { deriveProfessionalPlanState } from '../lib/professional-plan-state.js'
-import { professionalReturnState, professionalBackLocation } from '../lib/professional-workspace-navigation.js'
+import { assignmentLabel, deriveProfessionalPlanState } from '../lib/professional-plan-state.js'
+import './student-workspace.css'
+import { professionalBackLocation, professionalStudentSectionLocation } from '../lib/professional-workspace-navigation.js'
 import { weeklyPlanToWorkspace, workspaceToWeeklyPlan } from '../lib/training-workspace.js'
 import { validateAvailableWeeklyPlan } from '../lib/professional-program.js'
 import { t, dateLocale } from '../lib/i18n.js'
@@ -89,7 +90,7 @@ function StudentPlan({studentId,routineId,student,draft:remoteDraft,relationship
    requireOwner(token)
    const saved=dirty||!draft?await persist(token):draft
    if(send){requireOwner(token);await repo.sendPlan(studentId,saved.revision);requireOwner(token);memory.setDraft({saved:{...saved,sent_revision:saved.revision},title:saved.title,workspace:saved.workspace});memory.clearDraft()}
-   if(send){setParams(old=>{const next=new URLSearchParams(old);next.delete('view');return next},{replace:true,state:location.state});void onRefresh()}
+   if(send){useUI.getState().toast(t('Plan sent to student'));setParams(old=>{const next=new URLSearchParams(old);next.delete('view');return next},{replace:true,state:location.state});void onRefresh()}
    return saved
   }catch(cause){if(alive.current)setError(t(cause.code==='40001'||cause.message==='revision-conflict'?'The plan changed on another device. Reopen it before saving.':'Could not save or send the plan. Your draft is preserved.'));throw cause}
   finally{pending.current=false;if(alive.current)setBusy(false)}
@@ -106,25 +107,30 @@ function StudentPlan({studentId,routineId,student,draft:remoteDraft,relationship
  const onDay=day=>{const token=useStore.getState().getScopeToken();openProfessionalWeekDay(day,context,id=>{requireOwner(token);update(next=>{next.week=assignProfessionalDay(next,day,id).week})})}
  const onRoutineAction=(action,id)=>{const change=()=>update(next=>{const routine=next.routines.find(r=>r.id===id);if(action==='duplicate')next.routines.push({...structuredClone(routine),id:crypto.randomUUID(),name:routine.name+' · '+t('Copy')});else{next.routines=next.routines.filter(r=>r.id!==id);for(const day of Object.keys(next.week))if(next.week[day]===id)delete next.week[day]}});if(action==='remove')confirmSheet({title:t('Remove routine?'),message:t('Unassigned routines are kept in the draft and are not sent.'),confirmText:t('Remove'),onConfirm:()=>{change();return true}});else change()}
  const goWorkspace=()=>nav(base,{state:location.state})
+ const returnSection=location.state?.studentPlanReturn
+ const backTo=returnSection ? professionalStudentSectionLocation(studentId,returnSection==='summary'?'summary':'training') : professionalBackLocation(location.state,professionalStudentSectionLocation(studentId,'training'))
  if(routineId&&state)return <fieldset disabled={busy} className="professional-editor-fieldset"><RoutineEditor mode="professional" studentProfile={student.profile||{}} state={context} onUpdate={update} routineId={routineId} basePath={base} onSave={()=>perform(false)} onBack={goWorkspace}/></fieldset>
- return <ManagementLayout title={t('Training plan')} subtitle={student.displayName} backTo={professionalBackLocation(location.state,'/professional/students/'+studentId+'?section=training')} backState={location.state}>
-  <div className="professional-plan-state" data-pending={plan.hasUnsentChanges} role="status">
-   <div><strong>{t('Plan in use')}</strong><p data-empty={!plan.selectedAssignment || undefined}>{plan.selectedAssignment?plan.selectedAssignment.program_title+' · v'+plan.selectedAssignment.version_number:t('Use of this professional plan is not confirmed')}</p></div>
-   <div><strong>{t('Sent plan')}</strong><p data-empty={!plan.latestSentAssignment || undefined}>{plan.latestSentAssignment?'v'+plan.latestSentAssignment.version_number:t('Not recorded')}</p></div>
-   <div><strong>{t('Draft')}</strong><p>{t(plan.hasUnsentChanges?'Unsent changes':draft?'Draft saved':'Create plan')}{draft?' · r'+draft.revision:''}</p>{draft?.updated_at&&<time>{new Date(draft.updated_at).toLocaleString(dateLocale())}</time>}</div>
-  </div>
+ return <ManagementLayout className="student-plan-editor" title={t('Training plan')} subtitle={student.displayName} backTo={review?base:backTo} backState={location.state}>
+  {!review && (state || plan.selectedAssignment || plan.latestSentAssignment) && <section className="professional-plan-state" data-pending={plan.hasUnsentChanges} role="status">
+   {state && <p><strong>{t(plan.hasUnsentChanges?'Unsent changes':'Draft saved')}</strong>{draft?.updated_at && !dirty && <time>{new Date(draft.updated_at).toLocaleString(dateLocale(),{dateStyle:'short',timeStyle:'short'})}</time>}</p>}
+   {plan.selectedAssignment && <p>{t('Plan in use')} <strong>{assignmentLabel(plan.selectedAssignment)}</strong></p>}
+   {plan.latestSentAssignment && plan.latestSentAssignment.id !== plan.selectedAssignment?.id && <p>{t('Sent plan')} <strong>{assignmentLabel(plan.latestSentAssignment)}</strong></p>}
+  </section>}
   {error&&<p role="alert">{error}</p>}<DraftRecovery memory={memory} disabled={busy}/>
   {conflict&&<section role="alert"><p>{t('The plan changed on another device. Reopen it before saving.')}</p><Button onClick={()=>{memory.setDraft({...initialValue,recoveryCopy:{title,workspace:state,saved:draft}});memory.clearDraft()}}>{t('Reopen remote draft')}</Button></section>}
   {cached.recoveryCopy&&<Button onClick={()=>{const copy=cached.recoveryCopy;memory.setDraft({...cached,title:copy.title,workspace:copy.workspace,recoveryCopy:null})}}>{t('Recover local edits')}</Button>}
   <fieldset disabled={busy||conflict} className="professional-editor-fieldset">
-   {review&&state?<ProfessionalPlanReview student={student} title={title} workspace={context} previousVersion={previous} onBack={()=>setParams(old=>{const next=new URLSearchParams(old);next.delete('view');return next},{state:location.state})} onSave={()=>perform(false)} onSend={()=>perform(true)} busy={busy}/>:
-    !state?<section><h2>{t('Create plan')}</h2><ActionGroup><Button variant="primary" onClick={()=>setWorkspace(weeklyPlanToWorkspace())}>{t('Start from scratch')}</Button><Button onClick={()=>setSource('model')}>{t('Choose template')}</Button><Button onClick={()=>setSource('previous')}>{t('Copy previous plan')}</Button></ActionGroup></section>:
+   {source ? <ProfessionalProgramSourcePicker mode={source} repo={repo} studentDetail={student} onChoose={chooseSource} onCancel={()=>setSource(null)}/> : review&&state?<ProfessionalPlanReview student={student} title={title} workspace={context} previousVersion={previous} onBack={()=>setParams(old=>{const next=new URLSearchParams(old);next.delete('view');return next},{state:location.state})} onSave={()=>perform(false)} onSend={()=>perform(true)} busy={busy}/>:
+    !state?<section className="student-plan-start"><h2>{t('Create plan')}</h2>
+      <Button variant="primary" icon="clipboard" onClick={()=>setSource('model')}>{t('Choose template')}</Button>
+      <Button icon="plus" onClick={()=>setWorkspace(weeklyPlanToWorkspace())}>{t('Start from scratch')}</Button>
+      {student.assignments?.some(item=>item.version_id) && <Button icon="history" onClick={()=>setSource('previous')}>{t('Copy previous plan')}</Button>}
+     </section>:
     <><label>{t('Plan name')}<TextField maxLength={160} value={title} onChange={e=>memory.setDraft(old=>({...old,title:e.target.value}))}/></label>
-     <TrainingPlanWorkspace variant="professional" state={context} onDay={onDay} onRoutineAction={onRoutineAction} onOpen={id=>nav(base+'/r/'+id,{state:professionalReturnState(location)})} onAdd={()=>{const id=crypto.randomUUID();update(next=>next.routines.push({id,name:t('Workout')+' '+String.fromCharCode(65+next.routines.length),ex:[]}));nav(base+'/r/'+id,{state:location.state})}} renderRoutineDetails={routine=><ProfessionalWorkoutDuration routine={routine} studentProfile={student.profile||{}} context={context} onApply={ex=>update(next=>{next.routines.find(r=>r.id===routine.id).ex=ex})}/>}/>
-     <ActionGroup><Button onClick={()=>setSource('model')}>{t('Choose template')}</Button>{draft?.sent_revision>0&&<Button onClick={restore}>{t('Restore last sent version')}</Button>}</ActionGroup>
+     <TrainingPlanWorkspace variant="professional" state={context} onDay={onDay} onRoutineAction={onRoutineAction} onOpen={id=>nav(base+'/r/'+id,{state:location.state})} onAdd={()=>{const id=crypto.randomUUID();update(next=>next.routines.push({id,name:t('Workout')+' '+String.fromCharCode(65+next.routines.length),ex:[]}));nav(base+'/r/'+id,{state:location.state})}} renderRoutineDetails={routine=><ProfessionalWorkoutDuration compact routine={routine} studentProfile={student.profile||{}} context={context} onApply={ex=>update(next=>{next.routines.find(r=>r.id===routine.id).ex=ex})}/>}/>
+     <ActionGroup className="student-plan-sources"><Button onClick={()=>setSource('model')}>{t('Choose template')}</Button>{draft?.sent_revision>0&&<Button onClick={restore}>{t('Restore last sent version')}</Button>}</ActionGroup>
      <ActionGroup className="management-plan-actions"><Button onAction={()=>perform(false)} disabled={!title.trim()}>{t('Save draft')}</Button><Button variant="primary" disabled={!title.trim()} onClick={()=>setParams(old=>{const next=new URLSearchParams(old);next.set('view','review');return next},{state:location.state})}>{t('Review and send')}</Button></ActionGroup>
     </>}
-   {source&&<ProfessionalProgramSourcePicker mode={source} repo={repo} studentDetail={student} onChoose={chooseSource} onCancel={()=>setSource(null)}/>}
   </fieldset>
  </ManagementLayout>
 }

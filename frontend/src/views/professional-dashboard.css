@@ -26,6 +26,8 @@
 .professional-dashboard-actions .icn { font-size:18px; }
 
 .management-layout.professional-dashboard .management-overview {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
   gap:0;
   padding:14px 0;
   border:1px solid var(--sep-op);
@@ -34,6 +36,10 @@
 }
 
 .management-layout.professional-dashboard .management-overview > * {
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:flex-start;
   gap:4px;
   min-height:48px;
   padding:0 8px;
@@ -44,7 +50,7 @@
 
 .management-layout.professional-dashboard .management-overview > * + * { border-left:1px solid var(--sep-op); }
 .management-layout.professional-dashboard .management-overview strong { color:var(--label); font-size:21px; font-weight:700; }
-.management-layout.professional-dashboard .management-overview span { color:var(--label-2); font-size:11px; line-height:1.3; }
+.management-layout.professional-dashboard .management-overview span { color:var(--label-2); font-size:12px; line-height:1.3; }
 .management-layout.professional-dashboard .management-overview[data-attention="true"] > :last-child strong { color:var(--orange); }
 .management-layout.professional-dashboard .management-overview strong[data-empty="true"] { color:var(--empty-label,var(--label-2)); }
 
@@ -176,7 +182,7 @@
 @media (min-width:640px) {
   .management-layout.professional-dashboard .professional-dashboard-row { grid-template-columns:40px minmax(0,1fr) 12px; gap:12px; padding:14px 16px; }
   .management-layout.professional-dashboard .professional-dashboard-row .management-avatar { width:40px; height:40px; }
-  .management-layout.professional-dashboard .management-overview > * { flex-direction:row; gap:10px; }
+  .management-layout.professional-dashboard .management-overview > * { flex-direction:row; align-items:center; justify-content:center; gap:10px; }
   .management-layout.professional-dashboard .management-overview span { max-width:12ch; text-align:left; }
 }
 

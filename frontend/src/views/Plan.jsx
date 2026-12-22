@@ -5,7 +5,7 @@ import { beginPersonalRoutineJourney } from '../lib/insights-journeys.js'
 import { hasAssignedProgram } from '../lib/assigned-program.js'
 import { PlanWeek, RoutineList } from '../components/training/TrainingPlanWorkspace.jsx'
 import PlanLibrary from '../components/training/PlanLibrary.jsx'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { routineId, todayISO } from '../lib/format.js'
@@ -32,8 +32,7 @@ export default function Plan() {
   const [editingProfile, setEditingProfile] = useState(() => new URLSearchParams(location.search).get('profile') === 'edit')
   const [updatedDays, setUpdatedDays] = useState({})
   const receiveUpdates = useCallback(updates => setUpdatedDays(updates), [])
-  const removeProfessionalPlan = useRef(null)
-  const receiveRemoval = useCallback(handler => { removeProfessionalPlan.current = handler }, [])
+
 
   if (!S.onboardingDone || editingProfile) {
     const closeEditor = () => { setEditingProfile(false); nav('/plan', { replace: true }) }
@@ -78,13 +77,20 @@ export default function Plan() {
     })
   }
 
+  const selectDay = day => {
+    if (period) return dayOverrideSheet(addCalendarDays(getWeekStart(new Date(), period.cycle.timeZone), (day + 6) % 7))
+    if (!usingProfessionalPlan) return dayAssignSheet(day)
+    const routine = S.routines.find(item => item.id === S.week[day] && item.assigned)
+    if (routine) nav('/plan/r/' + routine.id)
+  }
+
   const personalRoutines = S.routines.filter(routine => !routine.assigned)
 
   return <div className="plan-view page-scenery fpp-ui-view fpp-screen-plan">
     <AppHeader
       title={headerTitle}
-      subtitle={headerSubtitle}
-      action={<div className="fpp-action-group"><Button variant="primary" icon="plus" onClick={addRoutine}>{t('New')}</Button><ActionMenu label={t('More')} items={[
+      subtitle={headerSubtitle === headerTitle ? undefined : headerSubtitle}
+      action={<div className="fpp-action-group"><Button variant="primary" icon="plus" onClick={addRoutine}>{t('New workout')}</Button><ActionMenu label={t('More')} items={[
         { id:'profile',label:t('Edit'),icon:'person',disabled:usingProfessionalPlan,onSelect:()=>{setEditingProfile(true);nav('/plan?profile=edit')} },
         { id:'tools',label:t('Tools'),icon:'gear',onSelect:planToolsSheet },
       ]} /></div>}
@@ -94,9 +100,9 @@ export default function Plan() {
 
     {planProgress && <PlanProgress progress={planProgress} />}
 
-    {(period || mode === 'weekly') && <div className="training-plan-workspace"><PlanWeek state={displayed} updates={updatedDays} onDay={day => period ? dayOverrideSheet(addCalendarDays(getWeekStart(new Date(), period.cycle.timeZone), (day + 6) % 7)) : usingProfessionalPlan ? removeProfessionalPlan.current?.() : dayAssignSheet(day)} /></div>}
+    {(period || mode === 'weekly') && <div className="training-plan-workspace"><PlanWeek state={displayed} updates={updatedDays} onDay={selectDay} disableRest={usingProfessionalPlan && !period} /></div>}
 
-    <PlanLibrary onUpdates={receiveUpdates} onRemoveReady={receiveRemoval}>
+    <PlanLibrary onUpdates={receiveUpdates}>
       <RoutineList state={S} onOpen={id => nav('/plan/r/' + id)} routines={personalRoutines} title="Seus treinos criados" className="created-workouts" />
     </PlanLibrary>
 

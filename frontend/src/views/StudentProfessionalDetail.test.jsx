@@ -18,7 +18,17 @@ beforeEach(() => { globalThis.IS_REACT_ACT_ENVIRONMENT = true; vi.clearAllMocks(
 afterEach(async () => { await act(async () => root.unmount()); container.remove() })
 function CurrentRoute() { const location = useLocation(); return <span data-route>{location.pathname}{location.search}</span> }
 const render = async path => act(async () => root.render(<MemoryRouter initialEntries={[path]}><CurrentRoute /><Link to="/student/professionals/p2?section=training">Select João</Link><Routes><Route path="/student/professionals/:professionalId" element={<StudentProfessionalDetail />} /><Route path="/student/professionals/materials" element={<p>Materials destination</p>} /><Route path="/student/professionals" element={<p>Overview destination</p>} /></Routes></MemoryRouter>))
-it('opens the history section directly with the recent window and comparison', async () => { await render('/student/professionals/p1?section=history'); expect(container.querySelector('a[aria-current="page"][href$="?section=history"]')).not.toBeNull(); expect(container.textContent).toContain('Até 100 execuções recentes'); expect(container.textContent).toContain('Prescrito'); expect(container.textContent).toContain('Realizado') })
+it('keeps overview compact and opens the exact received plan for review',async()=>{
+ await render('/student/professionals/p1')
+ expect(container.querySelector('.plan-library-review')).toBeNull()
+ const plan=container.querySelector('.student-phone-latest-plan a[href="/student/professionals/p1?section=training&material=a-p1"]')
+ expect(plan).not.toBeNull()
+ await act(async()=>plan.click())
+ expect(container.querySelector('.plan-library-review')).not.toBeNull()
+ expect(container.textContent).toContain('Programa p1')
+ expect(mocks.replace).not.toHaveBeenCalled()
+})
+it('opens the history section directly with the recent window and comparison', async () => { await render('/student/professionals/p1?section=history'); expect(container.querySelector('a[aria-current="page"][href$="?section=history"]')).not.toBeNull(); expect(container.textContent).toContain('Até 100 execuções recentes'); expect(container.textContent).toContain('Planejado'); expect(container.textContent).toContain('Realizado') })
 it('requires explicit confirmation to end a relationship', async () => { await render('/student/professionals/p1?section=relationship'); await act(async () => [...container.querySelectorAll('button')].find(x => x.textContent === 'Desvincular').click()); expect(mocks.repo.revokeRelationship).not.toHaveBeenCalled(); expect(container.textContent).toContain('Desvincular este profissional?'); await act(async () => [...container.querySelectorAll('button')].find(x => x.textContent === 'Confirmar').click()); expect(mocks.repo.revokeRelationship).toHaveBeenCalledWith('r-p1'); expect(container.textContent).toContain('Overview destination') })
 it('keeps a failed unlink on its confirmation action and retries without reconciling local data early', async () => {
   let fail

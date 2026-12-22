@@ -4,7 +4,7 @@ import path from 'node:path'
 import { seed, stateFixture, USER, STUDENT } from './fixtures.test.js'
 
 test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true })
-const output = path.resolve('../output/ux-management-2026-12-20/secondary-audit')
+const output = path.resolve(process.env.FPP_UX_SECONDARY_OUTPUT || '../output/ux-management-2026-12-20/secondary-audit')
 const photo = fs.readFileSync(new URL('../src/assets/avatars/avatar-80.webp', import.meta.url))
 const ticketId = '99999999-9999-4999-8999-999999999999'
 const postId = '11111111-1111-4111-8111-000000000001'
@@ -39,6 +39,11 @@ async function setup(page) {
 
 async function capture(page, name, ready, { fullPage = true } = {}) {
   await expect(ready).toBeVisible()
+  const socialDialog = page.locator('.community-overlay:not([inert]) [role="dialog"]').last()
+  if (await socialDialog.isVisible()) await expect.poll(() => socialDialog.evaluate(element => {
+    const box = element.getBoundingClientRect(), viewport = window.visualViewport
+    return box.top >= (viewport?.offsetTop || 0) - 1 && box.bottom <= (viewport?.offsetTop || 0) + (viewport?.height || innerHeight) + 1
+  }), { message: `${name}: dialog transition settled within the visible viewport` }).toBe(true)
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), { message: name }).toBe(true)
   const back=page.locator('.auth-fullscreen .fpp-journey__back').first(), close=page.locator('.auth-fullscreen .modal-explicit-close').first()
   if(await back.isVisible() && await close.isVisible()){
@@ -80,6 +85,7 @@ test('social dialogs and support composer retain readable controls at 320px', as
   await expect(page.locator('.support-diagnostics-consent')).toHaveCSS('display', 'flex')
   await page.goto('/#/community')
   await page.getByRole('button', { name: 'Abrir comentários', exact: true }).first().click()
+  await expect(page.locator('#tabbar .corner-nav-main')).toBeHidden()
   await capture(page, 'community-comments-320', page.locator('.community-comments-sheet'), { fullPage: false })
   await expect(page.locator('.community-comment-form textarea')).toHaveCSS('font-size', '16px')
   expect(await page.locator('.community-comment-actions button,.community-comment-more').evaluateAll(nodes => nodes.every(node => node.getBoundingClientRect().height >= 44))).toBe(true)
@@ -95,6 +101,11 @@ test('social dialogs and support composer retain readable controls at 320px', as
   await page.getByRole('button', { name: 'Fechar denúncia', exact: true }).click()
   await page.locator('.community-file-input').setInputFiles({ name: 'fixture.webp', mimeType: 'image/webp', buffer: photo })
   await capture(page, 'community-crop-320', page.locator('.community-crop-viewport'), { fullPage: false })
+  const cropConfirmation = page.getByRole('button', { name: 'OK', exact: true })
+  expect(await cropConfirmation.evaluate(button => {
+    const box = button.getBoundingClientRect(), front = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+    return button === front || button.contains(front)
+  }), 'Bottom navigation must not cover the crop confirmation').toBe(true)
   await page.getByRole('button', { name: 'OK', exact: true }).click()
   await capture(page, 'community-composer-320', page.locator('#community-caption'), { fullPage: false })
   await shrinkViewport(page, 420); await page.locator('#community-caption').scrollIntoViewIfNeeded()
@@ -103,6 +114,36 @@ test('social dialogs and support composer retain readable controls at 320px', as
   await page.locator('.community-topbar').getByRole('button', { name: 'Mais opções', exact: true }).click()
   await page.getByRole('dialog', { name: 'Mais opções', exact: true }).getByRole('button', { name: 'Notificações', exact: true }).click()
   await capture(page, 'community-notifications-320', page.locator('.community-notification-sheet'), { fullPage: false })
+})
+
+test('community crop remains clear after closing a report and comment options stay usable', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  await setup(page)
+  await page.goto('/#/community')
+  await page.getByRole('button', { name: 'Abrir comentários', exact: true }).first().click()
+  await page.getByRole('button', { name: 'Opções do comentário', exact: true }).first().click()
+  const menu = page.locator('.community-comment-menu-actions')
+  await expect(menu.getByRole('button', { name: 'Denunciar', exact: true })).toBeVisible()
+  await capture(page, 'community-comment-menu-320', menu, { fullPage: false })
+  await page.getByRole('button', { name: 'Opções do comentário', exact: true }).first().click()
+  await page.getByRole('button', { name: 'Fechar comentários', exact: true }).click()
+  await expect(page.locator('.community-overlay')).toHaveCount(0)
+  await page.locator('.community-post').first().getByRole('button', { name: 'Mais opções', exact: true }).click()
+  await page.locator('.community-post').first().getByRole('button', { name: 'Denunciar', exact: true }).click()
+  await page.getByRole('button', { name: 'Fechar denúncia', exact: true }).click()
+  await page.locator('.community-file-input').setInputFiles({ name: 'fixture.webp', mimeType: 'image/webp', buffer: photo })
+  await expect(page.locator('.community-crop-viewport')).toBeVisible()
+  await expect(page.locator('#tabbar')).toBeHidden()
+  await expect(page.locator('.community-overlay')).toHaveCount(1)
+  await capture(page, 'community-crop-settled-320', page.locator('.community-crop-viewport'), { fullPage: false })
+  await page.getByRole('button', { name: 'Formato vertical', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Formato vertical', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Mover foto para baixo', exact: true }).click()
+  await page.getByRole('button', { name: 'OK', exact: true }).click()
+  await capture(page, 'community-crop-confirmed-320', page.locator('#community-caption'), { fullPage: false })
+  await page.getByRole('button', { name: 'Fechar postagem', exact: true }).click()
+  await expect(page.locator('.community-overlay')).toHaveCount(0)
+  await expect(page.locator('#tabbar')).toBeVisible()
 })
 
 test('public landing and auth modes fit narrow forms and preserve real submit states', async ({ page }) => {

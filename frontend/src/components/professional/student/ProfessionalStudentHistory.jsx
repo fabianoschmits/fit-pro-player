@@ -15,6 +15,14 @@ export default function ProfessionalStudentHistory({ repo, studentId, detail, in
  const generation=useRef(0),pending=useRef(false),request=params.get('execution')
  const search=params.get('historySearch')||'',status=['completed','abandoned','in_progress'].includes(params.get('historyStatus'))?params.get('historyStatus'):'all'
  const from=params.get('from')||'',to=params.get('to')||'',offset=Math.max(0,Number(params.get('historyOffset'))||0)
+ const invalidRange=Boolean(from&&to&&from>to)
+ const filters=[status!=='all',Boolean(from),Boolean(to)].filter(Boolean).length
+ const [filtersOpen,setFiltersOpen]=useState(Boolean(filters))
+ const clearFilters=()=>setParams(old=>{
+  const next=new URLSearchParams(old)
+  for (const key of ['historySearch','historyStatus','from','to','execution','historyOffset']) next.delete(key)
+  return next
+ },{replace:true,state:location.state})
  const zone=insights?.data?.items?.[0]?.timeZone||Intl.DateTimeFormat().resolvedOptions().timeZone
  const filterKey=JSON.stringify([studentId,detail.relationshipActive,search,status,from,to,zone])
  const visible=result?.key===filterKey?result:null
@@ -26,19 +34,22 @@ export default function ProfessionalStudentHistory({ repo, studentId, detail, in
    if(id===generation.current)setResult(old=>({...page,nextOffset:offset+page.items.length,key:filterKey,items:[...new Map([...(offset&&old?.key===filterKey?old.items:[]),...page.items].map(item=>[item.id,item])).values()]}))
   }catch{if(id===generation.current)setError(t('Could not load workout history.'))}finally{if(id===generation.current){pending.current=false;setBusy(false)}}};void read();return()=>{generation.current=id+1}
  },[repo,studentId,detail.relationshipActive,search,status,from,to,zone,offset,retry,filterKey])
- const change=(key,value)=>setParams(old=>{const next=new URLSearchParams(old);value?next.set(key,value):next.delete(key);if(key!=='historyOffset')next.delete('historyOffset');return next},{replace:true,state:location.state})
+ const change=(key,value)=>setParams(old=>{const next=new URLSearchParams(old);value?next.set(key,value):next.delete(key);if(key!=='historyOffset'){next.delete('historyOffset');next.delete('execution')}return next},{replace:true,state:location.state})
  const rows=visible?.items||[]
  const linked=detail.relationshipActive&&(detail.executions||[]).find(raw=>raw.id===request||raw.payload?.workoutId===request)
  const displayed=linked&&!rows.some(item=>item.id===linked.id)?[linked,...rows]:rows
  const shared=insights?.data?.items?.[0]?.sharedCheckins||{}
  const open=(item,isOpen)=>setParams(old=>{const next=new URLSearchParams(old);if(isOpen)next.set('execution',item.id);else if(next.get('execution')===item.id)next.delete('execution');return next},{replace:true,state:location.state})
  return <section className="professional-execution-history"><h2>{t('Histórico de treinos')}</h2>
-  <div className="professional-history-filters"><SearchField aria-label={t('Search workout or routine')} placeholder={t('Search workout or routine')} value={search} onChange={e=>change('historySearch',e.target.value)} onClear={()=>change('historySearch','')}/>
+  <div className="student-history-toolbar"><SearchField aria-label={t('Search workout or routine')} placeholder={t('Search')} value={search} onChange={e=>change('historySearch',e.target.value)} onClear={()=>change('historySearch','')}/>
+   <Button variant="tinted" aria-expanded={filtersOpen} aria-controls="student-history-filters" onClick={()=>setFiltersOpen(value=>!value)}>{t('Filters')}{filters ? ' ('+filters+')' : ''}</Button>
+  </div>
+  <div className="professional-history-filters" id="student-history-filters" hidden={!filtersOpen}>
    <label>{t('Status')}<select value={status} onChange={e=>change('historyStatus',e.target.value)}>{[['all','All'],['completed','Completed'],['in_progress','In progress'],['abandoned','Interrupted']].map(([value,label])=><option key={value} value={value}>{t(label)}</option>)}</select></label>
-   <label>{t('From')}<input type="date" value={from} onChange={e=>change('from',e.target.value)}/></label><label>{t('To')}<input type="date" value={to} onChange={e=>change('to',e.target.value)}/></label></div>
-  <p className="muted">{t('Search matches shared workout names and days.')}</p>
-  {error&&<p role="alert">{error}<Button onClick={()=>setRetry(n=>n+1)}>{t('Try again')}</Button></p>}
-  {busy&&<p role="status">{t('Loading…')}</p>}{!busy&&!error&&!displayed.length&&<p className="fpp-empty-inline">{t('No shared activity recorded')}</p>}
+   <label>{t('From')}<input type="date" max={to||undefined} value={from} onChange={e=>change('from',e.target.value)}/></label><label>{t('To')}<input type="date" min={from||undefined} value={to} onChange={e=>change('to',e.target.value)}/></label></div>
+  {(filters>0 || search) && <Button variant="ghost" onClick={clearFilters}>{t('Clear filters')}</Button>}
+  {invalidRange?<p role="alert">{t('The start date cannot be after the end date.')}</p>:error&&<p role="alert">{error}<Button onClick={()=>setRetry(n=>n+1)}>{t('Try again')}</Button></p>}
+  {busy&&<p role="status">{t('Loading…')}</p>}{!busy&&!error&&!displayed.length&&<p className="fpp-empty-inline">{t(filters || search ? 'No match' : 'No shared activity recorded')}</p>}
   {request&&!busy&&!displayed.some(item=>item.id===request||item.payload?.workoutId===request)&&<p role="status">{t('Workout not found in the loaded authorized history.')}</p>}
   {displayed.map(raw=>{const item=normalizeProfessionalExecution(raw),isOpen=request===raw.id||request===item.workoutId,sets=item.entries.reduce((n,entry)=>n+(Array.isArray(entry.sets)?entry.sets.filter(s=>s.done===true&&!s.warmup).length:0),0)
    const checkin=Array.isArray(shared)?shared.find(c=>c.workoutId===item.workoutId):shared[item.workoutId]

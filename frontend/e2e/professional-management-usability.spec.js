@@ -2,7 +2,7 @@ import { mkdir } from 'node:fs/promises'
 import { test, expect } from '@playwright/test'
 import { seed, STUDENT } from './fixtures.test.js'
 
-const screenshots = '../output/ux-management-2026-12-20'
+const screenshots = process.env.FPP_USABILITY_DIR || '../output/ux-management-2026-12-20'
 const program = {id:'program',title:'Força e condicionamento',assignment_id:'assignment',version_id:'version',version_number:1,assigned_at:'2026-12-01T12:00:00Z'}
 const students = [
   {student_user_id:STUDENT,display_name:'Ana Oliveira',avatar_ref:'avatar-21',relationship_created_at:'2026-10-10',current_program:program,last_activity_at:'2026-12-18',attention_reasons:[]},
@@ -65,4 +65,44 @@ test('invites distinguish reusable code from filtered history and selected shari
   await expect(page.locator('.management-invite details')).toHaveAttribute('open','')
   await expect(page.getByRole('button',{name:'Copiar link',exact:true})).toBeVisible()
   await capture(page,'invite-selected',page.getByRole('heading',{name:'Compartilhar convite',exact:true}))
+})
+
+test('mobile student actions preserve the directory, plan return and history filters',async({page})=>{
+  await page.setViewportSize({width:320,height:740})
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await seed(page,{professional:true,rpc:{
+    professional_students_page:{items:[students[0]],total:1,offset:0,has_more:false},
+    professional_client_detail:[{student_user_id:STUDENT,display_name:'Ana Oliveira',relationship_created_at:'2026-10-10',assignments:[],executions:[],profile:{}}],
+    professional_executions_page:{items:[],total:0,offset:0,has_more:false},
+    professional_plan_drafts:[],
+    get_professional_insights_context:{items:[],total:0,hasMore:false},
+  }})
+  const entry='/professional/students?q=Ana&status=active'
+  await page.goto('/#'+entry)
+  await page.getByRole('link',{name:'Abrir perfil de Ana Oliveira'}).click()
+  await expect(page.locator('.student-plan-links a')).toHaveCount(1)
+  await page.locator('.student-plan-links a').click()
+  await expect(page.locator('.student-plan-start')).toBeVisible()
+  await page.locator('.app-header-back').click()
+  await expect(page.locator('.professional-student-overview')).toBeVisible()
+  await page.locator('#tabbar [data-tab-key="ps-history"]').click()
+  const filters=page.locator('#student-history-filters')
+  await expect(filters).toBeHidden()
+  await page.locator('[aria-controls="student-history-filters"]').click()
+  await filters.locator('select').selectOption('completed')
+  await expect(page).toHaveURL(/historyStatus=completed/)
+  await page.getByRole('button',{name:'Limpar filtros',exact:true}).click()
+  await expect(filters.locator('select')).toHaveValue('all')
+  await expect(page).not.toHaveURL(/historyStatus=/)
+  const menuAction=async label=>{
+    await page.locator('.management-header .app-header-action button').click()
+    await page.getByRole('dialog').getByRole('button',{name:label,exact:true}).click()
+  }
+  await menuAction('Anotações privadas')
+  await expect(page.getByLabel('Nova anotação privada')).toBeVisible()
+  await menuAction('Vínculo')
+  await expect(page).toHaveURL(/section=relationship/)
+  await menuAction('Trocar aluno')
+  await expect(page).toHaveURL(url=>url.hash==='#'+entry)
+  await expect(page.getByLabel('Buscar aluno')).toHaveValue('Ana')
 })

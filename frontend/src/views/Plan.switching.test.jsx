@@ -32,14 +32,18 @@ beforeEach(async () => {
  container = document.createElement('div'); document.body.append(container); root = createRoot(container)
 })
 afterEach(async () => { await act(async () => root.unmount()); container.remove(); useStore.getState().releaseAccountSync() })
-it('confirms removal from the calendar by applying the entire personal week, not deleting a single day', async () => {
+it('opens the assigned workout from the calendar and keeps removal behind its own confirmation', async () => {
  mocks.repo.planLibrary.mockResolvedValue({items:[self,{...pro,workout_updates:{monday:'v1'},plan_update:{next_version:pro.version}}],total:2})
  await render(); const before = useStore.getState().S
  await act(async () => activeCalendar().querySelector('.plan-day.on').click())
+ expect(mocks.navigate).toHaveBeenCalledWith('/plan/r/assigned')
+ expect(useUI.getState().sheets).toHaveLength(0)
+ expect(activeCalendar().querySelector('.plan-day:not(.on)').disabled).toBe(true)
+ await click('Retirar plano profissional')
  expect(container.textContent).toContain('Retirar plano profissional?')
  expect(useStore.getState().S).toBe(before); expect(mocks.repo.applyLibraryPlan).not.toHaveBeenCalled()
  await click('Cancelar'); expect(useStore.getState().S).toBe(before)
- await act(async () => activeCalendar().querySelector('.plan-day.on').click())
+ await click('Retirar plano profissional')
  await click('Aplicar meus treinos')
  expect(mocks.repo.applyLibraryPlan.mock.calls).toEqual([['self', 2]])
  expect(useStore.getState().S).toMatchObject({ week: { 2: 'personal' }, assignedProgram: null, activeLibraryId: 'self' })

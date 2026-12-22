@@ -1,0 +1,90 @@
+/* Keep the student and the next action visible together on a phone. */
+.student-workspace .management-header,.student-plan-editor .management-header { flex-wrap:nowrap; align-items:center; margin-bottom:12px }
+.student-workspace .management-header .app-header-main { min-width:0 }
+.student-workspace .management-header h1 { font-size:clamp(21px,5.6vw,26px); line-height:1.25 }
+.student-workspace .professional-student-identity { min-width:0; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px 12px; margin:0 }
+.student-workspace .professional-student-heading { min-width:0; gap:10px; grid-column:1 }
+.student-workspace .professional-student-heading-text p { font-size:13px; color:var(--label-2); line-height:1.4; margin:0 }
+.student-workspace .professional-student-heading .management-avatar { flex:none; border-radius:50% }
+.student-workspace .professional-student-expand { grid-row:1; grid-column:2; gap:6px; font-size:14px; font-weight:550; text-decoration:none; cursor:pointer; padding:8px 0 }
+.student-workspace .professional-student-expand .icn { color:var(--label-2) }
+.student-workspace .professional-student-facts { grid-column:1/-1; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px 14px; margin:0; padding:12px 0; border-block:1px solid var(--sep) }
+.student-workspace .professional-student-facts dt,.professional-student-details .professional-student-facts dt { opacity:1; color:var(--label-2); font-size:13px; line-height:1.4 }
+.student-workspace .professional-student-facts dd { margin:3px 0 0; font-size:16px; line-height:1.35; overflow-wrap:anywhere }
+.student-workspace .professional-student-tools,.student-workspace .student-plan-links { display:grid; gap:10px; grid-template-columns:repeat(2,minmax(0,1fr)) }
+.student-workspace .professional-student-tools a,.student-workspace .management-button,.student-week-overview > a,.student-latest-activity a { min-height:46px; display:flex; align-items:center; gap:8px; text-decoration:none; overflow-wrap:anywhere }
+.student-workspace .professional-student-tools a { background:var(--surface); border:1px solid var(--sep); padding:8px 10px; border-radius:10px; font-size:14px; line-height:1.3 }
+.student-workspace a .icn { flex:none }
+.student-workspace .student-plan-links { margin-top:8px; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) }
+.student-workspace .student-plan-links .management-button:only-child { grid-column:1/-1 }
+.student-workspace .student-plan-links .management-button { font-size:15px; padding-inline:8px }
+.student-workspace .professional-student-overview,.student-workspace .professional-student-training { gap:16px }
+.student-workspace .professional-plan-state { min-width:0; grid-template-columns:minmax(0,1fr); gap:6px; padding:16px; overflow-wrap:anywhere }
+.student-workspace .professional-plan-state :is(h2,h3) { font-size:14px; line-height:1.4; font-weight:500; color:var(--label-2); margin:0 }
+.student-workspace .professional-plan-state p { margin:0; font-size:18px; line-height:1.4; font-weight:650 }
+.student-workspace .professional-plan-state p[data-empty=true] { font-weight:400; color:var(--empty-label); font-size:15px }
+.student-workspace .professional-student-training .professional-plan-state { gap:14px }
+.student-workspace .professional-student-training .professional-plan-state p { font-size:16px }
+.student-workspace .student-draft p { display:grid; gap:4px; margin:0 0 12px }
+.student-workspace .student-draft .management-button { width:100% }
+.student-workspace .professional-student-overview h2:not(.professional-plan-state h2),.student-workspace .professional-execution-history h2 { font-size:18px; margin:0 0 6px }
+.student-workspace .student-latest-activity a,.student-workspace .student-week-overview > a { justify-content:space-between; font-size:15px }
+.student-latest-activity small { display:block; margin-top:3px }
+.student-workspace .student-latest-activity p,.student-workspace .student-week-overview p { margin:0; font-size:14px }
+.student-workspace .student-week-overview,.student-workspace .professional-insights-preview { margin:0; padding-top:16px; border-top:1px solid var(--sep) }
+.student-workspace .professional-insights-preview > a { min-height:44px; display:flex; align-items:center }
+.student-workspace .professional-summary-metrics { gap:10px; margin:12px 0; grid-template-columns:repeat(3,minmax(0,1fr)) }
+.student-workspace .professional-summary-metrics:has(>div:nth-child(4)) { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.student-workspace .professional-summary-metrics dt { font-size:13px; overflow-wrap:anywhere }
+.student-workspace .professional-summary-metrics dd { font-size:22px; margin:3px 0 0; overflow-wrap:anywhere }
+.student-workspace .professional-student-evolution,.student-workspace .professional-private-notes,.student-workspace .professional-execution-history { display:grid; min-width:0; gap:12px }
+.student-workspace .professional-student-evolution :is(h2,h3,p),.student-workspace .professional-private-notes :is(h2,p) { margin:0 }
+.student-workspace .professional-student-evolution > h2:not(:first-child) { padding-top:18px; border-top:1px solid var(--sep) }
+.student-workspace .professional-student-evolution .professional-chart-grid section { display:grid; gap:10px; align-content:start }
+.student-workspace .professional-private-notes > p { font-size:14px; color:var(--label-2) }
+.student-workspace .professional-private-notes textarea { min-height:108px }
+.student-workspace .professional-private-note { border:none; background:none; padding:12px 0; border-radius:0; border-top:1px solid var(--sep) }
+.student-history-toolbar { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px }
+.student-workspace .professional-history-filters { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.student-workspace .professional-history-filters input { width:100%; min-width:0; border:1px solid var(--sep); border-radius:8px; padding:6px; background:var(--bg); color:var(--label) }
+.student-workspace .student-sent-versions,.student-workspace .professional-historical-plan { border-top:1px solid var(--sep) }
+.student-workspace .student-sent-versions summary { min-height:50px; display:grid; align-content:center; overflow-wrap:anywhere; padding-block:8px }
+.student-workspace .professional-historical-plan summary span { font-size:14px; color:var(--label-2) }
+.student-workspace .professional-execution-card summary { overflow-wrap:anywhere }
+
+.student-plan-start { display:grid; gap:10px; min-width:0 }
+.student-plan-start .btn { justify-content:flex-start; min-height:50px }
+.student-plan-editor .professional-plan-state { display:grid; gap:6px; grid-template-columns:minmax(0,1fr); padding:10px 14px; border:none; border-radius:10px; background:var(--surface) }
+.student-plan-editor .professional-plan-state p { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 10px; margin:0; font-size:14px; color:var(--label-2) }
+.student-plan-editor .professional-plan-state strong { color:var(--label); font-weight:600 }
+.student-plan-editor .professional-plan-state[data-pending=true] { border-left:3px solid var(--orange) }
+.student-plan-editor .student-plan-sources { flex-wrap:wrap; gap:8px }
+.student-plan-editor .management-plan-actions:not(.professional-review-actions) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding:10px 0 }
+.student-plan-editor .management-plan-actions:not(.professional-review-actions) > .btn { min-width:0; width:100%; min-height:48px; height:100%; padding-inline:6px; font-size:15px }
+.student-plan-editor .professional-source-picker { min-width:0 }
+@media(max-width:699px) {
+ .student-workspace .professional-student-facts { grid-template-columns:repeat(2,minmax(0,1fr)) }
+ .student-workspace .professional-history-filters { grid-template-columns:repeat(2,minmax(0,1fr)) }
+ .student-workspace .professional-history-filters label:first-child { grid-column:1/-1 }
+ .student-workspace .student-history-toolbar .searchf { margin:0; min-width:0 }
+ .student-workspace .professional-student-contact-action:empty { display:none }
+}
+@media(max-width:370px) {
+ .student-workspace .professional-student-heading { gap:6px }
+ .student-workspace .professional-student-expand { font-size:13px }
+ .student-workspace .professional-student-tools a { padding:8px; font-size:13px }
+ .student-workspace .student-plan-links { grid-template-columns:minmax(0,1fr) auto }
+ .student-workspace .professional-history-filters { grid-template-columns:minmax(0,1fr) }
+ .student-workspace .professional-history-filters label { min-width:0 }
+}
+@media(min-width:960px) {
+ .student-workspace .professional-student-training .professional-plan-state { grid-template-columns:repeat(2,minmax(0,1fr)) }
+ .student-workspace .professional-student-training .professional-plan-state > small { grid-column:1/-1 }
+ .student-workspace .professional-summary-metrics:has(>div:nth-child(4)) { grid-template-columns:repeat(4,minmax(0,1fr)) }
+ .student-workspace .professional-student-tools a { justify-content:center }
+ .student-plan-start { max-width:560px }
+}
+
+.student-workspace .student-chart-summary { display:flex; gap:8px 14px; justify-content:space-between; align-items:baseline; flex-wrap:wrap }
+.student-workspace .student-chart-summary strong { font-size:22px }
+.student-workspace .professional-chart-grid section { min-width:0 }

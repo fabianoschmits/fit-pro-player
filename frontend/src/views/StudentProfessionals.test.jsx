@@ -36,3 +36,20 @@ it('does not change the selected plan or load prescriptions when listing profess
  expect(mocks.repo.version).not.toHaveBeenCalled()
  expect(container.querySelector('a[href="/plan"]')).not.toBeNull()
 })
+
+it('opens received materials without embedding the full plan library in the professional directory',async()=>{
+ await render()
+ expect(container.querySelector('a[href="/student/professionals/materials"][aria-label="Planos recebidos"]')).not.toBeNull()
+ expect(container.querySelector('.plan-library')).toBeNull()
+})
+
+it('finds a linked professional by name and can clear a local search',async()=>{
+ mocks.repo.studentProfessionals.mockResolvedValue(['Ana Silva','Bruno Reis','Carla Souza','Daniel Lima'].map((professionalName,index)=>({professionalId:`p${index}`,professionalName})))
+ await render()
+ const input=container.querySelector('input[aria-label="Buscar por nome"]')
+ expect(input).not.toBeNull()
+ await act(async()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'Carla');input.dispatchEvent(new Event('input',{bubbles:true}))})
+ expect(container.querySelectorAll('.management-person-link')).toHaveLength(1)
+ expect(container.querySelector('.management-person-link').textContent).toContain('Carla Souza')
+ expect(mocks.repo.studentProfessionals).toHaveBeenCalledTimes(1)
+})

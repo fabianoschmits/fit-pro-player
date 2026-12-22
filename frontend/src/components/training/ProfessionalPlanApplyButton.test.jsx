@@ -23,7 +23,7 @@ function Sheets() {
 }
 let root, container, log
 const button = label => [...container.querySelectorAll('[data-modal] button'), ...container.querySelectorAll('button')].find(item => item.textContent === label || (label === 'Usar este plano' && item.textContent === 'Aplicar plano' && !item.closest('[data-modal]')))
-const render = async (page = 'button') => { await act(async () => root.render(<MemoryRouter initialEntries={[page === 'detail' ? '/student/professionals/pro?section=training' : '/student/professionals/materials']}><Routes><Route path={page === 'detail' ? '/student/professionals/:professionalId' : '*'} element={page === 'detail' ? <StudentProfessionalDetail /> : page === 'materials' ? <StudentProfessionalMaterials /> : <ProfessionalPlanApplyButton personal={page === 'personal'} libraryPlanId="library" versionId="v2" repo={mocks.repo} />} /></Routes><Sheets /></MemoryRouter>)); if(page==='materials') await act(async()=>container.querySelector('summary')?.click()) }
+const render = async (page = 'button') => { await act(async () => root.render(<MemoryRouter initialEntries={[page === 'detail' ? '/student/professionals/pro?section=training&material=assignment' : '/student/professionals/materials']}><Routes><Route path={page === 'detail' ? '/student/professionals/:professionalId' : '*'} element={page === 'detail' ? <StudentProfessionalDetail /> : page === 'materials' ? <StudentProfessionalMaterials /> : <ProfessionalPlanApplyButton personal={page === 'personal'} libraryPlanId="library" versionId="v2" repo={mocks.repo} />} /></Routes><Sheets /></MemoryRouter>)); if(page==='materials') await act(async()=>container.querySelector('summary')?.click()) }
 const click = async label => act(async () => button(label).click())
 beforeEach(async () => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -33,9 +33,10 @@ beforeEach(async () => {
   useStore.setState({ S: { ...structuredClone(DEF), profile: { name: 'Aluno', birthDate: '1990-01-01', sex: 'male', heightCm: 180, startWeight: 80, goal: 'build_muscle', experience: 'beginner', completedAt: '2026-11-01' }, planServerRevision: 2, activeLibraryId: 'library', assignedProgram: { programId: 'program', versionId: 'v1' } } })
   useUI.setState({ sheets: [] })
   mocks.repo.applyLibraryPlan.mockResolvedValue(response())
-  mocks.repo.planLibrary.mockResolvedValue({items:[{id:'library',source_type:'professional',professional_name:'Ana',available:true,title:'Força',version:{id:'v2',version_number:2,weekly_plan:{}}}],total:1,selectedId:'library'})
+  const week = { monday: [{ exerciseId:'0043',sets:3,reps:10,load:25,rest:90 }] }
+  mocks.repo.planLibrary.mockResolvedValue({items:[{id:'library',source_type:'professional',professional_name:'Ana',available:true,title:'Força',version:{id:'v2',version_number:2,weekly_plan:week}}],total:1,selectedId:'library'})
   mocks.repo.studentProfessionals.mockResolvedValue([{ professionalId: 'pro', professionalName: 'Ana' }])
-  mocks.repo.studentProfessionalDetail.mockResolvedValue({ professional: { professionalId: 'pro', professionalName: 'Ana' }, relationship: { id: 'link', status: 'active' }, materials: [{ assignmentId: 'assignment', programId: 'program', versionId: 'v2', libraryPlanId: 'library', status: 'active', title: 'Força', weeklyPlan: {} }] })
+  mocks.repo.studentProfessionalDetail.mockResolvedValue({ professional: { professionalId: 'pro', professionalName: 'Ana' }, relationship: { id: 'link', status: 'active' }, materials: [{ assignmentId: 'assignment', programId: 'program', versionId: 'v2', libraryPlanId: 'library', status: 'active', title: 'Força', weeklyPlan: week }] })
   log = vi.spyOn(console, 'error').mockImplementation(() => {})
   container = document.createElement('div'); document.body.append(container); root = createRoot(container)
 })

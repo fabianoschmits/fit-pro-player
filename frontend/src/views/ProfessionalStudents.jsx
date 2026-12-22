@@ -3,7 +3,7 @@ import { appErrorMessage } from '../lib/app-errors.js'
 import useRelationshipRefresh from '../components/useRelationshipRefresh.js'
 import Link from '../components/ManagementLink.jsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useLocation, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider.jsx'
 import { createProfessionalWorkflowRepository } from '../lib/professional-workflow.js'
 import { getBrowserSupabaseClient } from '../lib/supabase-client.js'
@@ -17,11 +17,18 @@ const filters = [['active','Ativos'],['attention','Atenção'],['without_program
 const listTitles = {active:'Alunos ativos',attention:'Alunos que precisam de atenção',without_program:'Alunos sem plano',inactive:'Alunos inativos'}
 
 function StudentRecord({student, backTo}) {
+ const navigate=useNavigate()
+ const destination=`/professional/students/${student.studentUserId}`
  const inactive=student.relationshipStatus==='revoked'
  const reasons=student.attentionReasons || []
- const status=inactive?'Inativo':reasons.includes('draft')?'Alterações não enviadas':!student.currentProgram?'Sem plano de treino':reasons.length?'Precisa de atenção':'Plano atualizado'
+ const status=inactive?'Inativo':reasons.includes('draft')?'Alterações não enviadas':!student.currentProgram?'Vínculo ativo':reasons.length?'Precisa de atenção':'Plano atualizado'
  const tone=inactive?'neutral':reasons.includes('draft')?'warning':!student.currentProgram?'neutral':reasons.length?'error':'success'
- return <Link className="professional-student-row" aria-label={`Abrir perfil de ${student.displayName}`} state={{studentsBackTo:backTo,studentsScroll:window.scrollY}} to={`/professional/students/${student.studentUserId}`}>
+ const openStudent=event=>{
+  if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return
+  event.preventDefault()
+  navigate(destination,{state:{studentsBackTo:backTo,studentsScroll:window.scrollY}})
+ }
+ return <Link className="professional-student-row" aria-label={`Abrir perfil de ${student.displayName}`} onClick={openStudent} to={destination}>
   <div className="professional-student-row-person"><ManagementAvatar name={student.displayName} avatarRef={student.avatarRef} userId={student.studentUserId}/><div><strong>{student.displayName}</strong><small>{inactive ? `Vínculo encerrado${student.revokedAt ? ` em ${professionalDate(student.revokedAt)}` : ''}` : student.relationshipCreatedAt ? `Aluno desde ${professionalDate(student.relationshipCreatedAt)}` : 'Aluno vinculado'}</small></div></div>
   <div className="professional-student-row-plan"><span data-empty={!student.currentProgram || undefined}>{student.currentProgram ? student.currentProgram.title || 'Plano sem título' : 'Sem plano de treino'}</span><small data-empty={!student.lastActivityAt || undefined}>{student.lastActivityAt ? `Última atividade em ${professionalDate(student.lastActivityAt)}` : 'Sem atividade registrada'}</small></div>
   <ManagementStatus tone={tone}>{status}</ManagementStatus>
@@ -40,7 +47,7 @@ export default function ProfessionalStudents() {
  const requesting=useRef(false)
  const cache=useRef({key:null,pages:new Map()})
  useRelationshipRefresh(() => {cache.current={key:null,pages:new Map()};setRetry(value => value + 1)})
- useEffect(()=>{let alive=true;requesting.current=true;setLoading(true);setError('');const timer=setTimeout(()=>(async()=>{const key=`${user?.id}:${query}:${status}:${retry}`;if(cache.current.key!==key)cache.current={key,pages:new Map()};const pages=cache.current.pages;for(let start=0;start<=offset;start+=20){if(!alive)return null;if(!pages.has(start)){const next=await repo.studentPage({search:query,status,offset:start,limit:20});if(!alive)return null;pages.set(start,next)}if(!pages.get(start).hasMore)break}const loaded=[...pages.entries()].filter(([start])=>start<=offset).sort(([a],[b])=>a-b).map(([,page])=>page);return {...loaded.at(-1),items:[...new Map(loaded.flatMap(page=>page.items).map(item=>[item.studentUserId,item])).values()]}})().then(result=>{if(alive&&result){setPage(result);setPageKey(resultKey);setError('')}}).catch((failure)=>{if(alive)setError(appErrorMessage(failure, 'Não foi possível carregar os alunos.'))}).finally(()=>{if(alive){requesting.current=false;setLoading(false)};if(alive&&location.state?.studentsScroll)requestAnimationFrame(()=>window.scrollTo(0,location.state.studentsScroll))}),200);return()=>{alive=false;clearTimeout(timer)}},[repo,user?.id,query,status,offset,retry,resultKey,location.state?.studentsScroll])
+ useEffect(()=>{let alive=true;requesting.current=true;setLoading(true);setError('');const timer=setTimeout(()=>(async()=>{const key=`${user?.id}:${query}:${status}:${retry}`;if(cache.current.key!==key)cache.current={key,pages:new Map()};const pages=cache.current.pages;for(let start=0;start<=offset;start+=20){if(!alive)return null;if(!pages.has(start)){const next=await repo.studentPage({search:query,status,offset:start,limit:20});if(!alive)return null;pages.set(start,next)}if(!pages.get(start).hasMore)break}const loaded=[...pages.entries()].filter(([start])=>start<=offset).sort(([a],[b])=>a-b).map(([,page])=>page);return {...loaded.at(-1),items:[...new Map(loaded.flatMap(page=>page.items).map(item=>[item.studentUserId,item])).values()]}})().then(result=>{if(alive&&result){setPage(result);setPageKey(resultKey);setError('')}}).catch((failure)=>{if(alive)setError(appErrorMessage(failure, 'Não foi possível carregar os alunos.'))}).finally(()=>{if(alive){requesting.current=false;setLoading(false)};if(alive&&Number.isFinite(location.state?.studentsScroll))requestAnimationFrame(()=>window.scrollTo(0,location.state.studentsScroll))}),200);return()=>{alive=false;clearTimeout(timer)}},[repo,user?.id,query,status,offset,retry,resultKey,location.state?.studentsScroll])
  useEffect(()=>{const refresh=()=>setRetry(value=>value+1);window.addEventListener('professional-plan-selection-changed',refresh);return()=>window.removeEventListener('professional-plan-selection-changed',refresh)},[])
  const filtered=Boolean(query || status!=='active')
  const clearFilters=()=>setParams(previous=>{const next=new URLSearchParams(previous);next.delete('q');next.delete('status');next.delete('offset');return next},{replace:true})

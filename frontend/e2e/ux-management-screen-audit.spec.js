@@ -8,7 +8,7 @@ const stamp='2026-10-15T12:00:00Z', name='Ana Carolina de Oliveira', plan={monda
 const program={id:PROGRAM,professional_user_id:USER,title:'Força e condicionamento',description:'Progressão individual com atenção à técnica.',archived:false,workout_count:1,weekly_plan:plan}
 const version={id:VERSION,program_id:PROGRAM,version_number:2,weekly_plan:plan,published_at:stamp}
 const person={professional_user_id:PRO,relationship_id:'relationship',professional_name:name,bio:'Acompanhamento individual de força e condicionamento.',specialties:['musculação','condicionamento físico'],city_region:'São Paulo e online',registration_type:'CREF',registration_number:'012345-G/SP',verification_status:'verified',linked_at:stamp,received_count:1}
-const material={assignment_id:ASSIGNMENT,program_id:PROGRAM,version_id:VERSION,title:program.title,status:'active',version_number:2,assigned_at:stamp,published_at:stamp,weekly_plan:plan}
+const material={assignment_id:ASSIGNMENT,library_plan_id:'received-plan',program_id:PROGRAM,version_id:VERSION,title:program.title,status:'active',version_number:2,assigned_at:stamp,published_at:stamp,weekly_plan:plan}
 const state=stateFixture(), draft={id:'plan-draft',student_id:STUDENT,relationship_id:'fixture-cycle',title:program.title,revision:1,sent_revision:0,updated_at:stamp,workspace:{...state,routines:[{id:'routine-a',name:'Treino A',emoji:'dumbbell',ex:[{id:'0025',sets:3,reps:10,weight:25,rest:90}]}],week:{1:'routine-a'}}}
 const account={user_id:STUDENT,display_name:name,email:'ana@example.invalid',roles:['professional'],professional_name:name,has_professional_profile:true,verification_status:'pending',created_at:stamp,city_region:'São Paulo',registration_type:'CREF',registration_number:'012345-G/SP'}
 const request={id:'request-a',student_user_id:STUDENT,professional_user_id:USER,display_name:name,status:'pending',created_at:stamp}
@@ -21,7 +21,7 @@ const rpc={
   professional_client_summaries:[{student_user_id:STUDENT,display_name:name,relationship_created_at:stamp}],professional_student_note:{body:'',updated_at:null},list_professional_student_notes:[{id:'note-a',body:'Preferência por treinos no período da manhã.',created_at:stamp}],professional_executions_page:{items:[],total:0,offset:0,has_more:false},
   professional_link_requests_page:{items:[request],total:1},professional_link_request_detail:request,
   professional_invites:[{id:'personal',code:'ANASOUZA',status:'pending',kind:'code',is_personal:true,created_at:stamp},{id:'generated',code:'A1B2C3D4E5',status:'pending',kind:'code',is_personal:false,created_at:stamp}],
-  student_professional_cards:[person],student_link_requests:[],student_professional_detail:[{professional:person,relationship:{id:'relationship',status:'active',linked_at:stamp},materials:[material],executions:[]}],preview_professional_invite:[{...person,professional_name:name}],
+  athlete_plan_library_page:{items:[{id:'received-plan',source_type:'professional',title:program.title,professional_name:name,version,available:true,created_at:stamp}],total:1},student_professional_cards:[person],student_link_requests:[],student_professional_detail:[{professional:person,relationship:{id:'relationship',status:'active',linked_at:stamp},materials:[material],executions:[]}],preview_professional_invite:[{...person,professional_name:name}],
   get_professional_insights_context:{items:[],total:0,hasMore:false},training_cycles_context:[],program_assignments:[],
   ops_overview:[{user_count:26,professional_count:8,pending_verification_count:3,new_users_7d:5}],ops_list_users:[account],ops_user_detail:[account],ops_list_professionals:[account],
   ops_user_training:{has_snapshot:true,profile:state.profile,routines:state.routines,week:state.week,workout_count:0,recent_workouts:[],bodyweight:[{d:'2026-10-10',w:68}]},
@@ -34,10 +34,11 @@ const rpc={
   ops_list_notifications:{items:[{id:'notification-a',kind:'support',title:'Mensagem recebida',body:'Ana enviou uma dúvida sobre o plano semanal.',target_path:`/console/support/${TICKET}`,created_at:stamp,read_at:null}],unread_count:1,has_more:false},ops_mark_notifications_read:null,
 }
 
-for (const auditWidth of [390,1440]) test(`management and console screen audit at ${auditWidth}`,async({page},testInfo)=>{
+const auditRoot = process.env.FPP_MANAGEMENT_AUDIT_DIR || '../output/ux-management-2026-12-20/management-audit'
+for (const auditWidth of [320,390,1440]) test(`management and console screen audit at ${auditWidth}`,async({page},testInfo)=>{
  test.skip(testInfo.project.name!=='desktop-chromium','One explicit mobile viewport matrix')
  test.setTimeout(240000)
- const output=resolve(`../output/ux-management-2026-12-20/management-audit/${auditWidth}`);mkdirSync(output,{recursive:true})
+ const output=resolve(auditRoot,String(auditWidth));mkdirSync(output,{recursive:true})
  const manifest=[],errors=[];page.on('pageerror',error=>errors.push(error.message))
  await page.setViewportSize({width:auditWidth,height:960});await page.emulateMedia({reducedMotion:'reduce'});await seed(page,{professional:true,roles:['professional','admin'],rpc})
  // Each route is an independent review sample; do not carry an unfinished invite handoff into the next page.
@@ -46,6 +47,11 @@ for (const auditWidth of [390,1440]) test(`management and console screen audit a
    await expect(page.locator('.management-content .fpp-skeleton,.console-main .fpp-skeleton,.fi-skeleton')).toHaveCount(0)
    await expect(page.locator('h1').first()).toBeVisible()
    await expect(page.locator('main,.periodization-view').getByText(/^Carregando(?:[ .…]|$)/)).toHaveCount(0)
+   if (slug === 'professional-request') {
+     const name = page.locator('.management-person-strip h2')
+     await expect(name).toBeVisible()
+     expect(await name.evaluate(el => el.getBoundingClientRect().width)).toBeGreaterThanOrEqual(180)
+   }
    const overflow=await page.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth}))
    expect.soft(overflow.scrollWidth,slug).toBeLessThanOrEqual(overflow.width+1)
    expect.soft(errors,slug).toEqual([])
@@ -58,9 +64,9 @@ for (const auditWidth of [390,1440]) test(`management and console screen audit a
  const entries=[
  ['/student/professionals','student-professionals'],['/student/professionals/add','student-add'],['/student/professionals/materials','student-materials'],
  ...['summary','training','history','relationship'].map(section=>[`/student/professionals/${PRO}?section=${section}`,`student-detail-${section}`,section==='history'?'empty execution history':undefined]),
- ['/invite/A1B2C3D4E5','invite-preview'],['/professional','professional-dashboard'],['/professional/insights','professional-insights','explicit empty insight list'],['/professional/profile','professional-profile'],['/professional/profile/edit','professional-profile-edit'],
+ [`/student/professionals/${PRO}?section=training&material=${ASSIGNMENT}`,'student-material-preview'],['/invite/A1B2C3D4E5','invite-preview'],['/professional','professional-dashboard'],['/professional/insights','professional-insights','explicit empty insight list'],['/professional/profile','professional-profile'],['/professional/profile/edit','professional-profile-edit'],
  ['/professional/invites','professional-invites'],['/professional/invites?section=create','professional-invite-create'],['/professional/invites?code=A1B2C3D4E5','professional-invite-detail'],['/professional/students','professional-students'],
- ...['summary','training','history','notes','relationship'].map(section=>[`/professional/students/${STUDENT}?section=${section}`,`professional-student-${section}`,section==='history'?'empty execution history':undefined]),
+ ...['summary','training','evolution','history','notes','relationship'].map(section=>[`/professional/students/${STUDENT}?section=${section}`,`professional-student-${section}`,section==='history'?'empty execution history':undefined]),
  [`/professional/students/${STUDENT}/plan`,'professional-student-plan'],[`/professional/students/${STUDENT}/plan/r/routine-a`,'professional-student-routine'],['/professional/requests/request-a','professional-request'],
  ['/professional/templates','professional-templates'],['/professional/templates/new','professional-template-create'],[`/professional/templates/${PROGRAM}`,'professional-template-detail'],[`/professional/templates/${PROGRAM}/edit`,'professional-template-edit'],
  ['/professional/periodization','professional-cycles','explicit empty cycle list'],[`/professional/students/${STUDENT}/periodization`,'professional-student-cycles','explicit empty student cycle list'],
@@ -87,7 +93,7 @@ test('professional cycle editors return to their management context', async ({pa
  await page.setViewportSize({width:320,height:900})
  await page.emulateMedia({reducedMotion:'reduce'})
  await seed(page,{professional:true,roles:['professional'],rpc})
- const output=resolve('../output/ux-management-2026-12-20/management-audit/320');mkdirSync(output,{recursive:true})
+ const output=resolve(auditRoot,'320');mkdirSync(output,{recursive:true})
  for(const [path,back,slug] of [['/professional/periodization','/professional','cycle-editor'],[`/professional/students/${STUDENT}/periodization`,`/professional/students/${STUDENT}`,'student-cycle-editor']]){
   await page.goto('/#'+path)
   await page.getByRole('button',{name:'Novo ciclo',exact:true}).click()

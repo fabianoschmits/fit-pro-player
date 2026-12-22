@@ -148,3 +148,15 @@ it('applies an updated professional week once, including unchanged days, while r
  expect(useStore.getState().S.assignedProgram.versionId).toBe('version-v2')
  expect(useUI.getState().sheets).toHaveLength(0)
 })
+
+it('keeps a pending update visible ahead of older plans without activating the new version', async () => {
+ const newer = { ...delivery(), title:'Revisão', plan_update:{is_first:false} }
+ const earlier = Array.from({ length:6 }, (_,i)=>({...delivery(),id:'earlier-'+i,title:'Outra semana '+i}))
+ mocks.page.mockResolvedValue({ items:[...earlier,newer],total:7 })
+ useStore.setState({S:{...useStore.getState().S,activeLibraryId:'delivery',assignedProgram:{versionId:'previous'}}})
+ await act(async()=>root.render(<PlanLibrary />))
+ expect(container.querySelector('.plan-library-chooser [aria-pressed=true]').textContent).toBe('Treino do profissional')
+ expect(container.querySelector('.professional-plan-preview h4').textContent).toBe('Revisão')
+ expect(container.querySelector('.professional-plan-preview').textContent).toContain('Usar este plano')
+ expect(mocks.apply).not.toHaveBeenCalled()
+})

@@ -10,3 +10,9 @@
 .fi-root .fi-kpi strong{font-variant-numeric:tabular-nums}
 .fi-kpi [data-empty="true"]{color:var(--empty-label);font-weight:400;opacity:1}
 @media(max-width:360px){.fi-root .fi-donut{flex-wrap:wrap}.fi-root .fi-kpis{gap:8px}.fi-root .fi-filter-row{flex-wrap:wrap}}
+
+@media(max-width:539px){
+ .fi-root .fi-filter-row { display:grid; grid-template-columns:minmax(0,1fr); gap:6px }
+ .fi-root .fi-filter-row summary { min-height:44px }
+ .fi-root .fi-filter-row :is(select,input) { min-height:44px; font-size:16px }
+}

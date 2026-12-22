@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import {act} from 'react'
 import {createRoot} from 'react-dom/client'
-import {MemoryRouter} from 'react-router-dom'
+import {MemoryRouter,Routes,Route,Link,useLocation} from 'react-router-dom'
 import {beforeEach,afterEach,it,expect,vi} from 'vitest'
 const mocks=vi.hoisted(()=>({repo:{studentPage:vi.fn()}}))
 vi.mock('../auth/AuthProvider.jsx',()=>({useAuth:()=>({user:{id:'pro'}})}))
@@ -62,4 +62,49 @@ it('identifies a partial result count and keeps plan and activity readable in th
  expect(student.getAttribute('aria-label')).toBe('Abrir perfil de Ana')
  expect(student.textContent).toContain('Força')
  expect(student.textContent).toContain('Última atividade')
+})
+
+it('shows the missing plan once and keeps relationship status distinct',async()=>{
+ mocks.repo.studentPage.mockResolvedValueOnce({items:[{studentUserId:'s',displayName:'Ana',currentProgram:null,attentionReasons:[]}],total:1})
+ await render()
+ const student=container.querySelector('a[href="/professional/students/s"]')
+ expect(student.textContent.match(/Sem plano de treino/g)).toHaveLength(1)
+ expect(student.querySelector('.management-status').textContent).toBe('Vínculo ativo')
+})
+
+function StudentDestination(){
+ const location=useLocation()
+ return <><output data-return-state>{JSON.stringify(location.state)}</output><Link to={location.state.studentsBackTo} state={{studentsScroll:location.state.studentsScroll}}>Voltar à lista</Link></>
+}
+
+it.each([0,720])('captures scroll %d when opening a student and restores the filtered list on return',async scroll=>{
+ const originalScroll=Object.getOwnPropertyDescriptor(window,'scrollY')
+ const scrollTo=vi.spyOn(window,'scrollTo').mockImplementation(()=>{})
+ try{
+  Object.defineProperty(window,'scrollY',{configurable:true,value:40})
+  await act(async()=>root.render(<MemoryRouter initialEntries={['/professional/students?q=Ana&status=attention']}><Routes><Route path="/professional/students" element={<ProfessionalStudents/>}/><Route path="/professional/students/:studentId" element={<StudentDestination/>}/></Routes></MemoryRouter>))
+  await act(async()=>vi.advanceTimersByTimeAsync(220))
+  Object.defineProperty(window,'scrollY',{configurable:true,value:scroll})
+  await act(async()=>container.querySelector('a[href="/professional/students/s"]').click())
+  expect(JSON.parse(container.querySelector('[data-return-state]').textContent)).toEqual({studentsBackTo:'/professional/students?q=Ana&status=attention',studentsScroll:scroll})
+  await act(async()=>container.querySelector('a[href="/professional/students?q=Ana&status=attention"]').click())
+  await act(async()=>vi.advanceTimersByTimeAsync(260))
+  expect(container.querySelector('input').value).toBe('Ana')
+  expect(mocks.repo.studentPage).toHaveBeenLastCalledWith({search:'Ana',status:'attention',offset:0,limit:20})
+  expect(scrollTo).toHaveBeenCalledWith(0,scroll)
+ }finally{
+  if(originalScroll)Object.defineProperty(window,'scrollY',originalScroll)
+  else delete window.scrollY
+  scrollTo.mockRestore()
+ }
+})
+
+it.each([{ctrlKey:true},{metaKey:true},{shiftKey:true},{altKey:true},{button:1}])('preserves native modified student links (%j)',async modifiers=>{
+ await render('/professional/students?q=Ana&status=attention')
+ const student=container.querySelector('a[href="/professional/students/s"]')
+ const click=new MouseEvent('click',{bubbles:true,cancelable:true,button:0,...modifiers})
+ await act(async()=>student.dispatchEvent(click))
+ expect(click.defaultPrevented).toBe(false)
+ expect(container.querySelector('a[href="/professional/students/s"]')).not.toBeNull()
+ expect(container.querySelector('input').value).toBe('Ana')
 })

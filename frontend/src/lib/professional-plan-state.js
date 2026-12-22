@@ -1,3 +1,7 @@
+export function assignmentLabel(assignment) {
+  return [assignment.program_title, assignment.version_number != null && 'v' + assignment.version_number].filter(Boolean).join(' · ') || '—'
+}
+
 export function deriveProfessionalPlanState({ assignments = [], draft = null, dirty = false, relationshipId = null, programId = null } = {}) {
   const selectedAssignment = assignments.find(item => item.is_selected === true) || null
   const program = programId || draft?.program_id

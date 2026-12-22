@@ -6,7 +6,7 @@ import { useStore } from '../store/useStore.js'
 import { useAuth } from '../auth/AuthProvider.jsx'
 import { effectiveRoutine } from '../lib/history.js'
 import { todayISO } from '../lib/format.js'
-import { t } from '../lib/i18n.js'
+import { getLang, t } from '../lib/i18n.js'
 
 import { getBrowserSupabaseClient } from '../lib/supabase-client.js'
 import { createProfessionalWorkflowRepository } from '../lib/professional-workflow.js'
@@ -30,6 +30,14 @@ function NavItemIcon({ item, resume, active, visible, activation, entryKey = und
     return <NavigationIcon name={iconName} resume={resume} active={active} visible={visible} activation={activation} entryKey={entryKey} />
   }
   return <Icon name={item.icon} />
+}
+
+function dockLabel(item, state) {
+  const compact = {
+    'prof-insights':'Alertas', 'prof-profile':'Perfil', 'prof-periodization':'Ciclos',
+    'student-list':'Equipe', 'ps-notes':'Notas',
+  }
+  return getLang() === 'pt' && compact[item.k] ? compact[item.k] : item.label(state)
 }
 
 function DockSlotButton({ item, active, state = undefined, visible, entryKey = undefined, onSelect }) {
@@ -79,13 +87,16 @@ function DockSlotButton({ item, active, state = undefined, visible, entryKey = u
   }
 
   const isAction = Boolean(item.action)
+  const fullLabel = item.label(state)
+  const shortLabel = dockLabel(item, state)
+  const accessibleLabel = fullLabel.includes(shortLabel) ? fullLabel : shortLabel + ' · ' + fullLabel
 
   // Query registry for specific icon morph between previous and current visual IDs
   const morph = transition.animating
     ? findIconMorph(transition.previousVisualId, transition.currentVisualId)
     : null
 
-  return <button type="button" data-tab-key={item.k}
+  return <button type="button" data-tab-key={item.k} aria-label={accessibleLabel}
     className={'corner-nav-tab' + (isAction ? ' corner-nav-tab--start' : '') + (active ? ' is-active' : '')}
     onClick={select} aria-current={active ? 'page' : undefined}>
     <span className="dock-slot-content">
@@ -94,7 +105,7 @@ function DockSlotButton({ item, active, state = undefined, visible, entryKey = u
           <span className="corner-nav-icon" style={{ visibility: morph ? 'hidden' : 'visible' }}>
             <NavItemIcon item={transition.previous} resume={Boolean(state.active)} active={false} visible={visible} activation={0} />
           </span>
-          <span>{transition.previous.label(state)}</span>
+          <span>{dockLabel(transition.previous,state)}</span>
         </span>
       )}
       <span className={'dock-slot-layer dock-slot-layer--current' + (transition.animating ? ' is-entering' : '')}>
@@ -105,7 +116,7 @@ function DockSlotButton({ item, active, state = undefined, visible, entryKey = u
             <NavItemIcon item={item} resume={Boolean(state.active)} active={active} visible={visible} activation={activation} entryKey={entryKey} />
           )}
         </span>
-        <span>{item.label(state)}</span>
+        <span>{shortLabel}</span>
       </span>
     </span>
   </button>
@@ -206,7 +217,13 @@ export default function TabBar({ onStart }) {
     if (routine?.ex.length) return onStart(routine.id)
     nav('/workout')
   }
-  const go = to => { setMoreOpen(false); nav(to, { state: /^\/professional\/students\//.test(loc.pathname) && /^\/professional\/students\//.test(to) ? loc.state : undefined }) }
+  const go = to => {
+    setMoreOpen(false)
+    const inStudent = /^\/professional\/students\//.test(loc.pathname)
+    const state = inStudent && /^\/professional\/students\//.test(to) ? loc.state
+      : inStudent && /^\/professional\/students(\?|$)/.test(to) ? { studentsScroll: loc.state?.studentsScroll } : undefined
+    nav(to, { state })
+  }
   const menuKeys = event => {
     const buttons = [...rootRef.current.querySelectorAll('[role="menuitem"]:not(:disabled)')]
     const current = buttons.indexOf(document.activeElement)
@@ -295,7 +312,7 @@ export default function TabBar({ onStart }) {
   })
   const studentMatch = loc.pathname.match(/^\/professional\/students\/([^/]+)/)
   if (studentMatch) groups.unshift([t('Students'), [
-    { icon: 'person2', title: t('Switch student'), to: professionalBackLocation(loc.state) },
+    { icon: 'person2', title: t('Switch student'), to: professionalBackLocation({studentsBackTo:loc.state?.studentsBackTo}) },
     ...[...PROFESSIONAL_STUDENT_SECTIONS, ['notes','Private notes','clipboard'], ['relationship','Vínculo','person2']].map(([section,label,icon]) => ({icon,title:t(label),to:professionalStudentSectionLocation(studentMatch[1],section,loc.search)})),
   ]])
   if (loc.pathname.startsWith('/student/professionals/')) {
@@ -308,11 +325,17 @@ export default function TabBar({ onStart }) {
   const preferredExtra = resolved.contextId === 'home'
     ? (communityBlocked||communityChecking?{icon:'person',label:'Conta',to:'/account'}:{ icon: 'heart', label: 'Comunidade', to: '/community' })
     : resolved.contextId === 'training'
-      ? { icon: 'dumbbell', label: t('Start workout'), to: '/workout' }
+      ? { icon: 'dumbbell', label: t('Start workout'), shortLabel: t('Start'), to: '/workout' }
       : resolved.contextId === 'workout'
         ? { icon: 'list', label: t('Exercises'), to: '/library' }
         : { icon: 'calendar', label: t('Plan'), to: '/plan' }
-  const candidates = [preferredExtra,
+  const managementExtras = resolved.contextId === 'professionalStudent'
+    ? [{icon:'person2', label:t('Students'), to:professionalBackLocation({studentsBackTo:loc.state?.studentsBackTo})}]
+    : resolved.contextId === 'professional' ? [
+      {icon:'envelope', label:t('Convites'), to:'/professional/invites'},
+      {icon:'clipboard', label:t('Templates'), to:'/professional/templates'},
+    ] : []
+  const candidates = [...managementExtras,preferredExtra,
     { icon: 'history', label: t('History'), to: '/history' },
     { icon: 'person', label: t('Account'), to: '/account' }]
   const extraNav = uniqueNavigationDestinations([...navItems, ...candidates])[navItems.length]
@@ -341,7 +364,7 @@ export default function TabBar({ onStart }) {
         <div id="corner-nav-main" className="corner-nav-main">
           {navItems.map((item, index) => <DockSlotButton key={`slot-${index}`} item={item} state={S} active={currentKey === item.k} visible={true} entryKey={loc.key} onSelect={() => item.action ? start() : go(item.to)} />)}
           <button type="button" className={`corner-nav-more-tab${loc.pathname === extraNav.to || (extraNav.to === '/community' && loc.pathname.startsWith('/community/')) ? ' is-active' : ''}`} aria-label={extraNav.label} aria-current={loc.pathname === extraNav.to || (extraNav.to === '/community' && loc.pathname.startsWith('/community/')) ? 'page' : undefined} onClick={() => go(extraNav.to)}>
-            <span className="corner-nav-icon"><Icon name={extraNav.icon} /></span><span>{extraNav.label}</span>
+            <span className="corner-nav-icon"><Icon name={extraNav.icon} /></span><span>{extraNav.shortLabel || extraNav.label}</span>
           </button>
         </div>
       </div>

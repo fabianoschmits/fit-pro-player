@@ -54,10 +54,10 @@ test('an account without professional access opens onboarding from More', async 
 
 test('a narrow workspace displays professionals and links to the plan library', async ({page}) => {
  await page.setViewportSize({width:320,height:780});await seed(page,{professional:true,rpc});await page.goto('/#/student/professionals')
- await expect(page.getByRole('link',{name:'Planos recebidos · Abrir biblioteca'})).toBeVisible()
+ await expect(page.getByRole('link',{name:'Planos recebidos',exact:true})).toHaveAttribute('href','#/student/professionals/materials')
  await expect(page.locator('.management-person-link')).toHaveCount(2)
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2)).toBe(true)
- await page.getByRole('link',{name:'Voltar ao aplicativo',exact:true}).click();await expect(page).toHaveURL(/#\/home$/)
+ await page.locator('.management-header .app-header-back').click();await expect(page).toHaveURL(/#\/home$/)
 })
 
 test('leaving the professional workspace returns to Home', async ({page}) => {
@@ -514,7 +514,8 @@ test('professional workspace flow 3 — receive, review and explicitly apply upd
   apply_library_plan:args=>{if(offline)return {__error:{status:503,body:{message:'offline'}}};expect(args.p_expected_revision).toBe(revision);revision++;applies++;state.activeLibraryId=newId;state.assignedProgram={versionId:VERSION};state.routines=[...state.routines.filter(r=>!r.assigned),{id:newRoutine,name:'Semana recebida',assigned:true,programVersionId:VERSION,assignmentId:ASSIGNMENT,assignedDayKey:'monday',ex:[{id:'0025',sets:3,reps:10,weight:25}]}];state.week={1:newRoutine};return {routines:routines(),schedule:schedule()}},
  }})
  await page.goto('/#/student/professionals')
- await page.locator('.professional-received-plan summary').click()
+ await page.getByRole('link',{name:L('Received plans'),exact:true}).click()
+ await page.locator('.professional-received-plan > summary').click()
  await expect(page.locator('.plan-library-review')).toContainText('Semana recebida')
  await workspaceGeometry(page,info)
  await page.locator('.plan-library-review').getByRole('button',{name:L('Apply update'),exact:true}).click()
@@ -532,7 +533,7 @@ test('professional workspace flow 3 — receive, review and explicitly apply upd
  await expect.poll(()=>applies).toBe(1)
  await expect(page.getByRole('dialog')).toHaveCount(0)
  await page.reload()
- await page.locator('.professional-received-plan summary').click()
+ await page.locator('.professional-received-plan > summary').click()
  await expect(page.locator('.plan-library-review').getByRole('button',{name:L('In use'),exact:true})).toBeDisabled()
  expect(state.routines.some(r=>r.id==='e2e-routine'&&!r.assigned)).toBe(true)
  const cached=await page.evaluate(user=>JSON.parse(localStorage.getItem('fpp_account_cache_v1:'+user)).state,USER)

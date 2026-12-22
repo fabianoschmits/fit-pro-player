@@ -10,7 +10,7 @@ import { createProfessionalWorkflowRepository } from '../../lib/professional-wor
 import { getBrowserSupabaseClient } from '../../lib/supabase-client.js'
 import { weeklyPlanToWorkspace } from '../../lib/training-workspace.js'
 import { DAYS } from '../../lib/professional-program.js'
-import { DAYN } from '../../lib/format.js'
+import { DAYN, exCount } from '../../lib/format.js'
 import { t } from '../../lib/i18n.js'
 import { Button } from '../ui.jsx'
 import { useUI } from '../../store/useUI.js'
@@ -25,14 +25,14 @@ const PAGE_SIZE = 5
 export function activePlanSource(state, items = []) {
   if (!state.activeLibraryId) return 'self'
   const item = items.find(entry => entry.id === state.activeLibraryId)
-  if (item?.source_type === 'self') return 'self'
-  if (item) return item.source_type === 'professional' && isProfessionalPlanActive(state, item.id, item.version?.id) ? 'professional' : 'self'
+  // A newer version can be visible before the athlete confirms the switch.
+  if (item && item.source_type !== 'professional') return 'self'
   return state.assignedProgram?.versionId ? 'professional' : 'self'
 }
 
-function PlanPreviewSheet({ item, state = undefined, routineId = undefined, close }) {
+function PlanPreviewSheet({ item, state = undefined, routineId = undefined }) {
   return <section className="plan-library-preview-sheet">
-    <div className="row between sheet-title-row"><h2>{item.title}</h2><Button size="sm" variant="tinted" onClick={close}>Fechar</Button></div>
+    <div className="row between sheet-title-row"><h2>{item.title}</h2></div>
     <p>{item.professional_name ? `Prof. ${item.professional_name}` : 'Criado por mim'}</p>
     <TrainingPlanPreview state={state} initialRoutineId={routineId} />
   </section>
@@ -59,7 +59,7 @@ function PlanUpdateSheet({ item, workout, close, acknowledge, onView }) {
   const day = diff.days.find(entry => entry.day === dayKey)
   const title = workout.routine?.name || day?.previousTitle || day?.nextTitle || 'Descanso'
   return <section className="plan-library-preview-sheet plan-update-sheet">
-    <div className="row between sheet-title-row"><h2>{update?.is_first ? 'Novo plano do seu profissional' : 'Treino atualizado'}</h2><Button size="sm" variant="tinted" onClick={close}>Fechar</Button></div>
+    <div className="row between sheet-title-row"><h2>{update?.is_first ? 'Novo plano do seu profissional' : 'Treino atualizado'}</h2></div>
     <p><strong>{title}{day?.previousTitle && day.previousTitle !== day.nextTitle ? ` · ${day.previousTitle} → ${day.nextTitle}` : ''}</strong><br />Prof. {item.professional_name || 'Profissional'}</p>
     {day?.type === 'added' && <p><span className="tag acc">Adicionado</span> Novo treino programado para este dia.</p>}
     {day?.type === 'removed' && <p><span className="tag">Removido</span> Este treino não está mais programado neste dia.</p>}
@@ -72,12 +72,12 @@ function PlanUpdateSheet({ item, workout, close, acknowledge, onView }) {
   </section>
 }
 
-export default function PlanLibrary({ onUpdates = undefined, onRemoveReady = undefined, children = undefined, variant = 'personal' }) {
+export default function PlanLibrary({ onUpdates = undefined, children = undefined, variant = 'personal' }) {
   const { user } = useAuth()
-  return <AccountPlanLibrary key={user?.id || 'guest'} user={user} variant={variant} onUpdates={onUpdates} onRemoveReady={onRemoveReady}>{children}</AccountPlanLibrary>
+  return <AccountPlanLibrary key={user?.id || 'guest'} user={user} variant={variant} onUpdates={onUpdates}>{children}</AccountPlanLibrary>
 }
 
-function AccountPlanLibrary({ user, onUpdates = undefined, onRemoveReady = undefined, children = undefined, variant = 'personal' }) {
+function AccountPlanLibrary({ user, onUpdates = undefined, children = undefined, variant = 'personal' }) {
   const nav = useNavigate()
   const state = useStore(s => s.S)
   const repo = useMemo(() => createProfessionalWorkflowRepository({ client: getBrowserSupabaseClient() }), [])
@@ -110,12 +110,15 @@ function AccountPlanLibrary({ user, onUpdates = undefined, onRemoveReady = undef
       useUI.getState().openSheet(close => <PlanUpdateSheet item={item} workout={workout} close={close} acknowledge={() => acknowledge(item, DAYS[day])} onView={() => { const current = useStore.getState().S; const activeRoutineId = isProfessionalPlanActive(current, item.id, item.version?.id) && current.week[day]; if (activeRoutineId) nav(`/plan/r/${activeRoutineId}`); else openPreview(workout) }} />, { className: 'plan-preview-sheet-shell' })
       return
     }
-    openPreview(workout)
+    const current = useStore.getState().S
+    const activeId = isProfessionalPlanActive(current, item.id, item.version?.id) && current.week[day]
+    if (activeId && !item.workout_updates?.[DAYS[day]]) nav('/plan/r/' + activeId)
+    else openPreview(workout)
   }
   const openPreview = async workout => {
     const { item, workspace, routine, day } = workout
     if (!routine?.id) return
-    useUI.getState().openSheet(close => <PlanPreviewSheet item={{ ...item, title: routine.name }} state={workspace} routineId={routine.id} close={close} />, { className: 'plan-preview-sheet-shell' })
+    useUI.getState().openSheet(() => <PlanPreviewSheet item={{ ...item, title: routine.name }} state={workspace} routineId={routine.id} />, { className: 'plan-preview-sheet-shell' })
     const dayKey = DAYS[day], changeVersion = item.workout_updates?.[dayKey]
     if (!changeVersion) return
     const request = generation.current
@@ -143,7 +146,7 @@ function AccountPlanLibrary({ user, onUpdates = undefined, onRemoveReady = undef
       const baseRoutine = baseWorkspace.routines.find(routine => routine.id === baseWorkspace.week[day])
       if (baseRoutine) previousByDay.set(day, baseRoutine)
     })
-    return [...new Set([...currentByDay.keys(), ...pendingDays])].map(day => ({ item, workspace, routine: currentByDay.get(day) || previousByDay.get(day), day, removed: !currentByDay.has(day) && pendingDays.includes(day) }))
+    return [...new Set([...currentByDay.keys(), ...pendingDays])].sort((a,b) => (a+6)%7 - (b+6)%7).map(day => ({ item, workspace, routine: currentByDay.get(day) || previousByDay.get(day), day, removed: !currentByDay.has(day) && pendingDays.includes(day) }))
   }), [data.items, state.activeLibraryId])
   const openRef = useRef(open)
   openRef.current = open
@@ -154,11 +157,10 @@ function AccountPlanLibrary({ user, onUpdates = undefined, onRemoveReady = undef
     personal: true, removing: true, userId: user?.id, repo,
     onApplied: refresh,
   }), [user?.id, repo, refresh])
-  useEffect(() => {
-    onRemoveReady?.(removeProfessional)
-    return () => onRemoveReady?.(null)
-  }, [onRemoveReady, removeProfessional])
-  const professionalPlans = data.items.filter(item => item.source_type === 'professional' && (item.available || item.id === state.activeLibraryId))
+  const priority = item => item.available && item.plan_update ? 2 : Number(item.id === state.activeLibraryId)
+  const professionalPlans = data.items
+    .filter(item => item.source_type === 'professional' && (item.available || item.id === state.activeLibraryId))
+    .sort((a, b) => priority(b) - priority(a))
   const shownPlans = professionalPlans.slice(0, visible)
 
   const professionalActive = source === 'professional'
@@ -166,15 +168,31 @@ function AccountPlanLibrary({ user, onUpdates = undefined, onRemoveReady = undef
   const personalPreview = personalPlanPreview(state, data.items)
   const selectedChoice = choice?.key === selectionKey ? choice.value : source
   if (variant === 'received') return <section className="received-workouts plan-library"><h2>{t('Received plans')}</h2>
-    <p>{t('Showing received plans among loaded library items.')}</p>
+    {hasMore && <p className="plan-review-meta">{t('Showing received plans among loaded library items.')}</p>}
     {loading&&<p role="status">{t('Loading…')}</p>}{error&&<p role="alert">{error}<Button onClick={()=>refresh()}>{t('Try again')}</Button></p>}
-    {!loading&&!professionalPlans.length&&<p>{t('No received plans in the loaded items.')}</p>}
-    {[...professionalPlans].sort((a,b)=>Number(Boolean(b.plan_update))-Number(Boolean(a.plan_update))).map(item=><details key={item.id} className="professional-received-plan"><summary><strong>{item.title}</strong><span>{item.professional_name} · v{item.version?.version_number}</span><span>{t(isProfessionalPlanActive(state,item.id,item.version?.id)?'Plan in use':item.plan_update?'New update available':'Received plan')}</span><span className="management-row-action">{t('Review plan')} →</span></summary><PlanLibraryReview item={item} repo={repo} onApplied={refresh}/></details>)}
+    {!loading && !error && !professionalPlans.length && <p className="fpp-empty-inline">{t(hasMore ? 'No received plans in the loaded items.' : 'No received plans yet.')}</p>}
+    {professionalPlans.map(item => {
+      const active = isProfessionalPlanActive(state, item.id, item.version?.id)
+      return <details key={item.id} className="professional-received-plan">
+        <summary>
+          <strong>{item.title}</strong>
+          <span>{item.professional_name || t('Profissional')}{item.version?.version_number != null && ' · v' + item.version.version_number}</span>
+          <span className="plan-received-state">{t(active ? 'Plan in use' : item.plan_update ? 'New update available' : 'Review plan')}</span>
+        </summary>
+        <PlanLibraryReview item={item} repo={repo} onApplied={refresh} />
+      </details>
+    })}
     {hasMore&&<Button disabled={loading} onClick={loadMore}>{t('Load more')}</Button>}
   </section>
   if (!user?.id) return <>{children}</>
   if (!hasProfessional) return <>{children}{error&&<p role="alert">{error}<Button onClick={()=>refresh()}>{t('Try again')}</Button></p>}{hasMore&&<Button disabled={loading} onClick={loadMore}>{t('Load more library items')}</Button>}</>
   return <section className="plan-library received-workouts">
+    <div className="plan-mode-options plan-library-chooser" role="group" aria-label="Escolher plano">
+      <button type="button" className={selectedChoice === 'professional' ? 'on' : ''} aria-pressed={selectedChoice === 'professional'} onClick={() => choose('professional')}>Treino do profissional</button>
+      <button type="button" className={selectedChoice === 'self' ? 'on' : ''} aria-pressed={selectedChoice === 'self'} onClick={() => choose('self')}>Meus treinos</button>
+    </div>
+    {selectedChoice === 'self' && professionalPlans.some(item => item.available && item.plan_update && !isProfessionalPlanActive(state,item.id,item.version?.id)) &&
+      <Button variant="tinted" icon="clipboard" onClick={() => choose('professional')}>{t('New update available')}</Button>}
     {selectedChoice === 'self' ? <>
       <section className="personal-plan-preview" aria-label="Visualização do plano pessoal">
         <h4>Seu plano pessoal</h4>
@@ -190,18 +208,19 @@ function AccountPlanLibrary({ user, onUpdates = undefined, onRemoveReady = undef
       {professionalActive && <ProfessionalPlanApplyButton personal repo={repo} onApplied={refresh} />}
     </> : <>
     {error && <p role="alert">{error} <Button onClick={() => refresh()}>Tentar novamente</Button></p>}
-    {!shownPlans.length && !error && <div className="card plan-library-empty"><Icon name="clipboard" /><div><strong>Nenhum treino recebido</strong><p>Quando um profissional enviar um plano, os treinos aparecerão aqui.</p></div></div>}
+    {loading && <p className="plan-review-meta" role="status">{t('Loading…')}</p>}
+    {!loading && !shownPlans.length && !error && <div className="card plan-library-empty"><Icon name="clipboard" /><div><strong>Nenhum treino recebido</strong><p>Quando um profissional enviar um plano, os treinos aparecerão aqui.</p></div></div>}
     {shownPlans.map(item => {
       const workouts = professionalWorkouts.filter(workout => workout.item.id === item.id)
       const active = isProfessionalPlanActive(state, item.id, item.version?.id)
       return <section className="card professional-plan-preview" key={item.id} aria-label={`Semana de ${item.title || 'plano profissional'}`}>
         <h4>{item.title || 'Plano profissional'}</h4>
-        <p>Prof. {item.professional_name || 'Profissional'} · v{item.version?.version_number}</p><p role="status">{t(active?'Plan in use':'Received plan')}</p>
+        <p>Prof. {item.professional_name || 'Profissional'}{item.version?.version_number != null && ' · v' + item.version.version_number}</p><p role="status">{t(active?'Plan in use':'Received plan')}</p>
         {item.plan_update && !active && <p className="tag acc">Atualização disponível para a semana</p>}
         <div className="list plan-routine-list">{workouts.map(workout => <button key={`${item.id}:${workout.day}`} className={`item received-workout-card${workout.removed ? ' removed' : ''}`} onClick={() => open(workout)}>
           <span className="grow">
             <span className="tt">{workout.routine?.name || 'Descanso'}</span>
-            <span className="ss">{workout.routine?.ex.length || 0} exercícios</span>
+            <span className="ss">{workout.removed ? t('Rest') : exCount(workout.routine?.ex.length || 0)}</span>
             {item.workout_updates?.[DAYS[workout.day]] && <span className="tag acc workout-update-badge">Atualizado</span>}
           </span>
           {workout.day != null && (
@@ -211,15 +230,12 @@ function AccountPlanLibrary({ user, onUpdates = undefined, onRemoveReady = undef
           )}
           <Icon name="chevronRight" />
         </button>)}</div>
-        {!active && <ProfessionalPlanApplyButton libraryPlanId={item.id} versionId={item.version?.id} repo={repo} onApplied={refresh} />}
+        {!active && item.available && workouts.some(workout => !workout.removed && workout.routine?.ex.length) && <ProfessionalPlanApplyButton libraryPlanId={item.id} versionId={item.version?.id} repo={repo} onApplied={refresh} />}
       </section>
     })}
     {professionalPlans.length > shownPlans.length && <Button className="plan-show-more" variant="ghost" onClick={() => setVisible(count => count + PAGE_SIZE)}>Ver mais planos</Button>}
     {hasMore && <Button disabled={loading} variant="ghost" onClick={loadMore}>{t('Load more library items')}</Button>}
     </>}
-    <div className="plan-mode-options plan-library-chooser" role="group" aria-label="Escolher plano">
-      <button className={selectedChoice === 'professional' ? 'on' : ''} aria-pressed={selectedChoice === 'professional'} onClick={() => choose('professional')}>Treino do profissional</button>
-      <button className={selectedChoice === 'self' ? 'on' : ''} aria-pressed={selectedChoice === 'self'} onClick={() => choose('self')}>Meus treinos</button>
-    </div>
+    {professionalActive && selectedChoice === 'professional' && <Button variant="ghost" className="plan-remove-professional" onClick={removeProfessional}>{t('Remove professional plan')}</Button>}
   </section>
 }
