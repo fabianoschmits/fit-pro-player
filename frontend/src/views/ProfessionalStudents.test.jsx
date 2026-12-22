@@ -108,3 +108,14 @@ it.each([{ctrlKey:true},{metaKey:true},{shiftKey:true},{altKey:true},{button:1}]
  expect(container.querySelector('a[href="/professional/students/s"]')).not.toBeNull()
  expect(container.querySelector('input').value).toBe('Ana')
 })
+
+it.each([
+ ['active',null,[], '/plan'],
+ ['active',{title:'Força'},['draft'], '/plan'],
+ ['active',{title:'Força'},[], '?section=training'],
+ ['revoked',null,[], '?section=training'],
+])('directs a %s student to the right plan action and keeps separate history and progress links',async (relationshipStatus,currentProgram,attentionReasons,destination)=>{
+ mocks.repo.studentPage.mockResolvedValueOnce({items:[{studentUserId:'s',displayName:'Ana',relationshipStatus,currentProgram,attentionReasons}],total:1})
+ await render()
+ expect([...container.querySelectorAll('.roster-shortcuts a')].map(a=>a.getAttribute('href'))).toEqual([destination,'?section=history','?section=evolution'].map(path=>'/professional/students/s'+path))
+})

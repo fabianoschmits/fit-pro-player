@@ -1,0 +1,41 @@
+.management-layout .invite-flow-menu { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.management-layout .invite-flow-menu a { display:flex; align-items:center; gap:10px; padding:14px; min-height:54px; border:1px solid var(--sep); border-radius:14px; background:var(--surface); color:var(--label-2); text-decoration:none; font-size:14px; font-weight:600; }
+.management-layout .invite-flow-menu a[aria-current="page"] { color:var(--coach-ink,var(--label)); background:color-mix(in srgb,var(--coach-ink,#b8f28b) 10%,var(--surface)); border-color:color-mix(in srgb,var(--coach-ink,#b8f28b) 36%,var(--sep)); }
+.invite-flow-menu .icon { flex:none; }
+.management-layout.fpp-management-invites .management-content { gap:18px; }
+.management-layout.fpp-management-invites .management-personal-invite-panel { border-radius:18px; }
+.invite-flow-options .management-panel-heading { margin-bottom:18px; }
+.management-layout .invite-request-heading { display:flex; align-items:start; justify-content:space-between; flex-wrap:wrap; gap:14px; }
+.invite-request-heading h2 { margin:0; font-size:18px; line-height:1.4; }
+.invite-request-heading p { color:var(--label-2); margin:6px 0 0; font-size:14px; line-height:1.5; }
+.invite-request-count { color:var(--label-2); font-size:13px; margin:0; }
+.management-layout .invite-request-card { display:grid; grid-template-columns:44px minmax(0,1fr) auto; align-items:center; gap:12px; color:var(--label); text-decoration:none; }
+.invite-request-person { display:grid; gap:5px; overflow-wrap:anywhere; }
+.invite-request-person strong { font-size:16px; }
+.invite-request-person span { font-size:12px; color:var(--label-2); }
+.invite-request-open { grid-column:2/-1; display:flex; align-items:center; gap:6px; font-size:13px; color:var(--coach-ink,var(--label)); }
+.invite-request-card .management-status[data-tone="warning"] { color:light-dark(#805300,#ffd285); background:light-dark(#fff2d9,#332715); }
+.invite-request-detail .management-person-strip { display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
+.invite-request-detail .management-person-strip > div { flex:1; min-width:150px; }
+.invite-request-detail .management-person-strip h2 { font-size:20px; margin:0; }
+.invite-request-detail .management-person-strip p { margin:5px 0 0; color:var(--label-2); font-size:13px; }
+.invite-request-explanation { display:flex; align-items:center; gap:12px; padding-block:20px; }
+.invite-request-explanation p { margin:0; line-height:1.5; font-size:14px; color:var(--label-2); }
+.invite-request-explanation .coach-icon { flex:none; }
+.invite-request-decision { border-top:1px solid var(--sep); padding-block:20px; }
+.invite-request-decision h3 { margin:0; font-size:16px; }
+.invite-request-decision p,.invite-request-resolved { color:var(--label-2); font-size:14px; line-height:1.5; }
+.invite-request-decision .row-actions { display:flex; flex-wrap:wrap; gap:10px; }
+.invite-flow-menu a:focus-visible,.invite-request-card:focus-visible { outline:2px solid var(--coach-ink,var(--acc)); outline-offset:3px; }
+@media(max-width:599px) {
+ .management-layout .invite-flow-menu { grid-template-columns:1fr; gap:6px; }
+ .management-layout .invite-flow-menu a { min-height:48px; padding:11px 14px; }
+ .management-layout .invite-request-card { grid-template-columns:40px minmax(0,1fr); gap:10px; }
+ .invite-request-card > .management-status { grid-column:2; justify-self:start; }
+ .invite-request-decision .row-actions > .btn { flex:1; min-height:48px; }
+ .fpp-management-invites .management-personal-invite-copy .invite-code { overflow-wrap:anywhere; }
+ .fpp-management-invites .management-personal-invite { grid-template-columns:minmax(0,1fr); }
+ .fpp-management-invites .professional-personal-code-qr { grid-column:1; grid-row:3; grid-template-columns:88px minmax(0,1fr); align-items:center; text-align:left; }
+ .fpp-management-invites .management-personal-invite-actions,.fpp-management-invites .management-personal-invite-edit { grid-row:2; }
+ .fpp-management-invites .professional-personal-code-qr > span { font-size:12px; }
+}

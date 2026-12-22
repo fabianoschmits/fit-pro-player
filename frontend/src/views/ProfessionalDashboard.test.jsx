@@ -16,27 +16,24 @@ it('ignores a response from the previous account',async()=>{let resolve;mocks.re
 it('opens a pending request profile without accepting from the dashboard',async()=>{
  mocks.repo.linkRequests.mockResolvedValueOnce({items:[{id:'request',studentUserId:'student',displayName:'João Silva',createdAt:'2026-11-03'}],total:1})
  await act(async()=>root.render(<MemoryRouter><ProfessionalDashboard/></MemoryRouter>))
- const details = container.querySelector('details.management-requests-details')
- expect(details).not.toBeNull()
- expect(details.open).toBe(false)
- expect(container.textContent).toContain('Solicitações de vínculo · 1')
+ expect(container.querySelector('.agenda-requests')).not.toBeNull()
+ expect(container.querySelector('.professional-dashboard-actions a[href$="section=requests"] strong').textContent).toBe('1')
  expect(container.querySelector('a[href="/professional/requests/request"]').textContent).toContain('João Silva')
  expect(container.textContent).toContain('Aguardando resposta')
  expect(container.textContent).not.toContain('Aceitar')
- details.open = true
- expect(details.open).toBe(true)
 })
 
 it('uses the full attention total without confusing it with a paginated preview',async()=>{
  mocks.repo.studentPage.mockResolvedValueOnce({items:[{studentUserId:'pending',displayName:'Pending'}],total:27,hasMore:true})
  await act(async()=>root.render(<MemoryRouter><ProfessionalDashboard/></MemoryRouter>))
- expect(container.querySelector('.management-overview a[href$="status=attention"] strong').textContent).toBe('27')
+ expect(container.querySelector('.agenda-tabs button:last-child strong').textContent).toBe('27')
+ await act(async()=>container.querySelector('.agenda-tabs button:last-child').click())
  expect(container.querySelector('section a[href$="status=attention"]')).not.toBeNull()
 })
 
 it('shows an unknown attention count when the filtered endpoint does not provide a total',async()=>{
  await act(async()=>root.render(<MemoryRouter><ProfessionalDashboard/></MemoryRouter>))
- expect(container.querySelector('.management-overview a[href$="status=attention"] strong').textContent).toBe('—')
+ expect(container.querySelector('.agenda-tabs button:last-child strong').textContent).toBe('—')
 })
 
 it('shows real initial loading without claiming an empty student queue',async()=>{
@@ -46,17 +43,30 @@ it('shows real initial loading without claiming an empty student queue',async()=
  expect(container.querySelector('.professional-dashboard-loading[role="status"]')?.textContent).toContain('Carregando sua área profissional…')
  expect(container.textContent).not.toContain('Nenhuma pendência identificada.')
  expect(container.textContent).not.toContain('Nenhum treino previsto hoje.')
- expect(container.querySelector('.professional-dashboard-actions a[href="/professional/invites"]')?.textContent).toContain('Convidar aluno')
+ expect(container.querySelector('.professional-dashboard-actions a[href="/professional/invites"]')?.getAttribute('aria-label')).toBe('Convidar aluno')
  await act(async()=>resolve({activeStudents:0,todayWorkouts:0,today:[]}))
  expect(container.querySelector('.professional-dashboard-loading')).toBeNull()
 })
 
-it('prioritizes attention students and gives direct next actions',async()=>{
+it('opens the corresponding draft directly from attention and restores today on demand',async()=>{
  mocks.repo.studentPage.mockResolvedValueOnce({items:[{studentUserId:'draft',displayName:'Bruna',attentionReasons:['draft'],currentProgram:{title:'Plano A'}}],total:1})
  await act(async()=>root.render(<MemoryRouter><ProfessionalDashboard/></MemoryRouter>))
- const sections=[...container.querySelectorAll('section h2')].map(heading=>heading.textContent)
- expect(sections.indexOf('Precisam de atenção')).toBeLessThan(sections.indexOf('Hoje'))
- expect(container.querySelector('.professional-dashboard-actions a[href="/professional/invites"]')?.textContent).toContain('Convidar aluno')
- expect(container.querySelector('.professional-dashboard-actions a[href="/professional/students"]')?.textContent).toContain('Ver alunos')
+ const [today,attention]=container.querySelectorAll('.agenda-tabs button')
+ expect(container.querySelector('.agenda-session').getAttribute('href')).toBe('/professional/students/s?section=training')
+ await act(async()=>attention.click())
+ expect(attention.getAttribute('aria-pressed')).toBe('true')
+ expect(container.querySelector('.agenda-session').getAttribute('href')).toBe('/professional/students/draft/plan')
  expect(container.querySelector('a[href="/professional/students/draft"]')?.textContent).toContain('Alterações não enviadas')
+ await act(async()=>today.click())
+ expect(today.getAttribute('aria-pressed')).toBe('true')
+ expect(container.querySelector('.agenda-queue').textContent).not.toContain('Bruna')
+})
+
+it('links a completed session to the corresponding execution and excludes resolved requests',async()=>{
+ mocks.repo.dashboardSummary.mockResolvedValueOnce({today:[{studentUserId:'s',displayName:'Ana',workoutTitle:'A',executionId:'abc',status:'completed'}]})
+ mocks.repo.linkRequests.mockResolvedValueOnce({items:[{id:'r',status:'accepted',displayName:'Beatriz'}],total:1})
+ await act(async()=>root.render(<MemoryRouter><ProfessionalDashboard/></MemoryRouter>))
+ expect(container.querySelector('.agenda-session').getAttribute('href')).toBe('/professional/students/s?section=history&execution=abc')
+ expect(container.querySelector('.agenda-requests')).toBeNull()
+ expect(container.querySelector('.pending-count')).toBeNull()
 })

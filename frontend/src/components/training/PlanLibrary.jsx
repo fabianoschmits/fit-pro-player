@@ -10,7 +10,7 @@ import { createProfessionalWorkflowRepository } from '../../lib/professional-wor
 import { getBrowserSupabaseClient } from '../../lib/supabase-client.js'
 import { weeklyPlanToWorkspace } from '../../lib/training-workspace.js'
 import { DAYS } from '../../lib/professional-program.js'
-import { DAYN, exCount } from '../../lib/format.js'
+import { DAYN, DAYS as shortDays, exCount } from '../../lib/format.js'
 import { t } from '../../lib/i18n.js'
 import { Button } from '../ui.jsx'
 import { useUI } from '../../store/useUI.js'
@@ -20,7 +20,28 @@ import { useNavigate } from 'react-router-dom'
 import ProfessionalPlanApplyButton, { isProfessionalPlanActive, openPlanApplication } from './ProfessionalPlanApplyButton.jsx'
 import { exerciseName, exOr } from '../../lib/exercises.js'
 
+import './received-plans.css'
+
 const PAGE_SIZE = 5
+const weekOrder = [1, 2, 3, 4, 5, 6, 0]
+
+function ReceivedWeek({ workouts }) {
+  const scheduled = new Map(workouts.filter(w => !w.removed && w.routine?.ex.length).map(w => [w.day, w.routine]))
+  if (!scheduled.size) return <span data-empty="true">{t('Nenhum treino programado.')}</span>
+  const total = [...scheduled.values()].reduce((sum, routine) => sum + routine.ex.length, 0)
+  return <>
+    <span className="received-week">
+      {weekOrder.map(day => {
+        const routine = scheduled.get(day)
+        const label = [t(DAYN[day]), routine ? routine.name : t('Rest'), routine && exCount(routine.ex.length)].filter(Boolean).join(' · ')
+        return <span key={day} data-scheduled={Boolean(routine)} role="img" aria-label={label} title={label}>
+          {t(shortDays[day])}
+        </span>
+      })}
+    </span>
+    <span className="received-total"><Icon name="dumbbell"/>{exCount(total)}</span>
+  </>
+}
 
 export function activePlanSource(state, items = []) {
   if (!state.activeLibraryId) return 'self'
@@ -167,17 +188,19 @@ function AccountPlanLibrary({ user, onUpdates = undefined, children = undefined,
   const hasProfessional = professionalActive || data.items.some(item => item.source_type === 'professional' && item.available)
   const personalPreview = personalPlanPreview(state, data.items)
   const selectedChoice = choice?.key === selectionKey ? choice.value : source
-  if (variant === 'received') return <section className="received-workouts plan-library"><h2>{t('Received plans')}</h2>
+  if (variant === 'received') return <section className="received-workouts plan-library received-board"><h2>{t('Received plans')}</h2>
     {hasMore && <p className="plan-review-meta">{t('Showing received plans among loaded library items.')}</p>}
     {loading&&<p role="status">{t('Loading…')}</p>}{error&&<p role="alert">{error}<Button onClick={()=>refresh()}>{t('Try again')}</Button></p>}
     {!loading && !error && !professionalPlans.length && <p className="fpp-empty-inline">{t(hasMore ? 'No received plans in the loaded items.' : 'No received plans yet.')}</p>}
     {professionalPlans.map(item => {
       const active = isProfessionalPlanActive(state, item.id, item.version?.id)
-      return <details key={item.id} className="professional-received-plan">
+      const workouts = professionalWorkouts.filter(workout => workout.item === item)
+      return <details key={item.id} className="coach-card professional-received-plan" data-active={active}>
         <summary>
-          <strong>{item.title}</strong>
-          <span>{item.professional_name || t('Profissional')}{item.version?.version_number != null && ' · v' + item.version.version_number}</span>
           <span className="plan-received-state">{t(active ? 'Plan in use' : item.plan_update ? 'New update available' : 'Review plan')}</span>
+          <strong>{item.title || t('Received plan')}</strong>
+          <span className="received-author">{item.professional_name || t('Profissional')}{item.version?.version_number != null && ' · v' + item.version.version_number}</span>
+          <ReceivedWeek workouts={workouts}/>
         </summary>
         <PlanLibraryReview item={item} repo={repo} onApplied={refresh} />
       </details>

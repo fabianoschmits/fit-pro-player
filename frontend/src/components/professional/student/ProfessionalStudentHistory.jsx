@@ -40,7 +40,7 @@ export default function ProfessionalStudentHistory({ repo, studentId, detail, in
  const displayed=linked&&!rows.some(item=>item.id===linked.id)?[linked,...rows]:rows
  const shared=insights?.data?.items?.[0]?.sharedCheckins||{}
  const open=(item,isOpen)=>setParams(old=>{const next=new URLSearchParams(old);if(isOpen)next.set('execution',item.id);else if(next.get('execution')===item.id)next.delete('execution');return next},{replace:true,state:location.state})
- return <section className="professional-execution-history"><h2>{t('Histórico de treinos')}</h2>
+ return <section className="professional-execution-history coach-card"><h2>{t('Histórico de treinos')}</h2>
   <div className="student-history-toolbar"><SearchField aria-label={t('Search workout or routine')} placeholder={t('Search')} value={search} onChange={e=>change('historySearch',e.target.value)} onClear={()=>change('historySearch','')}/>
    <Button variant="tinted" aria-expanded={filtersOpen} aria-controls="student-history-filters" onClick={()=>setFiltersOpen(value=>!value)}>{t('Filters')}{filters ? ' ('+filters+')' : ''}</Button>
   </div>
@@ -54,7 +54,7 @@ export default function ProfessionalStudentHistory({ repo, studentId, detail, in
   {displayed.map(raw=>{const item=normalizeProfessionalExecution(raw),isOpen=request===raw.id||request===item.workoutId,sets=item.entries.reduce((n,entry)=>n+(Array.isArray(entry.sets)?entry.sets.filter(s=>s.done===true&&!s.warmup).length:0),0)
    const checkin=Array.isArray(shared)?shared.find(c=>c.workoutId===item.workoutId):shared[item.workoutId]
    return <details key={raw.id} open={isOpen} className="professional-execution-card" onToggle={e=>{if(e.currentTarget.open!==isOpen)open(raw,e.currentTarget.open)}}>
-    <summary><time>{professionalDate(item.startedAt,true)}</time><strong>{item.name||professionalDayLabel(raw.dayKey||raw.day_key)}</strong><span>{t(item.status==='completed'?'Completed':item.status==='abandoned'?'Interrupted':'In progress')} · {item.durationMs!=null?Math.round(item.durationMs/60000)+' min'+(professionalExecutionHasRecordedDuration(raw)?'':' · '+t('Estimate')):t('Not recorded')} · {sets} {t('Sets')}</span><span>{item.entries.map(entry=>exerciseName(catalog.get(entry.id)||{id:entry.id,n:t('Unknown exercise')})).join(' · ')}</span></summary>
+    <summary><time>{professionalDate(item.startedAt,true)}</time><strong>{item.name||professionalDayLabel(raw.dayKey||raw.day_key)}</strong><span>{t(item.status==='completed'?'Completed':item.status==='abandoned'?'Interrupted':'In progress')} · {item.durationMs!=null?Math.round(item.durationMs/60000)+' min'+(professionalExecutionHasRecordedDuration(raw)?'':' · '+t('Estimate')):t('Not recorded')} · {t('Sets')} {sets}</span><span>{item.entries.map(entry=>exerciseName(catalog.get(entry.id)||{id:entry.id,n:t('Unknown exercise')})).join(' · ')}</span></summary>
     {isOpen&&<ProfessionalSessionDetail execution={item.raw} sharedCheckin={checkin}/>}
    </details>})}
   {visible?.hasMore&&<Button disabled={busy} onClick={()=>{if(!pending.current)change('historyOffset',String(visible.nextOffset))}}>{t('Load more')}</Button>}

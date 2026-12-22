@@ -1,0 +1,35 @@
+/* Student-specific prescription editor. Model and personal workspaces keep their layouts. */
+.student-plan-editor .student-plan-start{display:grid;gap:18px;max-width:none;min-width:0}
+.student-plan-start-heading{display:flex;gap:12px;align-items:center}
+.student-plan-start-heading h2{margin:0;font-size:22px;line-height:1.3}
+.student-plan-editor .student-plan-origin-grid{gap:12px}
+.student-plan-editor .student-plan-origin{display:flex;align-items:center;width:100%;gap:12px;text-align:left;color:var(--label);cursor:pointer;font:inherit;min-height:120px}
+.student-plan-origin>.fpp-button-labels{width:100%;min-width:0}
+.student-plan-origin .fpp-button-label{display:grid;grid-template-columns:40px minmax(0,1fr) 12px;align-items:center;gap:12px;min-width:0;width:100%}
+.student-plan-origin .fpp-button-label>span:not(.coach-icon){display:grid;gap:8px;min-width:0}
+.student-plan-origin strong{font-size:18px;font-weight:650;line-height:1.35;overflow-wrap:break-word}
+.student-plan-origin small{font-size:14px;line-height:1.5;color:var(--label-2);font-weight:400}
+.student-plan-origin .fpp-button-label>.icn{font-size:12px;color:var(--label-3)}
+.student-plan-editor .student-plan-status{padding:14px 16px;border:1px solid var(--sep);border-radius:18px}
+.student-plan-editor .student-plan-information label{display:grid;gap:10px;font-size:14px;color:var(--label-2);font-weight:600}
+.student-plan-information .field{font-size:16px;min-height:48px;width:100%;min-width:0;font-weight:400}
+.student-plan-editor .student-plan-jumps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;position:sticky;top:8px;z-index:5;background:var(--bg);padding:8px 0}
+.student-plan-jumps>.btn{min-width:0;min-height:64px;border:1px solid var(--sep);background:var(--surface);border-radius:14px;display:flex;flex-direction:column;gap:6px;padding:10px 6px;font-size:13px;line-height:1.35;text-align:center;white-space:normal}
+.student-plan-jumps>.btn>.icn{font-size:20px;color:var(--coach-ink,var(--acc))}
+.student-plan-jumps .fpp-button-labels{min-width:0}
+.student-plan-editor .student-plan-canvas{min-width:0;padding:16px}
+.student-plan-canvas .training-plan-workspace{margin:0}
+.student-plan-canvas .created-workouts,.student-plan-canvas .professional-editable-week{scroll-margin-top:104px;min-width:0}
+.student-plan-editor .student-plan-canvas .plan-cols{gap:24px}
+.student-plan-editor .student-plan-canvas .professional-workout-duration{font-size:13px;color:var(--label-2)}
+.student-plan-editor .student-plan-sources{margin:0;gap:8px}
+.student-plan-editor .student-plan-sources>.btn{min-height:44px;font-size:14px}
+.student-plan-editor .student-plan-delivery{display:grid;gap:12px}
+.student-plan-delivery>header{display:flex;align-items:center;gap:12px}
+.student-plan-delivery h2{font-size:19px;margin:0;line-height:1.3}
+.student-plan-delivery>p{font-size:14px;color:var(--label-2);line-height:1.5;margin:0}
+.student-plan-editor .student-plan-delivery .management-plan-actions{margin:0;padding:0;background:none}
+.student-plan-editor .student-plan-delivery .management-plan-actions>.btn{min-height:48px;font-size:14px;padding:10px}
+.student-plan-origin:focus-visible{outline:2px solid var(--coach-ink,var(--acc));outline-offset:3px}
+@media(max-width:370px){.student-plan-origin .fpp-button-label{gap:10px;grid-template-columns:36px minmax(0,1fr) 12px}.student-plan-origin strong{font-size:16px}.student-plan-editor .student-plan-canvas{padding:14px}.student-plan-editor .student-plan-delivery .management-plan-actions{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:760px){.student-plan-origin-grid>.student-plan-origin:only-child{grid-column:1/-1}.student-plan-editor .student-plan-jumps{max-width:680px}.student-plan-jumps>.btn{flex-direction:row;min-height:54px;gap:8px;font-size:15px}.student-plan-editor .student-plan-canvas{padding:20px}}

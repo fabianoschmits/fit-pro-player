@@ -53,3 +53,21 @@ it('finds a linked professional by name and can clear a local search',async()=>{
  expect(container.querySelector('.management-person-link').textContent).toContain('Carla Souza')
  expect(mocks.repo.studentProfessionals).toHaveBeenCalledTimes(1)
 })
+
+it('prioritizes the active training card and gives each professional separate training and history actions',async()=>{
+ mocks.state={activeLibraryId:'selected',assignedProgram:{versionId:'v1'},routines:[{id:'r1',name:'Treino ativo'}],week:{1:'r1'}}
+ mocks.repo.studentProfessionals.mockResolvedValue([{professionalId:'p1',professionalName:'Ana Silva',activeProgramTitle:'Mesmo título'},{professionalId:'p2',professionalName:'João Reis',activeProgramTitle:'Mesmo título'}])
+ await render()
+ expect(container.querySelector('.student-coach-training')).not.toBeNull()
+ expect(container.querySelector('.student-coach-training').compareDocumentPosition(container.querySelector('.student-phone-directory'))&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+ expect(container.querySelector('.student-coach-training').textContent).not.toContain('Ana Silva')
+ expect(container.querySelector('a[href="/student/professionals/p1?section=training"]')).not.toBeNull()
+ expect(container.querySelector('a[href="/student/professionals/p2?section=history"]')).not.toBeNull()
+})
+
+it.each([['v1','/plan/r/r1'],['older','/plan']])('links only the assigned routine in use today (%s)',async (version,expected)=>{
+ mocks.state={activeLibraryId:'selected',assignedProgram:{versionId:'v1'},routines:[{id:'r1',name:'Força',assigned:true,programVersionId:version,ex:[{id:'0025'}]}],week:{[new Date().getDay()]:'r1'}}
+ await render()
+ expect(container.querySelector('.student-coach-active a').getAttribute('href')).toBe(expected)
+ expect(mocks.replace).not.toHaveBeenCalled()
+})

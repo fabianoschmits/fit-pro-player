@@ -16,6 +16,7 @@ import './professional.css'
 import './management-workspace.css'
 import './motion-feedback.css'
 import './fpp-ui-foundations.css'
+import './coach-cards.css'
 
 installPwaViewport({ native: MOBILE })
 // Capture the browser offer at startup, before the lazy settings page mounts.

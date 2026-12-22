@@ -160,3 +160,18 @@ it('keeps a pending update visible ahead of older plans without activating the n
  expect(container.querySelector('.professional-plan-preview').textContent).toContain('Usar este plano')
  expect(mocks.apply).not.toHaveBeenCalled()
 })
+
+it('shows only prescribed days and the weekly exercise count before opening a delivery', async () => {
+  const plan = delivery()
+  plan.version.weekly_plan = { monday: plan.version.weekly_plan.monday, friday: plan.version.weekly_plan.friday }
+  plan.title = 'Força'
+  mocks.page.mockResolvedValueOnce({ items: [plan], total: 1 })
+  await act(async () => root.render(<PlanLibrary variant="received" />))
+  const card = container.querySelector('.professional-received-plan')
+  expect(card.open).toBe(false)
+  expect(card.querySelector('summary strong').textContent).toBe('Força')
+  expect(card.querySelectorAll('.received-week [data-scheduled=true]')).toHaveLength(2)
+  expect(card.querySelectorAll('.received-week [data-scheduled=false]')).toHaveLength(5)
+  expect(card.querySelector('.received-total').textContent).toContain('2 exercícios')
+  expect(mocks.apply).not.toHaveBeenCalled()
+})

@@ -70,3 +70,37 @@ it('rejects a pending prescription confirmation after relationship authorization
  expect(mocks.repo.revokeAssignment).not.toHaveBeenCalled()
  expect(mocks.repo.revokeRelationship).not.toHaveBeenCalled()
 })
+
+it('provides direct task cards without relying on the global navigation and prioritizes training',async()=>{
+ await render()
+ const tasks=container.querySelector('.student-task-grid')
+ for(const section of ['training','evolution','history','notes','relationship'])expect(tasks.querySelector('a[href*="section='+section+'"]')).not.toBeNull()
+ expect(tasks.querySelector('a[href$="/periodization"]')).not.toBeNull()
+ expect(container.querySelector('.professional-student-identity .professional-student-facts')).toBeNull()
+ expect(container.querySelector('.professional-student-overview').firstElementChild.classList.contains('student-primary-training')).toBe(true)
+})
+it('links the last authorized session directly to its history detail',async()=>{
+ mocks.repo.clientDetail.mockResolvedValue({displayName:'Ana',assignments:[],executions:[{id:'last-session',status:'completed',started_at:'2026-12-20T10:00:00Z',completed_at:'2026-12-20T10:30:00Z',payload:{workoutName:'Força A',entries:[]}}]})
+ await render()
+ expect(container.querySelector('.student-latest-activity a').getAttribute('href')).toContain('execution=last-session')
+ expect(mocks.repo.executionPage).not.toHaveBeenCalled()
+})
+
+it('opens the confirmed prescription first and previews a later delivery independently', async () => {
+ const common={status:'active',relationship_id:'relation',program_id:'program',program_title:'Plano'}
+ const confirmed={...common,id:'current',version_id:'v1',is_selected:true,created_at:'2026-11-01'}
+ const sent={...common,id:'new',version_id:'v2',is_selected:false,created_at:'2026-11-03'}
+ mocks.repo.clientDetail.mockResolvedValue({displayName:'Ana',assignments:[sent,confirmed],executions:[]})
+ mocks.repo.version.mockImplementation(async id=>({id,workout_titles:{monday:id==='v1'?'Força':'Força revisada'},weekly_plan:{monday:[{exerciseId:'0025',sets:3,reps:10,load:id==='v1'?25:35}]}}))
+ await render('/professional/students/s?section=training')
+ const preview=container.querySelector('.student-training-preview')
+ expect(preview.querySelector('.training-exercise-card').textContent).toContain('25 kg')
+ expect(mocks.repo.version).toHaveBeenCalledExactlyOnceWith('v1')
+ const [active,update]=preview.querySelectorAll('[role="group"] > button')
+ await act(async()=>update.click())
+ expect(preview.querySelector('.training-exercise-card').textContent).toContain('35 kg')
+ expect(preview.textContent).toContain('Força revisada')
+ await act(async()=>active.click())
+ expect(preview.querySelector('.training-exercise-card').textContent).toContain('25 kg')
+ expect(mocks.repo.revokeAssignment).not.toHaveBeenCalled()
+})

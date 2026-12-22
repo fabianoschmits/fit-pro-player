@@ -93,10 +93,10 @@ test('reserved routes, aliases and handoff queries resolve through the applicati
   }
   await page.evaluate(() => sessionStorage.removeItem('fpp-pending-invite'))
   await page.goto(`/#/professional/students?program=${PROGRAM}&version=${VERSION}`)
-  await page.locator('.management-record').first().click()
+  await page.locator('.professional-student-row').first().click()
   await expect(page).toHaveURL(new RegExp(`/professional/students/${STUDENT}$`))
-  await expect(page.getByRole('heading',{name:'Plano atual'})).toBeVisible()
-  await page.reload();await expect(page.getByRole('heading',{name:'Plano atual'})).toBeVisible()
+  await expect(page.locator('.student-primary-training').getByRole('heading',{name:'Plano de treino'})).toBeVisible()
+  await page.reload();await expect(page.locator('.student-primary-training').getByRole('heading',{name:'Plano de treino'})).toBeVisible()
 })
 
 test('code entry remains accessible before onboarding and acceptance', async ({page}) => {
@@ -133,7 +133,7 @@ test('professional dashboard renders overview metrics on narrow screens', async 
     await page.setViewportSize({width,height:800})
     await seed(page,{professional:true,rpc})
     await page.goto('/#/professional')
-    const columns = await page.locator('.management-overview').evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length)
+    const columns = await page.locator('.professional-dashboard-actions').evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length)
     expect(columns,`${width}px overview columns`).toBe(3)
   }
 })
@@ -144,7 +144,7 @@ test('deep-linked management sections keep the selected tab in view', async ({pa
     await page.setViewportSize({width,height:800})
     for (const route of [`/professional/students/${STUDENT}?section=relationship`,`/student/professionals/${PRO}?section=relationship`]) {
       await page.goto(`/#${route}`)
-      const selected = page.locator('.management-section-nav [aria-current="page"]')
+      const selected = page.locator(':is(.student-task-grid,.management-section-nav) [aria-current="page"]')
       await expect(selected).toBeVisible()
       const bounds = await selected.evaluate(link => {
         const selectedBounds = link.getBoundingClientRect(), navBounds = link.closest('nav').getBoundingClientRect()
@@ -158,7 +158,7 @@ test('deep-linked management sections keep the selected tab in view', async ({pa
 
 test('professional plan setup keeps the week grid usable on narrow phones', async ({page},testInfo) => {
   await seed(page,{professional:true,rpc:{...rpc,professional_plan_drafts:[{
-    student_id:STUDENT,title:'Plano de treino',revision:1,sent_revision:1,updated_at:'2026-10-28T12:00:00Z',
+    student_id:STUDENT,relationship_id:'fixture-cycle',title:'Plano de treino',revision:1,sent_revision:1,updated_at:'2026-10-28T12:00:00Z',
     workspace:{routines:[{id:'routine-a',name:'Treino A',emoji:'dumbbell',ex:[{id:'0025',sets:3,reps:10,weight:25,rest:90}]}],week:{0:'routine-a'},dayPlan:{},planMode:'weekly',onboardingDone:true},
   }]}})
   for (const width of [320,360,390,430]) {
@@ -173,32 +173,34 @@ test('professional plan setup keeps the week grid usable on narrow phones', asyn
     expect(boxes.at(-1).right,`${width}px week end`).toBeLessThanOrEqual(width + 1)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
     if (width === 320 || width === 430) await page.screenshot({path:testInfo.outputPath(`professional-plan-setup-${width}.png`),fullPage:true})
-    await page.locator('.management-plan-actions').getByRole('button',{name:'Enviar atualização',exact:true}).click()
-    const confirmation = page.getByRole('dialog')
+    await page.locator('.management-plan-actions').getByRole('button',{name:'Revisar e enviar',exact:true}).click()
+    const confirmation = page.locator('.professional-plan-review')
     await expect(confirmation).toBeVisible()
     const dialogBounds = await confirmation.boundingBox()
     expect(dialogBounds.x,`${width}px confirmation left`).toBeGreaterThanOrEqual(0)
     expect(dialogBounds.x+dialogBounds.width,`${width}px confirmation right`).toBeLessThanOrEqual(width+1)
-    await confirmation.getByRole('button',{name:'Cancelar',exact:true}).click()
+    await expect(confirmation.getByRole('button',{name:'Confirmar envio',exact:true})).toBeEnabled()
+    await confirmation.getByRole('button',{name:'Voltar e editar',exact:true}).click()
+    await expect(grid).toBeVisible()
   }
 })
 
-test('unsent professional plan shows a compact red-outline warning', async ({page}) => {
+test('unsent professional plan keeps the warning readable in a separate status card', async ({page}) => {
   await seed(page,{professional:true,rpc:{...rpc,professional_plan_drafts:[{
-    student_id:STUDENT,title:'Plano de treino',revision:2,sent_revision:1,updated_at:'2026-10-28T12:00:00Z',
+    student_id:STUDENT,relationship_id:'fixture-cycle',title:'Plano de treino',revision:2,sent_revision:1,updated_at:'2026-10-28T12:00:00Z',
     workspace:{routines:[{id:'routine-a',name:'Treino A',emoji:'dumbbell',ex:[{id:'0025',sets:3,reps:10,weight:25,rest:90}]}],week:{0:'routine-a'},dayPlan:{},planMode:'weekly',onboardingDone:true},
   }]}})
   await page.goto(`/#/professional/students/${STUDENT}/plan`)
-  const warning=page.locator('.management-plan-status[data-pending="true"]')
+  const warning=page.locator('.student-plan-status[data-pending="true"]')
   await expect(warning).toContainText('Alterações não enviadas')
   const style=await warning.evaluate(element=>({
-    borders:['Top','Right','Bottom','Left'].map(side=>getComputedStyle(element)[`border${side}Color`]),
-    fontSize:getComputedStyle(element).fontSize,
+    borderLeft:getComputedStyle(element).borderLeftWidth,
+    borderRight:getComputedStyle(element).borderRightWidth,
+    fontSize:getComputedStyle(element.querySelector('strong') || element).fontSize,
     padding:getComputedStyle(element).padding,
   }))
-  expect(style.borders.every(color=>color===style.borders[0])).toBe(true)
-  expect(style.borders[0]).not.toBe('rgba(0, 0, 0, 0)')
-  expect(parseFloat(style.fontSize)).toBeLessThanOrEqual(12)
+  expect(parseFloat(style.borderLeft)).toBeGreaterThan(parseFloat(style.borderRight))
+  expect(parseFloat(style.fontSize)).toBeGreaterThanOrEqual(13)
   expect(parseFloat(style.padding)).toBeLessThanOrEqual(16)
 })
 
@@ -211,19 +213,14 @@ test('professional invitations separate reusable code and preserve generated inv
   await expect(personal).toContainText('ANASOUZA')
   await expect(personal).toContainText('Reutilizável')
   await expect(personal).not.toContainText('Pendente')
-  await expect(page.getByText('ACCEPTED1')).toBeVisible()
-  await expect(page.getByText('REVOKED1')).toBeVisible()
-  const pendingInvite = page.locator('.management-invite').filter({hasText:'A1B2C3D4E5'})
-  await expect(pendingInvite.getByRole('button',{name:'Revogar',exact:true})).toBeHidden()
-  await pendingInvite.locator('summary').click()
-  await expect(pendingInvite.getByRole('button',{name:'Revogar',exact:true})).toBeVisible()
   for (const width of [320,360,390,430]) {
     await page.setViewportSize({width,height:800})
     await expect(personal).toBeVisible()
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true)
   }
 
-  await personal.getByRole('button',{name:'Editar código',exact:true}).click()
+  await personal.getByRole('button',{name:'Mais opções',exact:true}).click()
+  await page.getByText('Editar código',{exact:true}).click()
   await personal.getByRole('textbox',{name:'Código pessoal',exact:true}).fill('Código Fit')
   await personal.getByRole('button',{name:'Salvar código',exact:true}).click()
   await expect(personal).toContainText('CODIGOFIT')
@@ -231,21 +228,36 @@ test('professional invitations separate reusable code and preserve generated inv
   await personal.getByRole('button',{name:'Copiar código',exact:true}).click()
   await expect(page.locator('.management-notice')).toContainText('Código copiado.')
 
+  await page.getByRole('link',{name:'Gerenciar convites',exact:true}).click()
+  await expect(page.getByText('ACCEPTED1')).toBeVisible()
+  await expect(page.getByText('REVOKED1')).toBeVisible()
+  const pendingInvite = page.locator('.management-invite').filter({hasText:'A1B2C3D4E5'})
+  await expect(pendingInvite.getByRole('button',{name:'Revogar',exact:true})).toBeHidden()
+  await pendingInvite.locator('summary').click()
+  await pendingInvite.getByRole('button',{name:'Mais opções',exact:true}).click()
+  await expect(page.getByRole('dialog').getByRole('button',{name:'Revogar',exact:true})).toBeVisible()
   await page.getByRole('button',{name:'Revogar',exact:true}).click()
   await expect(page.getByText('Revogar este convite?')).toBeVisible()
   await page.getByRole('button',{name:'Confirmar',exact:true}).click()
   await expect(page.locator('.management-notice')).toContainText('Convite revogado.')
 })
-test('legacy program creation redirects to the shared template editor', async ({page}) => {
+test('legacy program creation redirects to the shared template editor', async ({page},testInfo) => {
  let created=null
- await seed(page,{professional:true,rpc:{programs:()=>created?[created]:[],program_versions:[],create_program:args=>{created={...program,title:args.p_title};return created}}})
+ const calls=[]
+ await seed(page,{professional:true,rpc:{programs:()=>created?[created]:[],program_versions:[],create_program:args=>{calls.push(args);created={...program,title:args.p_title};return created}}})
  await page.goto('/#/professional/programs/new')
  await page.getByRole('textbox',{name:'Nome do modelo',exact:true}).fill('Novo modelo integrado')
  await page.getByRole('button',{name:'Criar modelo',exact:true}).click()
- await expect(page).toHaveURL(new RegExp(`professional/templates/${PROGRAM}$`))
- await expect(page.locator('.training-plan-workspace').first()).toBeVisible()
- await page.reload();await expect(page.locator('.training-plan-workspace').first()).toBeVisible()
- await page.getByRole('button',{name:'Cancelar',exact:true}).click();await expect(page).toHaveURL(/professional\/templates$/)
+ await expect(page).toHaveURL(new RegExp(`professional/programs/${PROGRAM}$`))
+ await expect(page.getByRole('heading',{name:'Novo modelo integrado',level:1,exact:true})).toBeVisible()
+ expect(calls).toEqual([{p_title:'Novo modelo integrado',p_description:null}])
+ await page.getByRole('link',{name:'Editar modelo',exact:true}).click()
+ await expect(page).toHaveURL(new RegExp(`professional/programs/${PROGRAM}/edit$`))
+ await expect(page.locator('.professional-model-editor')).toBeVisible()
+ await expect(page.locator('#model-editor-title')).toHaveValue('Novo modelo integrado')
+ await page.reload();await expect(page.locator('.professional-model-editor')).toBeVisible()
+ await page.screenshot({path:testInfo.outputPath('legacy-shared-template-editor.png'),fullPage:true})
+ await page.getByRole('button',{name:'Cancelar',exact:true}).click();await expect(page).toHaveURL(/professional\/programs$/)
 })
 
 test('professional model card shows the muscle preview from its latest published plan', async ({page}) => {
@@ -265,36 +277,44 @@ test('professional model without a published workout keeps a neutral icon', asyn
  await expect(page.locator('.management-template-icon svg')).toHaveCount(1)
 })
 
-test('professional can delete an unused model from its detail after confirmation', async ({page}) => {
+test('professional can delete an unused model from its detail after confirmation', async ({page},testInfo) => {
  const calls=[]
  await seed(page,{professional:true,rpc:{...rpc,programs:[{...program,archived:true}],delete_professional_program:args=>{calls.push(args);return null}}})
  await page.goto(`/#/professional/templates/${PROGRAM}`)
  await page.getByText('Histórico e opções do modelo',{exact:true}).click()
- await page.getByRole('button',{name:'Excluir modelo',exact:true}).click()
+ await page.locator('.fpp-screen-model-options').getByRole('button',{name:'Mais',exact:true}).click()
+ await page.locator('.fpp-menu-item').filter({hasText:/^Excluir modelo$/}).click()
  await expect(page.getByText('Excluir modelo permanentemente?',{exact:true})).toBeVisible()
- await page.getByRole('button',{name:'Excluir modelo',exact:true}).last().click()
+ expect(calls).toEqual([])
+ await page.screenshot({path:testInfo.outputPath('unused-model-delete-confirmation.png'),fullPage:true})
+ await page.getByRole('dialog').last().getByRole('button',{name:'Excluir modelo',exact:true}).click()
  await expect.poll(()=>calls).toEqual([{p_program_id:PROGRAM}])
  await expect(page).toHaveURL(/#\/professional\/templates$/)
 })
 
-test('professional is directed to archive an assigned model when safe deletion is blocked', async ({page}) => {
+test('professional is directed to archive an assigned model when safe deletion is blocked', async ({page},testInfo) => {
  await page.emulateMedia({reducedMotion:'reduce'})
  const calls=[]
  await seed(page,{professional:true,rpc:{...rpc,programs:[program],delete_professional_program:args=>{calls.push(args);return {__error:{status:400,body:{code:'P0001',message:'program_in_use'}}}},update_program:args=>{calls.push(args);return program}}})
  await page.goto(`/#/professional/templates/${PROGRAM}`)
  await page.getByText('Histórico e opções do modelo',{exact:true}).click()
- await page.getByRole('button',{name:'Excluir modelo',exact:true}).click()
- await page.getByRole('button',{name:'Excluir modelo',exact:true}).last().click()
- await expect(page.getByRole('alert')).toContainText('precisa ser arquivado')
- await page.getByRole('alert').getByRole('button',{name:'Arquivar modelo',exact:true}).click()
- await page.getByRole('button',{name:'Arquivar',exact:true}).last().click()
+ await page.locator('.fpp-screen-model-options').getByRole('button',{name:'Mais',exact:true}).click()
+ await page.locator('.fpp-menu-item').filter({hasText:/^Excluir modelo$/}).click()
+ await expect(page.getByRole('dialog').last()).toContainText('Excluir modelo permanentemente?')
+ expect(calls).toEqual([])
+ await page.getByRole('dialog').last().getByRole('button',{name:'Excluir modelo',exact:true}).click()
+ const warning=page.locator('.management-delete-warning')
+ await expect(warning).toContainText('precisa ser arquivado')
+ await page.screenshot({path:testInfo.outputPath('assigned-model-preserved.png'),fullPage:true})
+ await warning.getByRole('button',{name:'Arquivar modelo',exact:true}).click()
+ await page.getByRole('dialog').last().getByRole('button',{name:'Arquivar',exact:true}).click()
  await expect(page).toHaveURL(/#\/professional\/templates$/)
  expect(calls[0]).toEqual({p_program_id:PROGRAM})
  expect(calls[1]).toMatchObject({p_program_id:PROGRAM,p_archived:true})
 })
 
 test('student profile loads workout history on entry and expands actual sets and total duration', async ({page}) => {
- const execution={id:'execution-a',student_user_id:STUDENT,day_key:'monday',status:'completed',started_at:'2026-10-28T10:00:00Z',completed_at:'2026-10-28T10:30:00Z',program_title:'Força',prescription_snapshot:{workoutTitle:'Treino A',exercises:[{exerciseId:'0025',sets:3,reps:8}]},payload:{entries:[{id:'0025',sets:[{done:true,w:20,r:8}]}]}}
+ const execution={id:'execution-a',student_user_id:STUDENT,day_key:'monday',status:'completed',started_at:'2026-10-28T10:00:00Z',completed_at:'2026-10-28T10:30:00Z',program_title:'Força',prescription_snapshot:{workoutTitle:'Treino A',exercises:[{exerciseId:'0025',sets:3,reps:8}]},payload:{durationMs:1800000,entries:[{id:'0025',sets:[{done:true,w:20,r:8}]}]}}
  await seed(page,{professional:true,rpc:{...rpc,professional_executions_page:{items:[execution],total:1,offset:0,has_more:false}}})
  await page.goto(`/#/professional/students/${STUDENT}?section=history`)
  const card=page.locator('.professional-execution-card')
@@ -314,12 +334,12 @@ test('professional notes append privately with a visible date and time', async (
  await expect(page.getByText('Registro privado anterior',{exact:true})).toBeVisible()
  const composer=page.getByRole('textbox',{name:'Nova anotação privada'})
  await composer.fill('Orientar progressão de carga')
- await page.getByRole('button',{name:'Enviar anotação privada',exact:true}).click()
+ await page.getByRole('button',{name:'Salvar anotação privada',exact:true}).click()
  await expect(page.getByText('Orientar progressão de carga',{exact:true})).toBeVisible()
  await expect(page.getByText('Registro privado anterior',{exact:true})).toBeVisible()
  await expect(composer).toHaveValue('')
  await expect(page.locator('.professional-private-note')).toHaveCount(2)
- const dateTime=new Date('2026-10-28T12:34:00Z').toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})
+ const dateTime=new Date('2026-10-28T12:34:00Z').toLocaleString('pt-BR')
  await expect(page.locator('.professional-private-note').first()).toContainText(dateTime)
 })
 
@@ -330,15 +350,15 @@ test('material selection stays independent and historical inspection preserves t
   const currentAssignment = () => page.evaluate(userId => JSON.parse(localStorage.getItem(`fpp_account_cache_v1:${userId}`)).state.assignedProgram, USER)
   const initial = await currentAssignment()
   expect(initial).toBeNull()
-  await page.getByRole('link',{name:'Ver materiais',exact:true}).click()
+  await page.locator('.student-coach-person').filter({hasText:'Bruno de teste'}).getByRole('link',{name:'Treino',exact:true}).click()
   await expect(page.getByRole('heading',{name:'Bruno de teste',exact:true})).toBeVisible()
   await page.getByRole('link',{name:/Corrida histórica/}).click()
   await expect(page).toHaveURL(new RegExp(`${OTHER}\\?section=training&material=old-assignment`))
-  await expect(page.locator('details[open]')).toContainText('Corrida histórica')
+  await expect(page.locator('.plan-library-review')).toContainText('Corrida histórica')
   await expect(page.getByRole('button',{name:'Iniciar',exact:true})).toHaveCount(0)
   await expect(page.getByRole('link',{name:'Abrir programa atual',exact:true})).toHaveCount(0)
   expect(await currentAssignment()).toEqual(initial)
-  await page.reload(); await expect(page.locator('details[open]')).toContainText('Corrida histórica')
+  await page.reload(); await expect(page.locator('.plan-library-review')).toContainText('Corrida histórica')
 })
 
 test('empty and failed management reads retain navigation, retry and keyboard focus', async ({page},testInfo) => {
@@ -379,7 +399,8 @@ for (const width of [320,360,390,430,1280,1440]) for (const theme of ['light','d
       const bounds=content.getBoundingClientRect()
       return [...content.children].every(child => child.getBoundingClientRect().right <= bounds.right + 2)
     }),`Content must not be clipped: ${route}`).toBe(true)
-    const selected = page.locator('.management-nav [aria-current="page"]')
+    const sidebar = page.locator('.management-nav:visible')
+    const selected = await sidebar.count() ? sidebar.locator('[aria-current="page"]') : page.locator('#tabbar .corner-nav-tab[aria-current="page"]:visible')
     if (await selected.count()) {
       await expect.poll(async () => selected.evaluate(link => {const a=link.getBoundingClientRect(),b=link.closest('nav').getBoundingClientRect();return a.left>=b.left-2 && a.right<=b.right+2}),{message:route}).toBe(true)
       expect(await selected.evaluate(el => getComputedStyle(el).color),route).not.toBe(await selected.evaluate(el => getComputedStyle(el.closest('nav')).color))
@@ -404,7 +425,7 @@ async function workspaceGeometry(page,info) {
  }else await expect(page.locator('.management-sidebar')).toBeVisible()
 }
 async function workspaceSection(page,info,section){
- if(info.project.name==='desktop-chromium')await page.locator('.professional-local-sections a[href*="section='+section+'"]').click()
+ if(info.project.name==='desktop-chromium')await page.locator('.student-task-grid a[href*="section='+section+'"]').click()
  else await page.locator('[data-tab-key="ps-'+section+'"]').click()
 }
 

@@ -373,29 +373,6 @@
 
 .plan-routine-row { display: contents; }
 
-/* A student directory is one list; identity, plan and status stay in the same row. */
-.professional-student-filters { display:grid; gap:14px; }
-.professional-students-page .management-filter { gap:6px; }
-.professional-students-page .management-filter button { border-radius:9px; padding-inline:16px; }
-.professional-student-directory { min-width:0; }
-.professional-student-list-heading { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:8px 16px; margin-bottom:14px; }
-.professional-student-list-heading h2 { margin:0; font-size:17px; }
-.professional-student-list-heading > span { color:var(--label-2); font-size:13px; font-variant-numeric:tabular-nums; }
-.professional-student-list { border:1px solid var(--sep); border-radius:14px; overflow:hidden; background:var(--surface); }
-.professional-student-row { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(108px,.65fr) 24px; align-items:center; gap:18px; min-width:0; min-height:106px; padding:18px; color:var(--label); text-decoration:none; }
-.professional-student-row + .professional-student-row { border-top:1px solid var(--sep); }
-.professional-student-row:hover { background:var(--surface-2); }
-.professional-student-row:focus-visible { outline:2px solid var(--acc); outline-offset:-3px; border-radius:6px; }
-.professional-student-row-person { display:flex; align-items:center; gap:12px; min-width:0; }
-.professional-student-row-person > div,.professional-student-row-plan { display:grid; gap:5px; min-width:0; }
-.professional-student-row-person strong { font-size:16px; font-weight:650; line-height:1.4; overflow-wrap:anywhere; }
-.professional-student-row small { color:var(--label-2); font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
-.professional-student-row-plan > span { font-size:14px; line-height:1.4; overflow-wrap:anywhere; }
-.professional-student-row .management-status { border-radius:6px; font-size:12px; white-space:normal; }
-.professional-student-row-open { display:flex; align-items:center; justify-content:flex-end; color:var(--label-2); }
-.professional-student-row-open > span { display:none; }
-.professional-student-row-open .icn { font-size:18px; }
-.professional-student-list-columns { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(108px,.65fr) 24px; gap:18px; padding:0 18px 10px; color:var(--label-2); font-size:12px; }
 .professional-student-list-loading { color:var(--label-2); font-size:14px; margin:18px 0; }
 .professional-student-list-footer { display:flex; justify-content:center; padding-top:16px; }
 .professional-student-directory > .management-empty { border-top:1px solid var(--sep); padding-block:24px; }
@@ -445,26 +422,26 @@
 .professional-student-page .professional-private-note time { font-size:12px; }
 .professional-student-page .professional-student-relationship > .btn { margin-top:16px; }
 @media(max-width:699px) {
- .professional-student-list-columns { display:none; }
- .professional-student-row { grid-template-columns:minmax(0,1fr) auto; gap:12px; min-height:0; padding:16px; }
- .professional-student-row-person { grid-column:1/-1; }
- .professional-student-row-plan { grid-column:1/-1; padding-left:58px; }
- .professional-student-row > .management-status { grid-column:1; margin-left:58px; }
- .professional-student-row-open { grid-column:2; font-size:12px; gap:4px; }
- .professional-student-row-open > span { display:block; }
+
+
+
+
+
+
+
  .professional-student-task-links { grid-template-columns:minmax(0,1fr); gap:0; }
  .professional-student-task-links > a + a { border-top:0; }
  .professional-student-page .professional-student-identity { padding:16px; }
  .professional-student-page .professional-student-heading h2 { font-size:20px; }
  .professional-student-plan-overview { padding:16px; }
  .professional-student-page .professional-historical-plan > summary { flex-wrap:wrap; gap:10px; }
- .professional-students-page .management-filter { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); }
- .professional-students-page .management-filter button { padding-inline:8px; font-size:13px; }
+
+
 }
 @media(max-width:360px) {
- .professional-students-page .management-filter { grid-template-columns:repeat(2,minmax(0,1fr)); }
- .professional-student-row > .management-status { margin-left:0; }
- .professional-student-row-plan { padding-left:0; }
+
+
+
  .professional-student-page .professional-student-heading { gap:10px; flex-wrap:wrap; }
  .professional-student-page .professional-student-contact-action { margin-left:66px; }
 }

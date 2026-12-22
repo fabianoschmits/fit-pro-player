@@ -40,7 +40,7 @@ test('student directory keeps filter, profile and task navigation usable across 
   await expect(page.getByRole('region',{name:'Resumo de Ana Oliveira'})).toBeVisible()
   await expect(page.locator('.professional-student-overview')).toContainText(program.title)
   await capture(page,'student-profile',page.getByRole('heading',{name:'Ana Oliveira',level:1,exact:true}))
-  await page.locator('.professional-student-tools a').filter({hasText:'Anotações privadas'}).click()
+  await page.locator('.student-task-grid a').filter({hasText:'Anotações privadas'}).click()
   await expect(page.getByLabel('Nova anotação privada')).toBeVisible()
   await expect(page.locator('.professional-student-overview')).toHaveCount(0)
 })
@@ -52,11 +52,23 @@ test('invites distinguish reusable code from filtered history and selected shari
     {id:'pending',code:'PENDING01',is_personal:false,status:'pending',created_at:'2026-12-18T12:00:00Z'},
     {id:'used',code:'USED0001',is_personal:false,status:'active',is_used:true,used_by_name:'Ana Oliveira',used_at:'2026-12-15T12:00:00Z',created_at:'2026-12-14T12:00:00Z'},
     {id:'revoked',code:'REVOKED01',is_personal:false,status:'revoked',created_at:'2026-12-12T12:00:00Z'},
-  ]}})
+  ],professional_link_requests_page:{items:[
+    {id:'request-pending',student_user_id:STUDENT,display_name:'Ana Oliveira',status:'pending',created_at:'2026-12-18T12:00:00Z'},
+  ],total:1},professional_link_requests:(_args,{request,userId})=>{
+    const query=new URL(request.url()).searchParams
+    expect(query.get('professional_user_id')).toBe(`eq.${userId}`)
+    expect(query.get('status')).toBe('neq.pending')
+    expect(query.get('order')).toBe('resolved_at.desc,id.desc')
+    expect(query.get('limit')).toBe('21')
+    return [{id:'request-accepted'}]
+  },professional_link_request_detail:args=>args.p_request_id==='request-accepted'?{id:'request-accepted',student_user_id:STUDENT,display_name:'Bruno Ferreira',status:'accepted',created_at:'2026-12-15T12:00:00Z',resolved_at:'2026-12-16T12:00:00Z'}:{id:'request-pending',student_user_id:STUDENT,display_name:'Ana Oliveira',status:'pending',created_at:'2026-12-18T12:00:00Z'}}})
   await page.goto('/#/professional/invites')
-  await expect(page.locator('.management-invite')).toHaveCount(3)
+  await expect(page.locator('.management-invite')).toHaveCount(0)
   await expect(page.getByRole('img',{name:'QR code do convite'})).toBeVisible()
   await capture(page,'invites',page.getByRole('heading',{name:'Convites',exact:true}))
+  await page.getByRole('link',{name:'Gerenciar convites',exact:true}).click()
+  await expect(page.locator('.management-invite')).toHaveCount(3)
+  await capture(page,'invite-history',page.getByRole('heading',{name:'Convites individuais',exact:true}))
   await page.getByRole('button',{name:'Utilizados (1)',exact:true}).click()
   await expect(page).toHaveURL(/status=used/)
   await expect(page.locator('.management-invite')).toHaveCount(1)
@@ -65,6 +77,23 @@ test('invites distinguish reusable code from filtered history and selected shari
   await expect(page.locator('.management-invite details')).toHaveAttribute('open','')
   await expect(page.getByRole('button',{name:'Copiar link',exact:true})).toBeVisible()
   await capture(page,'invite-selected',page.getByRole('heading',{name:'Compartilhar convite',exact:true}))
+  await page.goto('/#/professional/invites?section=requests')
+  await expect(page.locator('.invite-request-card')).toHaveCount(1)
+  await expect(page.locator('.invite-request-card')).toContainText('Ana Oliveira')
+  await capture(page,'invite-requests',page.getByRole('heading',{name:'Solicitações recebidas',exact:true}))
+  await page.getByRole('link',{name:'Ver solicitação de Ana Oliveira'}).click()
+  await expect(page.getByRole('button',{name:'Aceitar',exact:true})).toBeVisible()
+  await capture(page,'invite-request-detail',page.getByRole('heading',{name:'Solicitação de vínculo',exact:true}))
+  await page.goto('/#/professional/invites?section=requests&requestStatus=history')
+  await expect(page.locator('.invite-request-card')).toContainText('Bruno Ferreira')
+  await expect(page.locator('.invite-request-card')).not.toContainText('Ana Oliveira')
+  await capture(page,'invite-request-history',page.getByRole('heading',{name:'Histórico de solicitações',exact:true}))
+  await page.getByRole('link',{name:'Ver solicitação de Bruno Ferreira'}).click()
+  await expect(page.getByRole('button',{name:'Aceitar',exact:true})).toHaveCount(0)
+  await expect(page.getByText('Respondido em 16 de dez. de 2026',{exact:true})).toBeVisible()
+  await page.getByRole('link',{name:'Voltar às solicitações',exact:true}).click()
+  await expect(page).toHaveURL(/requestStatus=history/)
+  await expect(page.locator('.invite-request-card')).toContainText('Bruno Ferreira')
 })
 
 test('mobile student actions preserve the directory, plan return and history filters',async({page})=>{
@@ -79,6 +108,12 @@ test('mobile student actions preserve the directory, plan return and history fil
   }})
   const entry='/professional/students?q=Ana&status=active'
   await page.goto('/#'+entry)
+  const shortcuts=page.locator('.roster-shortcuts')
+  await shortcuts.locator('a[href*="section=history"]').click()
+  await expect(page.locator('.student-workspace .student-task-grid [aria-current=page]')).toContainText('Histórico')
+  await page.locator('.student-workspace .app-header-back').click()
+  await expect(page).toHaveURL(url=>url.hash==='#'+entry)
+  await expect(page.getByLabel('Buscar aluno')).toHaveValue('Ana')
   await page.getByRole('link',{name:'Abrir perfil de Ana Oliveira'}).click()
   await expect(page.locator('.student-plan-links a')).toHaveCount(1)
   await page.locator('.student-plan-links a').click()

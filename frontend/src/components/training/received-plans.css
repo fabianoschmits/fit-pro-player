@@ -1,0 +1,33 @@
+.management-layout .received-board {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:14px; min-width:0;
+}
+.received-board > h2 { font-size:19px; margin:8px 0 0 }
+.received-board .professional-received-plan.coach-card { padding:var(--coach-pad) }
+.received-board .professional-received-plan[data-active=true] { border-color:var(--coach-edge) }
+.management-layout .received-board .professional-received-plan > summary {
+  display:grid; gap:5px; padding:0; grid-template-columns:minmax(0,1fr); cursor:pointer;
+}
+.management-layout .received-board .professional-received-plan > summary::after {
+  inset:1px 0 auto auto; transform:none; color:var(--coach-ink);
+}
+.received-board .professional-received-plan .plan-received-state {
+  display:block; background:var(--coach-wash); color:var(--coach-ink); font-size:13px;
+  max-width:calc(100% - 36px); border-radius:8px; padding:5px 9px; margin:0 0 5px;
+}
+.received-board .received-week { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; margin-block:10px 4px }
+.received-board .received-week > span {
+  display:grid; gap:4px; justify-items:center; padding:7px 0; border-radius:9px;
+  background:var(--coach-inset); color:var(--label-2); font-size:13px;
+}
+.received-board .received-week > span[data-scheduled=true] { background:var(--coach-wash); color:var(--coach-ink); font-weight:700 }
+.received-week > span::after { content:''; width:5px; height:5px; border-radius:50% }
+.received-week > span[data-scheduled=true]::after { background:currentColor }
+.received-board .received-total { display:flex; gap:8px; align-items:center }
+.received-board .received-total .icn { color:var(--coach-ink); font-size:17px }
+.received-board.plan-library .professional-received-plan[open] .plan-library-review {
+  margin-top:14px; border-top:1px solid var(--sep); padding:14px 0 0; gap:12px;
+}
+.received-board .plan-review-meta:empty { display:none }
+@media(min-width:960px) {
+  .received-board .received-week { max-width:540px }
+}

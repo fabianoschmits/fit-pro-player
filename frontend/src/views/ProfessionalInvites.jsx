@@ -12,9 +12,10 @@ import { inviteLink, normalizeInviteCode, professionalDate, statusLabel, profess
 import { Button, TextField, ActionMenu } from '../components/ui.jsx'
 import { useUI } from '../store/useUI.js'
 import ManagementLayout from '../components/ManagementLayout.jsx'
-import { ManagementPanel, ManagementEmpty, ManagementStatus } from '../components/ManagementUI.jsx'
+import { ManagementAvatar, ManagementPanel, ManagementEmpty, ManagementStatus } from '../components/ManagementUI.jsx'
 import { FppActionFeedback, FppSkeleton } from '../components/FppFeedback.jsx'
 import './professional-invites.css'
+import './professional-invite-flow.css'
 
 const copyText = async value => {
   if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(value)
@@ -32,8 +33,11 @@ function InvitesWorkspace({ userId = undefined }) {
   const [params, setParams] = useSearchParams()
   const creating = params.get('section') === 'create'
   const selectedCode = params.get('code')
+  const section = params.get('section')
+  const mode = section === 'requests' ? 'requests' : section === 'history' || (!section && params.has('status')) || selectedCode ? 'history' : 'invite'
+  const requesting = mode === 'requests'
   const filter = ['active','used','revoked'].includes(params.get('status')) ? params.get('status') : 'all'
-  const setFilter = value => setParams(previous => { const next = new URLSearchParams(previous); value === 'all' ? next.delete('status') : next.set('status',value); return next }, {replace:true})
+  const setFilter = value => setParams(previous => { const next = new URLSearchParams(previous); next.set('section','history'); value === 'all' ? next.delete('status') : next.set('status',value); return next }, {replace:true})
   const currentContext = useRef(params.toString())
   currentContext.current = params.toString()
   const repo = useMemo(() => createProfessionalWorkflowRepository({ client: getBrowserSupabaseClient() }), [])
@@ -71,9 +75,9 @@ function InvitesWorkspace({ userId = undefined }) {
 
   useEffect(() => {
     mounted.current = true
-    if (userId) refresh()
+    if (userId && !requesting) refresh()
     return () => { mounted.current = false }
-  }, [refresh, userId])
+  }, [refresh, userId, requesting])
 
   const create = async () => {
     if (savingRef.current) return false
@@ -176,7 +180,7 @@ function InvitesWorkspace({ userId = undefined }) {
     if (!mounted.current || !result) return
     setInvites(items => items.filter(item => item.id !== result.id))
     setDeleteId(''); setMessage(t('Convite excluído do histórico.'))
-    if (selectedCode) setParams({})
+    if (selectedCode) setParams({ section: 'history' })
   }
 
   const share = async (code, kind) => {
@@ -205,11 +209,17 @@ function InvitesWorkspace({ userId = undefined }) {
   const selectedState = selected ? professionalInviteState(selected) : null
   const visible = selectedCode ? selected ? [selected] : [] : [...pending,...used,...revokedInvites].filter(item=>filter==='all'||professionalInviteState(item)===filter)
 
-  return <ManagementLayout className={`professional-page fpp-management-invites${selectedCode?' is-selected-invite':''}`} title={creating ? t('Convidar aluno') : t('Convites')} subtitle={creating?'Gere um convite para uma pessoa e compartilhe.':'Compartilhe seu código pessoal ou acompanhe convites individuais.'} backTo={creating || selectedCode ? '/professional/invites' : '/professional'} action={!creating && !selectedCode && <Link className="management-button management-button-primary" to="/professional/invites?section=create"><Icon name="personPlus"/>{t('Convidar aluno')}</Link>}>
+  return <ManagementLayout className={`professional-page fpp-management-invites${selectedCode?' is-selected-invite':''}`} title={creating ? t('Convidar aluno') : t('Convites')} subtitle={creating?'Gere um convite para uma pessoa e compartilhe.':'Convide alunos e acompanhe os pedidos de vínculo.'} backTo={creating || selectedCode ? '/professional/invites' : '/professional'}>
+    {!creating && !selectedCode && <nav className="invite-flow-menu" aria-label="Áreas de convites">
+      <Link to="/professional/invites" aria-current={mode==='invite'?'page':undefined}><Icon name="personPlus"/><span>Convidar</span></Link>
+      <Link to="/professional/invites?section=history" aria-current={mode==='history'?'page':undefined}><Icon name="clipboard"/><span>Gerenciar convites</span></Link>
+      <Link to="/professional/invites?section=requests" aria-current={mode==='requests'?'page':undefined}><Icon name="person2"/><span>Solicitações de vínculo</span></Link>
+    </nav>}
     {error && <p role="alert" className="management-error">{error} <Button intent="quick" onClick={refresh}>{t('Tentar novamente')}</Button></p>}
     {message && <FppActionFeedback state="success" className="management-notice">{message}</FppActionFeedback>}
     {!userId ? <ManagementEmpty title={t('Entre na sua conta para continuar.')} />
-      : creating ? <ManagementPanel className="professional-invite-create" title="Novo convite individual" description="Um código para um aluno.">
+      : mode === 'requests' ? <LinkRequests key={params.get('requestStatus') || 'pending'} repo={repo} userId={userId} history={params.get('requestStatus')==='history'} />
+      : creating ? <ManagementPanel className="professional-invite-create coach-card" title="Novo convite individual" description="Um código para um aluno.">
         <p>Gere o convite e envie o código ou link para o aluno. O vínculo começa quando ele confirmar.</p>
         <p className="professional-invite-create-help">Para convidar vários alunos, use seu código pessoal na página de convites.</p>
         <div className="row-actions fpp-spaced-actions">
@@ -220,7 +230,7 @@ function InvitesWorkspace({ userId = undefined }) {
         : busy ? <FppSkeleton label={t('Carregando convites…')} />
           : error&&!invites.length ? <ManagementEmpty title="Convites indisponíveis" description="Tente carregar novamente para consultar seus convites."/>
           : <>
-            {!selectedCode && <ManagementPanel className="management-personal-invite-panel" title={t('Código pessoal')} description="Reutilize este código para convidar vários alunos. Cada aluno confirma o próprio vínculo.">
+            {mode === 'invite' && <ManagementPanel className="management-personal-invite-panel coach-card coach-card--accent" title={t('Código pessoal')} description="Reutilize este código para convidar vários alunos. Cada aluno confirma o próprio vínculo.">
               {personal ? <div className="management-personal-invite">
                 <div className="management-personal-invite-copy">
                   <strong className="invite-code">{normalizeInviteCode(personal.code)}</strong>
@@ -248,7 +258,12 @@ function InvitesWorkspace({ userId = undefined }) {
               </div> : <ManagementEmpty title="Código pessoal indisponível" description="Atualize os convites para tentar carregar seu código." action={<Button onClick={refresh}>Atualizar convites</Button>}/>}
             </ManagementPanel>}
 
-            <ManagementPanel className="professional-invite-history" title={selectedCode ? selectedState==='used'?'Convite utilizado':selectedState==='revoked'?'Convite revogado':t('Compartilhar convite') : 'Convites individuais'} description={selectedCode ? selectedState==='used'?'Este convite já foi utilizado. Consulte abaixo quem confirmou o vínculo.':selectedState==='revoked'?'Este convite não pode mais ser utilizado.':'Envie o código ou link ao aluno. Ele precisa confirmar para criar o vínculo.' : 'Cada convite pode ser utilizado por um aluno. Consulte o status e as opções abaixo.'}>
+            {mode === 'invite' && <div className="coach-grid invite-flow-options">
+              <ManagementPanel className="coach-card" title="Convidar uma pessoa" description="Gere um código exclusivo para um aluno e acompanhe o uso."><Link className="management-button management-button-primary" to="/professional/invites?section=create"><Icon name="personPlus"/>Novo convite individual</Link></ManagementPanel>
+              <ManagementPanel className="coach-card" title="Acompanhar convites" description="Consulte os códigos enviados, quem utilizou e os convites revogados."><Link className="management-button" to="/professional/invites?section=history">Ver histórico de convites</Link></ManagementPanel>
+            </div>}
+
+            {mode === 'history' && <ManagementPanel className="professional-invite-history coach-card" action={!selectedCode && <Link className="management-button" to="/professional/invites?section=create">Novo convite</Link>} title={selectedCode ? selectedState==='used'?'Convite utilizado':selectedState==='revoked'?'Convite revogado':t('Compartilhar convite') : 'Convites individuais'} description={selectedCode ? selectedState==='used'?'Este convite já foi utilizado. Consulte abaixo quem confirmou o vínculo.':selectedState==='revoked'?'Este convite não pode mais ser utilizado.':'Envie o código ou link ao aluno. Ele precisa confirmar para criar o vínculo.' : 'Cada convite pode ser utilizado por um aluno. Consulte o status e as opções abaixo.'}>
               {!selectedCode && <div className="professional-invite-filters" role="group" aria-label={t('Resumo dos convites')}>
                 {[['all','Todos',generated.length],['active','Pendentes',pending.length],['used','Utilizados',used.length],['revoked','Revogados',revokedInvites.length]].map(([value,label,count])=><Button key={value} appearance="custom" intent="quick" aria-pressed={filter===value} onClick={()=>setFilter(value)}>{label} ({count})</Button>)}
               </div>}
@@ -286,7 +301,39 @@ function InvitesWorkspace({ userId = undefined }) {
                 </article>
               })}</div>
               {selectedCode&&visible.length>0&&<Link className="management-button" to="/professional/invites">{t('Voltar para convites')}</Link>}
-            </ManagementPanel>
+            </ManagementPanel>}
           </>}
   </ManagementLayout>
+}
+
+function LinkRequests({ repo, userId, history }) {
+  const [params] = useSearchParams()
+  const rawPage = Number(params.get('requestPage') || 1)
+  const page = Number.isSafeInteger(rawPage) && rawPage > 0 ? rawPage : 1
+  const historyUrl = value => `/professional/invites?section=requests&requestStatus=history${value > 1 ? `&requestPage=${value}` : ''}`
+  const [data, setData] = useState(null)
+  const [error, setError] = useState('')
+  const [retry, setRetry] = useState(0)
+  useEffect(() => {
+    let alive = true
+    setData(null)
+    setError('')
+    const load = history ? repo.linkRequestHistory(userId, { offset: (page - 1) * 20, limit: 20 }) : repo.linkRequests()
+    load.then(result => { if (alive) { setData(result); setError('') } }).catch(cause => { if (alive) setError(appErrorMessage(cause, 'Não foi possível carregar as solicitações.')) })
+    return () => { alive = false }
+  }, [repo, userId, history, page, retry])
+  const items = data?.items || []
+  const pending = items.filter(item => item.status === 'pending')
+  const resolved = items.filter(item => item.status !== 'pending')
+  const visible = history ? resolved : pending
+  const labels = { pending: 'Aguardando resposta', accepted: 'Aceito', rejected: 'Recusado', cancelled: 'Cancelado' }
+  return <section className="coach-stack invite-request-workspace" aria-label="Solicitações de vínculo">
+    <div className="invite-request-heading"><div><h2>{history ? 'Histórico de solicitações' : 'Solicitações recebidas'}</h2><p>{history ? 'Consulte os pedidos já respondidos ou cancelados.' : 'Abra o perfil antes de aceitar ou recusar o vínculo.'}</p></div><Link className="management-button" to={history ? '/professional/invites?section=requests' : '/professional/invites?section=requests&requestStatus=history'}>{history ? 'Ver pendentes' : 'Ver histórico'}</Link></div>
+    {error ? <ManagementEmpty title="Solicitações indisponíveis" description={error} action={<Button onClick={()=>setRetry(value=>value+1)}>Tentar novamente</Button>}/> : !data ? <FppSkeleton label="Carregando solicitações…"/> : <>
+      <p className="invite-request-count">{visible.length} {history ? 'nesta página do histórico' : 'aguardando resposta'}</p>
+      {!visible.length && <ManagementEmpty icon="person2" title={history ? 'Nenhuma solicitação no histórico' : 'Nenhuma solicitação pendente'} description={history ? 'Os pedidos respondidos ou cancelados aparecerão aqui.' : 'Quando um aluno solicitar o vínculo, você poderá revisar o perfil aqui.'}/>}
+      <div className="coach-stack">{visible.map(item => <Link className="coach-card invite-request-card" key={item.id} to={`/professional/requests/${encodeURIComponent(item.id)}${history ? `?from=history&requestPage=${page}` : ''}`} aria-label={`Ver solicitação de ${item.displayName}`}><ManagementAvatar name={item.displayName} avatarRef={item.avatarRef} userId={item.studentUserId}/><div className="invite-request-person"><strong>{item.displayName}</strong><span>Solicitado em {professionalDate(item.createdAt)}</span>{item.resolvedAt && <span>Respondido em {professionalDate(item.resolvedAt)}</span>}</div><ManagementStatus tone={item.status==='pending'?'warning':'neutral'}>{labels[item.status] || item.status}</ManagementStatus><span className="invite-request-open">Ver perfil<Icon name="chevronRight"/></span></Link>)}</div>
+      {history && (page > 1 || data.hasMore) && <nav className="row-actions fpp-spaced-actions" aria-label="Páginas do histórico de solicitações">{page > 1 && <Link className="management-button" to={historyUrl(page - 1)}>Anterior</Link>}<span>Página {page}</span>{data.hasMore && <Link className="management-button" to={historyUrl(page + 1)}>Próxima</Link>}</nav>}
+    </>}
+  </section>
 }

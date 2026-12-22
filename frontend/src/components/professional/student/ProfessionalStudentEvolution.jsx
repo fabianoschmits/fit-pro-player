@@ -33,10 +33,10 @@ export default function ProfessionalStudentEvolution({ detail, studentId, insigh
   </>
  }
  const openWorkout=id=>{const workout=summary.records.find(w=>w.id===id);if(workout)nav(professionalStudentSectionLocation(studentId,'history')+'&execution='+encodeURIComponent(workout.executionId),{state})}
- return <div className="professional-student-evolution"><h2>{t('Body progress')}</h2>
+ return <div className="professional-student-evolution coach-card"><h2>{t('Body progress')}</h2>
   {!detail.relationshipActive&&<p>{t('Vínculo encerrado')} · {t('Historical snapshot')}</p>}
   <label>{t('Period')}<select value={period} onChange={e=>setPeriod(e.target.value)}>{[['30','30 days'],['90','90 days'],['all','All available']].map(([value,label])=><option key={value} value={value}>{t(label)}</option>)}</select></label>
-  <div className="professional-chart-grid"><section><h3>{t('Weight')}</h3>{chart(weight,'kg')}</section><section><h3>{t('Body measurements')}</h3>{keys.length>0&&<label>{t('Measurement')}<select value={selected} onChange={e=>setMeasure(e.target.value)}>{keys.map(key=><option key={key} value={key}>{t(BODY_MEASUREMENT_BY_ID[key]?.label||key)}</option>)}</select></label>}{chart(bodyPoints,'cm')}</section></div>
+  <div className="professional-chart-grid"><section className="coach-card"><h3>{t('Weight')}</h3>{chart(weight,'kg')}</section><section className="coach-card"><h3>{t('Body measurements')}</h3>{keys.length>0&&<label>{t('Measurement')}<select value={selected} onChange={e=>setMeasure(e.target.value)}>{keys.map(key=><option key={key} value={key}>{t(BODY_MEASUREMENT_BY_ID[key]?.label||key)}</option>)}</select></label>}{chart(bodyPoints,'cm')}</section></div>
   <h2>{t('Training progress')}</h2><div className="row-actions"><Button onClick={()=>setWeek(addCalendarDays(summary.period.start,-7))}>{t('Previous week')}</Button><Button onClick={()=>setWeek(undefined)}>{t('This week')}</Button></div>
   <p>{professionalDate(summary.period.start)} – {professionalDate(addCalendarDays(summary.period.end,-1))}</p><StudentWeekMetrics summary={summary}/>
   <WeeklyActivityChart summary={summary} onDay={date=>nav(professionalStudentSectionLocation(studentId,'history')+'&from='+date+'&to='+date,{state})}/>

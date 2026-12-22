@@ -28,10 +28,10 @@ export default function ProfessionalStudentIdentity({data, action = undefined, c
   <h3>Medidas corporais</h3>
   {data.measurements?.length ? data.measurements.map(row=><section key={row.id}><h4>{date(row.measured_on)}</h4>{details(Object.entries(row.measurements_cm || {}).map(([part,value])=>[BODY_MEASUREMENT_BY_ID[part]?.label || part,`${weightText(Number(value))} cm`]))}</section>) : <p className="fpp-empty-inline">Nenhuma medida registrada.</p>}
  </section>)
- return <section className="card professional-student-identity" data-facts={fields.length} data-compact={compact || undefined} aria-label={`Resumo de ${data.displayName}`}>
+ return <section className="coach-card professional-student-identity" data-facts={fields.length} data-compact={compact || undefined} aria-label={`Resumo de ${data.displayName}`}>
   <div className="professional-student-heading">
    <ManagementAvatar name={data.displayName} avatarRef={data.avatarRef} lookupMissingAvatar={false}/>
-   <div className="professional-student-heading-text"><p data-empty={!data.relationshipCreatedAt || undefined}>{data.relationshipCreatedAt ? `Aluno desde ${professionalDate(data.relationshipCreatedAt)}` : 'Data do vínculo não informada'}</p></div>
+   <div className="professional-student-heading-text">{profile.goal&&<strong className="student-identity-goal">{goals[profile.goal]||profile.goal}</strong>}<p data-empty={!data.relationshipCreatedAt || undefined}>{data.relationshipCreatedAt ? `Aluno desde ${professionalDate(data.relationshipCreatedAt)}` : 'Data do vínculo não informada'}</p></div>
    {action && <div className="professional-student-contact-action">{action}</div>}
   </div>
   {!compact && details(fields)}

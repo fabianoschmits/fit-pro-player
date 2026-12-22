@@ -52,6 +52,8 @@ test('student finds a professional and opens one received plan without changing 
  await seed(page,{authenticated:true,rpc:{...rpc,apply_library_plan:args=>{mutations.push(args);return true},revoke_professional_relationship:args=>{mutations.push(args);return true}}})
  await page.setViewportSize({width:390,height:844})
  await page.goto('/#/student/professionals')
+ await expect(page.locator('.student-coach-training > .coach-card')).toHaveCount(2)
+ await expect(page.locator('.student-coach-person.coach-card')).toHaveCount(4)
  await expect(page.locator('.management-person-link')).toHaveCount(4)
  await screenshot(page,testInfo,'professional-directory')
  await page.getByRole('searchbox',{name:'Buscar por nome',exact:true}).fill('Carla')

@@ -11,6 +11,8 @@ import { useProfessionalResource } from '../features/professional/hooks/useProfe
 import { createProfessionalEditorContext, assignProfessionalDay, professionalDeliveryWorkspace } from '../lib/professional-editor-context.js'
 import { assignmentLabel, deriveProfessionalPlanState } from '../lib/professional-plan-state.js'
 import './student-workspace.css'
+import './professional-student-plan-cards.css'
+import Icon from '../components/Icon.jsx'
 import { professionalBackLocation, professionalStudentSectionLocation } from '../lib/professional-workspace-navigation.js'
 import { weeklyPlanToWorkspace, workspaceToWeeklyPlan } from '../lib/training-workspace.js'
 import { validateAvailableWeeklyPlan } from '../lib/professional-program.js'
@@ -51,7 +53,7 @@ function StudentPlan({studentId,routineId,student,draft:remoteDraft,relationship
  const cached=memory.draft,draft=cached.saved,state=cached.workspace,title=cached.title,dirty=memory.dirty
  const context=createProfessionalEditorContext({workspace:state||{},displayPreferences:{displayUnit},studentProfile:student.profile||{}})
  const [error,setError]=useState(''),[busy,setBusy]=useState(false),[source,setSource]=useState(null),[previous,setPrevious]=useState(null)
- const alive=useRef(true),pending=useRef(false),templateAttempt=useRef(null)
+ const alive=useRef(true),pending=useRef(false),templateAttempt=useRef(null),canvas=useRef(null)
  const base='/professional/students/'+studentId+'/plan'
  const plan=deriveProfessionalPlanState({assignments:student.assignments,draft,dirty,relationshipId:relationship.id})
  const reconciliation=useRef(null);reconciliation.current={dirty,draft,memory,initialValue}
@@ -107,11 +109,13 @@ function StudentPlan({studentId,routineId,student,draft:remoteDraft,relationship
  const onDay=day=>{const token=useStore.getState().getScopeToken();openProfessionalWeekDay(day,context,id=>{requireOwner(token);update(next=>{next.week=assignProfessionalDay(next,day,id).week})})}
  const onRoutineAction=(action,id)=>{const change=()=>update(next=>{const routine=next.routines.find(r=>r.id===id);if(action==='duplicate')next.routines.push({...structuredClone(routine),id:crypto.randomUUID(),name:routine.name+' · '+t('Copy')});else{next.routines=next.routines.filter(r=>r.id!==id);for(const day of Object.keys(next.week))if(next.week[day]===id)delete next.week[day]}});if(action==='remove')confirmSheet({title:t('Remove routine?'),message:t('Unassigned routines are kept in the draft and are not sent.'),confirmText:t('Remove'),onConfirm:()=>{change();return true}});else change()}
  const goWorkspace=()=>nav(base,{state:location.state})
+ const openReview=()=>setParams(old=>{const next=new URLSearchParams(old);next.set('view','review');return next},{state:location.state})
+ const jumpTo=selector=>canvas.current?.querySelector(selector)?.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
  const returnSection=location.state?.studentPlanReturn
  const backTo=returnSection ? professionalStudentSectionLocation(studentId,returnSection==='summary'?'summary':'training') : professionalBackLocation(location.state,professionalStudentSectionLocation(studentId,'training'))
  if(routineId&&state)return <fieldset disabled={busy} className="professional-editor-fieldset"><RoutineEditor mode="professional" studentProfile={student.profile||{}} state={context} onUpdate={update} routineId={routineId} basePath={base} onSave={()=>perform(false)} onBack={goWorkspace}/></fieldset>
  return <ManagementLayout className="student-plan-editor" title={t('Training plan')} subtitle={student.displayName} backTo={review?base:backTo} backState={location.state}>
-  {!review && (state || plan.selectedAssignment || plan.latestSentAssignment) && <section className="professional-plan-state" data-pending={plan.hasUnsentChanges} role="status">
+  {!review && (state || plan.selectedAssignment || plan.latestSentAssignment) && <section className="professional-plan-state coach-card student-plan-status" data-pending={plan.hasUnsentChanges} role="status">
    {state && <p><strong>{t(plan.hasUnsentChanges?'Unsent changes':'Draft saved')}</strong>{draft?.updated_at && !dirty && <time>{new Date(draft.updated_at).toLocaleString(dateLocale(),{dateStyle:'short',timeStyle:'short'})}</time>}</p>}
    {plan.selectedAssignment && <p>{t('Plan in use')} <strong>{assignmentLabel(plan.selectedAssignment)}</strong></p>}
    {plan.latestSentAssignment && plan.latestSentAssignment.id !== plan.selectedAssignment?.id && <p>{t('Sent plan')} <strong>{assignmentLabel(plan.latestSentAssignment)}</strong></p>}
@@ -121,15 +125,20 @@ function StudentPlan({studentId,routineId,student,draft:remoteDraft,relationship
   {cached.recoveryCopy&&<Button onClick={()=>{const copy=cached.recoveryCopy;memory.setDraft({...cached,title:copy.title,workspace:copy.workspace,recoveryCopy:null})}}>{t('Recover local edits')}</Button>}
   <fieldset disabled={busy||conflict} className="professional-editor-fieldset">
    {source ? <ProfessionalProgramSourcePicker mode={source} repo={repo} studentDetail={student} onChoose={chooseSource} onCancel={()=>setSource(null)}/> : review&&state?<ProfessionalPlanReview student={student} title={title} workspace={context} previousVersion={previous} onBack={()=>setParams(old=>{const next=new URLSearchParams(old);next.delete('view');return next},{state:location.state})} onSave={()=>perform(false)} onSend={()=>perform(true)} busy={busy}/>:
-    !state?<section className="student-plan-start"><h2>{t('Create plan')}</h2>
-      <Button variant="primary" icon="clipboard" onClick={()=>setSource('model')}>{t('Choose template')}</Button>
-      <Button icon="plus" onClick={()=>setWorkspace(weeklyPlanToWorkspace())}>{t('Start from scratch')}</Button>
-      {student.assignments?.some(item=>item.version_id) && <Button icon="history" onClick={()=>setSource('previous')}>{t('Copy previous plan')}</Button>}
+    !state?<section className="student-plan-start"><header className="student-plan-start-heading"><span className="coach-icon"><Icon name="dumbbell"/></span><h2>{t('Create plan')}</h2></header>
+      <div className="coach-grid student-plan-origin-grid">
+       <Button appearance="custom" className="coach-card coach-card--accent student-plan-origin" aria-label={t('Choose template')} aria-describedby="student-plan-model-help" onClick={()=>setSource('model')}><span className="coach-icon"><Icon name="clipboard"/></span><span><strong>{t('Choose template')}</strong><small id="student-plan-model-help">{t('A copy is used. The source stays unchanged.')}</small></span><Icon name="chevronRight"/></Button>
+       <Button appearance="custom" className="coach-card student-plan-origin" aria-label={t('Start from scratch')} onClick={()=>setWorkspace(weeklyPlanToWorkspace())}><span className="coach-icon"><Icon name="plus"/></span><span><strong>{t('Start from scratch')}</strong><small>{t('New workout')} · {t('Week schedule')}</small></span><Icon name="chevronRight"/></Button>
+       {student.assignments?.some(item=>item.version_id) && <Button appearance="custom" className="coach-card student-plan-origin" aria-label={t('Copy previous plan')} onClick={()=>setSource('previous')}><span className="coach-icon"><Icon name="history"/></span><span><strong>{t('Copy previous plan')}</strong><small>{t('View sent versions')}</small></span><Icon name="chevronRight"/></Button>}
+      </div>
      </section>:
-    <><label>{t('Plan name')}<TextField maxLength={160} value={title} onChange={e=>memory.setDraft(old=>({...old,title:e.target.value}))}/></label>
+    <><section className="coach-card student-plan-information"><label htmlFor="student-plan-title">{t('Plan name')}<TextField id="student-plan-title" maxLength={160} value={title} onChange={e=>memory.setDraft(old=>({...old,title:e.target.value}))}/></label></section>
+     <nav className="student-plan-jumps" aria-label={t('Training plan')}><Button icon="dumbbell" onClick={()=>jumpTo('.created-workouts')}>{t('Routines')}</Button><Button icon="calendar" onClick={()=>jumpTo('.professional-editable-week')}>{t('Week schedule')}</Button><Button icon="check" disabled={!title.trim()} onClick={openReview}>{t('Review plan')}</Button></nav>
+     <section className="coach-card student-plan-canvas" ref={canvas}>
      <TrainingPlanWorkspace variant="professional" state={context} onDay={onDay} onRoutineAction={onRoutineAction} onOpen={id=>nav(base+'/r/'+id,{state:location.state})} onAdd={()=>{const id=crypto.randomUUID();update(next=>next.routines.push({id,name:t('Workout')+' '+String.fromCharCode(65+next.routines.length),ex:[]}));nav(base+'/r/'+id,{state:location.state})}} renderRoutineDetails={routine=><ProfessionalWorkoutDuration compact routine={routine} studentProfile={student.profile||{}} context={context} onApply={ex=>update(next=>{next.routines.find(r=>r.id===routine.id).ex=ex})}/>}/>
+     </section>
      <ActionGroup className="student-plan-sources"><Button onClick={()=>setSource('model')}>{t('Choose template')}</Button>{draft?.sent_revision>0&&<Button onClick={restore}>{t('Restore last sent version')}</Button>}</ActionGroup>
-     <ActionGroup className="management-plan-actions"><Button onAction={()=>perform(false)} disabled={!title.trim()}>{t('Save draft')}</Button><Button variant="primary" disabled={!title.trim()} onClick={()=>setParams(old=>{const next=new URLSearchParams(old);next.set('view','review');return next},{state:location.state})}>{t('Review and send')}</Button></ActionGroup>
+     <section className="coach-card coach-card--accent student-plan-delivery"><header><span className="coach-icon"><Icon name="envelope"/></span><h2>{t('Review and send')}</h2></header><p>{t('Delivery does not mean application.')}</p><ActionGroup className="management-plan-actions"><Button onAction={()=>perform(false)} disabled={!title.trim()}>{t('Save draft')}</Button><Button variant="primary" disabled={!title.trim()} onClick={openReview}>{t('Review and send')}</Button></ActionGroup></section>
     </>}
   </fieldset>
  </ManagementLayout>

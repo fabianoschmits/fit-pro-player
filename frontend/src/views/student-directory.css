@@ -1,0 +1,44 @@
+.professional-students-page .management-header { align-items:center }
+.professional-students-page .roster-invite {
+  display:inline-flex; align-items:center; justify-content:center; gap:7px;
+  padding:8px 14px; min-height:44px; background:var(--acc); color:var(--on-acc);
+  font-size:15px; font-weight:650; border-radius:13px; text-decoration:none
+}
+.professional-student-filters { display:grid; gap:12px; min-width:0 }
+.professional-student-filters .searchf .field { background:var(--surface); border:1px solid var(--sep); min-height:46px; border-radius:14px; font-size:16px }
+.roster-filters { display:grid; grid-template-columns:1fr 1.15fr 1.3fr 1.1fr; gap:3px; border-radius:13px; background:var(--surface); padding:4px }
+.roster-filters button { min-width:0; min-height:44px; font-size:14px; font-weight:550; padding:4px; border-radius:10px; color:var(--label-2); overflow-wrap:anywhere }
+.roster-filters button[aria-pressed=true] { background:var(--coach-wash); color:var(--coach-ink); font-weight:700 }
+.professional-student-directory { min-width:0 }
+.professional-student-list-heading { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin:6px 0 12px; flex-wrap:wrap }
+.professional-student-list-heading h2 { margin:0; font-size:18px; line-height:1.3 }
+.professional-student-list-heading span { color:var(--label-2); font-size:13px }
+.professional-student-directory .professional-student-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr)); gap:14px; min-width:0 }
+.roster-card { display:flex; flex-direction:column; gap:14px; justify-content:space-between }
+.roster-card .professional-student-row { display:grid; gap:12px; flex:1; align-content:start; color:var(--label); border-radius:8px }
+.roster-person { display:grid; grid-template-columns:48px minmax(0,1fr) auto; gap:12px; align-items:center }
+.roster-person .management-avatar { width:48px; height:48px; color:var(--coach-ink); background:var(--coach-wash); font-size:17px; font-weight:700 }
+.roster-person h3 { font-size:18px; font-weight:680 }
+.roster-card small,.roster-person>.icn { color:var(--label-2); font-size:13px }
+.roster-prescription { display:grid; grid-template-columns:20px minmax(0,1fr); gap:6px 8px; align-items:center; line-height:1.35; font-size:15px }
+.roster-prescription>.icn { font-size:18px; color:var(--label-2) }
+.roster-card .management-status { justify-self:start; width:fit-content; padding:0; font-weight:550; font-size:13px; background:none; color:var(--label-2); border:0 }
+.roster-card .management-status::before { content:""; display:inline-block; vertical-align:middle; width:7px; height:7px; background:currentColor; border-radius:50%; margin-right:6px }
+.roster-card[data-tone=warning] .management-status { color:var(--coach-pending) }
+.roster-card[data-tone=success] .management-status { color:var(--coach-ink) }
+.roster-shortcuts { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 44px; gap:8px }
+.roster-shortcuts a { min-width:0; min-height:44px; padding:4px; display:flex; gap:6px; align-items:center; justify-content:center; background:var(--coach-inset); color:var(--label); font-size:14px; font-weight:600; border-radius:11px; text-align:center; line-height:1.3 }
+.roster-shortcuts .icn { flex:none; font-size:18px }
+.roster-shortcuts a:first-child { color:var(--coach-ink); background:var(--coach-wash) }
+@media(max-width:375px) {
+ .roster-filters button { font-size:13px; padding-inline:0 }
+ .roster-shortcuts a:not(:last-child) .icn,.roster-invite span { display:none }
+ .professional-students-page .roster-invite { padding:0; width:44px; font-size:20px }
+ .roster-shortcuts { gap:6px }
+}
+@media(min-width:800px) {
+ .professional-student-filters { grid-template-columns:1fr 1.25fr; align-items:center; gap:20px }
+}
+@media(hover:hover) {
+ .roster-shortcuts a:hover,.roster-card .professional-student-row:hover h3 { color:var(--coach-ink); text-decoration:underline }
+}

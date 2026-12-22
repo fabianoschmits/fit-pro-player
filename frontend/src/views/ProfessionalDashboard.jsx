@@ -1,4 +1,4 @@
-import { t } from '../lib/i18n.js'
+import { dateLocale, t } from '../lib/i18n.js'
 import { appErrorMessage } from '../lib/app-errors.js'
 import useRelationshipRefresh from '../components/useRelationshipRefresh.js'
 import Link from '../components/ManagementLink.jsx'
@@ -10,22 +10,66 @@ import { useStore } from '../store/useStore.js'
 import { useAuth } from '../auth/AuthProvider.jsx'
 import { todayISO } from '../lib/format.js'
 import ManagementLayout from '../components/ManagementLayout.jsx'
-import { professionalDate } from '../lib/professional-ux.js'
-import { ManagementAvatar, ManagementStatus } from '../components/ManagementUI.jsx'
+import { useSearchParams } from 'react-router-dom'
+import { ManagementAvatar } from '../components/ManagementUI.jsx'
 import { Button } from '../components/ui.jsx'
 import ProfessionalInsightsPreview from '../components/professional/insights/ProfessionalInsightsPreview.jsx'
 import './professional-dashboard.css'
 
-function DashboardStudentRow({ student, attention = false }) {
-  const draft = student.attentionReasons?.includes('draft')
+function AgendaRow({ student, attention }) {
+  const base = '/professional/students/' + encodeURIComponent(student.studentUserId)
+  const draft = attention && student.attentionReasons?.includes('draft')
+  const needsPlan = attention && !student.currentProgram
   const status = attention
-    ? draft ? 'Alterações não enviadas' : student.currentProgram ? 'Revisar acompanhamento' : null
+    ? draft ? 'Alterações não enviadas' : needsPlan ? 'Sem plano de treino' : 'Revisar acompanhamento'
     : ({ completed: 'Concluído', in_progress: 'Em andamento', scheduled: 'Programado' })[student.status]
-  return <Link className="management-record professional-dashboard-row" to={`/professional/students/${student.studentUserId}`}>
-    <ManagementAvatar name={student.displayName} avatarRef={student.avatarRef} userId={student.studentUserId} />
-    <div><strong>{student.displayName}</strong><p data-empty={!student.workoutTitle && !student.currentProgram?.title}>{student.workoutTitle || student.currentProgram?.title || 'Sem plano de treino'}</p>{status && <ManagementStatus tone={draft ? 'warning' : 'neutral'}>{status}</ManagementStatus>}</div>
-    <Icon name="chevronRight" className="professional-dashboard-row-open" />
-  </Link>
+  const destination = attention
+    ? draft || needsPlan ? base + '/plan' : base + '?section=evolution'
+    : student.executionId ? base + '?section=history&execution=' + encodeURIComponent(student.executionId) : base + '?section=training'
+  const action = attention
+    ? draft ? 'Continuar rascunho' : needsPlan ? t('Build plan') : t('Training progress')
+    : student.workoutTitle || student.currentProgram?.title || t('Training')
+  const back = {workspaceReturnTo:attention ? '/professional?view=attention' : '/professional?view=today'}
+  return <article className="professional-dashboard-row" data-state={attention?'attention':student.status}>
+    <Link to={base} state={back} className="agenda-person">
+      <ManagementAvatar name={student.displayName} avatarRef={student.avatarRef} userId={student.studentUserId} />
+      <span><strong>{student.displayName}</strong>{status && <small>{status}</small>}</span>
+      <Icon name="chevronRight"/>
+    </Link>
+    <Link to={destination} state={back} className="agenda-session">
+      <Icon name={attention ? draft ? 'pencil' : needsPlan ? 'plus' : 'chart' : student.executionId ? 'history' : 'dumbbell'} />
+      <span>{action}</span>
+    </Link>
+  </article>
+}
+
+function DailyAgenda({ data, attention }) {
+  const [params,setParams]=useSearchParams()
+  const view=params.get('view')
+  const showAttention=view==='attention'||(view!=='today'&&!data.today.length&&attention.length>0)
+  const rows=showAttention?attention:data.today
+  const [limit,setLimit]=useState(4)
+  const date=new Date()
+  const change=value=>{setLimit(4);setParams({view:value},{replace:true})}
+  return <section className="coach-card coach-agenda" aria-labelledby="coach-agenda-title">
+    <header>
+      <div className="agenda-date" aria-hidden="true">
+        <span>{date.toLocaleDateString(dateLocale(),{month:'short'}).replace('.','')}</span>
+        <strong>{date.getDate()}</strong>
+      </div>
+      <div><h2 id="coach-agenda-title">Agenda de treinos</h2><time dateTime={todayISO()}>{date.toLocaleDateString(dateLocale(),{weekday:'long',day:'numeric',month:'long'})}</time></div>
+    </header>
+    <div className="agenda-tabs" role="group" aria-label="Agenda de treinos">
+      <button aria-pressed={!showAttention} onClick={()=>change('today')}>{t('Today')} <strong>{data.todayWorkouts ?? '—'}</strong></button>
+      <button aria-pressed={showAttention} onClick={()=>change('attention')}>Atenção <strong data-pending={data.attentionStudents>0}>{data.attentionStudents ?? '—'}</strong></button>
+    </div>
+    <div className="agenda-queue" aria-live="polite">
+      {rows.slice(0,limit).map(student=><AgendaRow key={student.studentUserId} student={student} attention={showAttention}/>)}
+      {!rows.length && <p className="fpp-empty-inline">{showAttention ? data.attentionStudents===0 ? t('Nenhuma pendência identificada.') : 'Não foi possível carregar a prévia das pendências.' : 'Nenhum treino previsto hoje.'}</p>}
+      {!showAttention && limit<rows.length && <Button variant="tinted" onClick={()=>setLimit(n=>n+8)}>{t('Show more')}</Button>}
+      {showAttention && (rows.length>0 || data.attentionStudents>0) && <Link className="agenda-all" to="/professional/students?status=attention">Ver alunos que precisam de atenção<Icon name="chevronRight"/></Link>}
+    </div>
+  </section>
 }
 
 export default function ProfessionalDashboard() {
@@ -64,43 +108,40 @@ export default function ProfessionalDashboard() {
     })
     return () => { alive = false }
   }, [repo, user?.id, retry])
-  return <ManagementLayout className="professional-dashboard" title={t('Área profissional')} subtitle={`Olá, ${name || 'profissional'}`} action={<Link to="/professional/profile" aria-label={t('Perfil')}><ManagementAvatar name={name} avatarRef={avatarId} /></Link>}>
-    <div className="professional-dashboard-actions" role="group" aria-label="Ações principais">
-      <Link className="management-button professional-dashboard-invite" to="/professional/invites"><Icon name="personPlus" />Convidar aluno</Link>
-      <Link className="management-button" to="/professional/students"><Icon name="person2" />Ver alunos</Link>
-    </div>
+  const pending = requests.items.filter(item=>!item.status || item.status==='pending')
+  const total = !data ? null : requests.items.length===pending.length ? requests.total : pending.length
+  return <ManagementLayout className="professional-dashboard" title={t('Área profissional')} subtitle={name ? 'Olá, ' + name : undefined} action={<Link to="/professional/profile" aria-label={t('Perfil')}><ManagementAvatar name={name} avatarRef={avatarId} /></Link>}>
+    <nav className="professional-dashboard-actions" aria-label="Ações principais">
+      <Link className="coach-card coach-card--accent" to="/professional/students" aria-label="Ver alunos">
+        <Icon name="person2"/><span>Alunos</span>{data && <strong>{data.activeStudents ?? '—'}</strong>}
+      </Link>
+      <Link className="coach-card" to="/professional/invites" aria-label="Convidar aluno">
+        <Icon name="personPlus"/><span>Convidar</span>
+      </Link>
+      <Link className="coach-card" to="/professional/invites?section=requests" aria-label="Solicitações de vínculo">
+        <Icon name="envelope"/><span>Pedidos</span>{total>0 && <strong className="pending-count">{total}</strong>}
+      </Link>
+    </nav>
     {error && <p role="alert" className="fpp-inline-notice" data-tone="error">{error}<Button onClick={() => setRetry(value => value + 1)}>{t('Try again')}</Button></p>}
-    {loading && <div className="professional-dashboard-loading" role="status"><p>Carregando sua área profissional…</p><div className="professional-dashboard-loading-lines" aria-hidden="true"><span /><span /><span /></div></div>}
-    {data && <>
-      <div className="management-overview fpp-screen-management-overview" data-attention={data.attentionStudents > 0}>
-        <Link to="/professional/students"><strong data-empty={data.activeStudents == null}>{data.activeStudents ?? '—'}</strong><span>{data.activeStudents === 1 ? 'aluno ativo' : 'alunos ativos'}</span></Link>
-        <div><strong data-empty={data.todayWorkouts == null}>{data.todayWorkouts ?? '—'}</strong><span>{data.todayWorkouts === 1 ? 'treino hoje' : 'treinos hoje'}</span></div>
-        <Link to="/professional/students?status=attention"><strong data-empty={data.attentionStudents == null}>{data.attentionStudents ?? '—'}</strong><span>{data.attentionStudents === 1 ? 'precisa de atenção' : 'precisam de atenção'}</span></Link>
-      </div>
-      <section className="professional-dashboard-section" aria-labelledby="professional-dashboard-attention">
-        <div className="professional-dashboard-section-heading"><h2 id="professional-dashboard-attention">Precisam de atenção</h2>{attention.length > 0 && <Link to="/professional/students?status=attention">Ver alunos</Link>}</div>
-        {attention.length > 0 && <div className="professional-dashboard-list">{attention.map(student => <DashboardStudentRow key={student.studentUserId} student={student} attention />)}</div>}
-        {!attention.length && data.attentionStudents === 0 && <p className="professional-dashboard-empty">{t('Nenhuma pendência identificada.')}</p>}
-        {!attention.length && data.attentionStudents == null && <p className="professional-dashboard-empty">Não foi possível confirmar o total de pendências.</p>}
-        {data.attentionStudents > attention.length && <Link className="professional-dashboard-section-more" to="/professional/students?status=attention">{t('Ver todos os alunos que precisam de atenção')}</Link>}
-      </section>
-      <details className="management-requests-details fpp-details-flow professional-dashboard-requests">
-        <summary><span className="requests-summary-label"><span>Solicitações de vínculo · {requests.total ?? '—'}</span></span></summary>
-        <div className="management-requests-content">
-          {requests.items.map(request => <Link key={request.id} className="management-record professional-dashboard-row" to={`/professional/requests/${request.id}`}>
+    {loading && <div className="professional-dashboard-loading coach-card" role="status">Carregando sua área profissional…</div>}
+    {data && <div className="coach-board">
+      <DailyAgenda data={data} attention={attention}/>
+      <div className="coach-stack">
+        {pending.length>0 && <section className="coach-card agenda-requests">
+          <h2>Solicitações de vínculo</h2>
+          {pending.slice(0,2).map(request=><Link key={request.id} className="agenda-person" to={'/professional/requests/' + request.id}>
             <ManagementAvatar name={request.displayName} avatarRef={request.avatarRef} userId={request.studentUserId} />
-            <div><strong>{request.displayName}</strong><p>{professionalDate(request.createdAt)}</p><ManagementStatus>Aguardando resposta</ManagementStatus></div>
-            <Icon name="chevronRight" className="professional-dashboard-row-open" />
+            <span><strong>{request.displayName}</strong><small>Aguardando resposta</small></span><Icon name="chevronRight"/>
           </Link>)}
-          {requests.total === 0 && <p className="management-requests-empty">Nenhuma solicitação pendente.</p>}
-        </div>
-      </details>
-      <section className="professional-dashboard-section" aria-labelledby="professional-dashboard-today">
-        <div className="professional-dashboard-section-heading"><h2 id="professional-dashboard-today">{t('Today')}</h2></div>
-        {data.today.length > 0 ? <div className="professional-dashboard-list">{data.today.map(student => <DashboardStudentRow key={student.studentUserId} student={student} />)}</div> : <p className="professional-dashboard-empty">Nenhum treino previsto hoje.</p>}
-      </section>
-      <ProfessionalInsightsPreview />
-    </>}
-    <Link className="professional-dashboard-cycle-link" to="/professional/periodization"><Icon name="calendar" /><span>Ciclos de treinamento</span><Icon name="chevronRight" /></Link>
+          {total>2 && <Link className="agenda-all" to="/professional/invites?section=requests">Ver solicitações<Icon name="chevronRight"/></Link>}
+        </section>}
+        <section className="coach-card coach-resources">
+          <h2>Planejamento</h2>
+          <Link to="/professional/templates"><span className="coach-icon"><Icon name="clipboard"/></span>{t('Templates')}<Icon name="chevronRight"/></Link>
+          <Link to="/professional/periodization"><span className="coach-icon"><Icon name="calendar"/></span>{t('Training cycles')}<Icon name="chevronRight"/></Link>
+        </section>
+        <div className="coach-card coach-followup"><ProfessionalInsightsPreview /></div>
+      </div>
+    </div>}
   </ManagementLayout>
 }

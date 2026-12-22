@@ -17,7 +17,7 @@ beforeEach(() => {
  container = document.createElement('div'); document.body.append(container); root = createRoot(container)
 })
 afterEach(async () => { await act(async () => root.unmount()); container.remove() })
-const render = () => act(async () => root.render(<MemoryRouter initialEntries={['/professional/requests/request']}><Routes><Route path="/professional/requests/:requestId" element={<ProfessionalLinkRequestPage />} /><Route path="/professional" element={<p>Dashboard atualizado</p>} /></Routes></MemoryRouter>))
+const render = (path='/professional/requests/request') => act(async () => root.render(<MemoryRouter initialEntries={[path]}><Routes><Route path="/professional/requests/:requestId" element={<ProfessionalLinkRequestPage />} /><Route path="/professional/invites" element={<p>Solicitações atualizadas</p>} /></Routes></MemoryRouter>))
 it.each(['Aceitar', 'Recusar'])('shows the request profile and protects %s from double clicks and opposing actions', async label => {
  let resolve
  const operation = label === 'Aceitar' ? mocks.repo.acceptLinkRequest : mocks.repo.rejectLinkRequest
@@ -32,7 +32,7 @@ it.each(['Aceitar', 'Recusar'])('shows the request profile and protects %s from 
  expect((label === 'Aceitar' ? mocks.repo.rejectLinkRequest : mocks.repo.acceptLinkRequest)).not.toHaveBeenCalled()
  expect(container.querySelector('[aria-busy="true"]')).not.toBeNull()
  await act(async () => resolve({}))
- expect(container.textContent).toContain('Dashboard atualizado')
+ expect(container.textContent).toContain('Solicitações atualizadas')
 })
 it('keeps a failed decision visible and allows retry', async () => {
  mocks.repo.acceptLinkRequest.mockRejectedValueOnce(new Error('offline'))
@@ -41,4 +41,20 @@ it('keeps a failed decision visible and allows retry', async () => {
  expect(container.querySelector('[role="alert"]')).not.toBeNull()
  expect(container.textContent).toContain('João Silva')
  expect(container.querySelector('[data-state="error"]')).not.toBeNull()
+})
+
+it('keeps resolved request data visible without offering another decision', async () => {
+ mocks.repo.linkRequestDetail.mockResolvedValueOnce({id:'request',status:'accepted',studentUserId:'s',displayName:'João Silva',createdAt:'2026-11-03',resolvedAt:'2026-11-04'})
+ await render()
+ expect(container.textContent).toContain('Aceito')
+ expect(container.textContent).toContain('Respondido em')
+ expect(container.querySelector('[aria-label="Responder à solicitação"]')).toBeNull()
+ expect(container.querySelector('a[href="/professional/invites?section=requests&requestStatus=history"]')).not.toBeNull()
+})
+
+it('returns a resolved detail to the same history page',async()=>{
+ mocks.repo.linkRequestDetail.mockResolvedValueOnce({id:'request',status:'rejected',studentUserId:'s',displayName:'João Silva',createdAt:'2026-11-03',resolvedAt:'2026-11-04'})
+ await render('/professional/requests/request?from=history&requestPage=2')
+ expect(container.querySelector('a[href="/professional/invites?section=requests&requestStatus=history&requestPage=2"]')).not.toBeNull()
+ expect(container.querySelector('[aria-label="Responder à solicitação"]')).toBeNull()
 })

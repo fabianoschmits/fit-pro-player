@@ -24,9 +24,9 @@ export default function ProfessionalStudentOverview({ detail, studentId, insight
  const selected=plan.selectedAssignment
  const sent=plan.latestSentAssignment
  const training=professionalStudentSectionLocation(studentId,'training')
- return <div className="professional-student-overview">
-  <section className="professional-plan-state">
-   <h2>{t(selected?'Plan in use':sent?'Sent plan':'Training plan')}</h2>
+ return <div className="professional-student-overview coach-profile-overview">
+  <section className="professional-plan-state coach-card coach-card--accent student-primary-training">
+   <span className="coach-icon"><Icon name="dumbbell"/></span><h2>{t(selected?'Plan in use':sent?'Sent plan':'Training plan')}</h2>
    <p data-empty={!selected && !sent || undefined}>{selected||sent ? assignmentLabel(selected||sent) : t('No confirmed plan')}</p>
    {sent && !selected && <small>{t('Use of this professional plan is not confirmed')}</small>}
    {plan.applicationState==='update_pending' && <small>{t('Update sent; previous version remains in use')}</small>}
@@ -35,9 +35,9 @@ export default function ProfessionalStudentOverview({ detail, studentId, insight
     {(selected || sent) && <Link className="management-button" state={state} to={training}>{t('View plan')}</Link>}
    </div>
   </section>
+  <section className="student-latest-activity coach-card"><span className="coach-icon"><Icon name="history"/></span><h2>{t('Last shared activity')}</h2>{summary.lastExecution?<Link to={professionalStudentSectionLocation(studentId,'history')+'&execution='+encodeURIComponent(summary.lastExecution.executionId)} state={state}><span><strong>{summary.lastExecution.name || t('Workout')}</strong><small>{professionalDate(summary.lastExecution.startedAt,true)}</small></span><Icon name="chevronRight"/></Link>:<p className="fpp-empty-inline">{t('No shared activity recorded')}</p>}</section>
   {children}
-  <section className="student-latest-activity"><h2>{t('Last shared activity')}</h2>{summary.lastExecution?<Link to={professionalStudentSectionLocation(studentId,'history')+'&execution='+encodeURIComponent(summary.lastExecution.executionId)} state={state}><span><strong>{summary.lastExecution.name || t('Workout')}</strong><small>{professionalDate(summary.lastExecution.startedAt,true)}</small></span><Icon name="chevronRight"/></Link>:<p className="fpp-empty-inline">{t('No shared activity recorded')}</p>}</section>
-  <section className="student-week-overview"><h2>{t('This week')}</h2><StudentWeekMetrics summary={summary}/>
+  <section className="student-week-overview coach-card"><span className="coach-icon"><Icon name="chart"/></span><h2>{t('This week')}</h2><StudentWeekMetrics summary={summary}/>
    <Link state={state} to={professionalStudentSectionLocation(studentId,'evolution')}>{t('Training progress')}<Icon name="chevronRight"/></Link>
   </section>
   {detail.relationshipActive&&<ProfessionalInsightsPreview studentId={studentId} resource={insights} state={state}/>}

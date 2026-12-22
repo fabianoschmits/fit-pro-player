@@ -90,7 +90,13 @@ test('focused student sections expose their content in the first mobile viewport
   await capture(`professional-student-${section}-focused`)
  }
  await page.goto(`/#/professional/students/${STUDENT}?section=summary`)
- await expect(page.locator('.professional-student-identity .professional-student-facts dt')).toHaveCount(4);await expect(page.locator('.professional-insights-preview')).toBeVisible();await expect(page.getByRole('link',{name:'Ciclos de treino',exact:true})).toBeVisible();await capture('professional-student-summary-full')
+ await expect(page.locator('.professional-student-identity .professional-student-facts')).toHaveCount(0)
+ await expect(page.locator('.professional-insights-preview')).toBeVisible()
+ await expect(page.locator('.student-task-grid').getByRole('link',{name:'Ciclos de treino',exact:true})).toBeVisible()
+ await capture('professional-student-summary-full')
+ await page.getByRole('button',{name:'Ver perfil completo de Ana Carolina de Oliveira'}).click()
+ const profile=page.getByRole('dialog').locator('.professional-student-facts').first()
+ for(const label of ['Altura','Peso atual','Idade','Tempo habitual de treino'])await expect(profile).toContainText(label)
 })
 
 test('prescription preview separates its lines and console training translates stored profile values',async({page})=>{

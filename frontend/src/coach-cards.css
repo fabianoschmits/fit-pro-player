@@ -1,0 +1,59 @@
+/* Shared language for team, roster, sessions and invitations. */
+.management-layout {
+  --coach-ink: color-mix(in srgb,var(--acc) 56%,white);
+  --coach-pending: #f1bf76;
+  --coach-wash: color-mix(in srgb,var(--acc) 14%,var(--surface));
+  --coach-inset: color-mix(in srgb,var(--label) 6%,var(--surface));
+  --coach-edge: color-mix(in srgb,var(--acc) 44%,var(--surface));
+  --coach-pad: 16px;
+}
+:root[data-theme="light"] .management-layout {
+  --coach-ink: color-mix(in srgb,var(--acc) 69%,black);
+  --coach-pending: #875500;
+}
+.management-layout .coach-card {
+  min-width:0;
+  padding:var(--coach-pad);
+  border:1px solid var(--sep);
+  border-radius:18px;
+  background:var(--surface);
+  color:var(--label);
+  text-decoration:none;
+  overflow-wrap:anywhere;
+}
+.management-layout .coach-card--accent { background:var(--coach-wash); border-color:var(--coach-edge) }
+.management-layout .coach-icon {
+  display:inline-grid;
+  place-items:center;
+  flex:none;
+  width:40px;
+  height:40px;
+  border-radius:12px;
+  font-size:21px;
+  color:var(--coach-ink);
+  background:var(--coach-wash);
+}
+.management-layout :is(.coach-stack,.coach-grid) {
+  display:grid;
+  min-width:0;
+  align-content:start;
+  grid-template-columns:minmax(0,1fr);
+  gap:14px;
+}
+.management-layout .coach-card :is(h2,h3,h4) { line-height:1.28; margin:0 }
+.management-layout .coach-card [data-empty="true"] { color:var(--empty-label); font-weight:400 }
+.management-layout .coach-card :is(input[type=text],input[type=search],textarea,select) { font-size:16px }
+.management-layout .coach-card a { text-decoration:none }
+.management-layout .coach-card :is(.btn,.management-button) { border-radius:12px }
+@media(max-width:539px) {
+  .management-layout { --coach-pad:14px }
+  .management-layout .management-content { gap:14px }
+}
+@media(min-width:760px) {
+  .management-layout .coach-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@media(min-width:960px) {
+  .management-layout .management-nav a { gap:12px; padding:12px 14px; border-radius:12px }
+  .management-layout .management-nav a[aria-current=page] { color:var(--coach-ink); background:var(--coach-wash) }
+  .management-layout .management-nav a:hover { background-color:var(--coach-inset) }
+}

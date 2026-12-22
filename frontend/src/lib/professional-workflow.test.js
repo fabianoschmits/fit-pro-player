@@ -280,3 +280,26 @@ it('keeps missing program and dashboard counts unknown instead of NaN or fabrica
  expect((await repo.programPage()).items[0]).toMatchObject({workoutCount:null,studentCount:null})
  expect(await repo.dashboardSummary({localDate:'2026-12-12',timeZone:'UTC'})).toMatchObject({activeStudents:null,todayWorkouts:null,attentionStudents:null})
 })
+
+describe('resolved link request history',()=>{
+ it('scopes the RLS read to the professional, orders and bounds the page, then hydrates authorized details',async()=>{
+  const chain={select:vi.fn(()=>chain),eq:vi.fn(()=>chain),neq:vi.fn(()=>chain),order:vi.fn(()=>chain),range:vi.fn().mockResolvedValue({data:[{id:'r1'},{id:'r2'},{id:'extra'}],error:null})}
+  const from=vi.fn(()=>chain),rpc=vi.fn(async(_name,args)=>({data:{id:args.p_request_id,display_name:'Ana',status:'accepted',resolved_at:'2026-11-02'},error:null}))
+  const repo=createProfessionalWorkflowRepository({client:{from,rpc}})
+  expect(await repo.linkRequestHistory('professional',{offset:4,limit:2})).toMatchObject({items:[{id:'r1',displayName:'Ana',status:'accepted'},{id:'r2'}],offset:4,hasMore:true,total:null})
+  expect(from).toHaveBeenCalledExactlyOnceWith('professional_link_requests')
+  expect(chain.eq).toHaveBeenCalledWith('professional_user_id','professional')
+  expect(chain.neq).toHaveBeenCalledWith('status','pending')
+  expect(chain.order.mock.calls).toEqual([['resolved_at',{ascending:false}],['id',{ascending:false}]])
+  expect(chain.range).toHaveBeenCalledWith(4,6)
+  expect(rpc.mock.calls).toEqual([['professional_link_request_detail',{p_request_id:'r1'}],['professional_link_request_detail',{p_request_id:'r2'}]])
+ })
+ it('does not read without an account or turn a denied history read into an empty page',async()=>{
+  const from=vi.fn(),repo=createProfessionalWorkflowRepository({client:{from}})
+  await expect(repo.linkRequestHistory('')).rejects.toThrow('invalid-request-history-page')
+  expect(from).not.toHaveBeenCalled()
+  const chain={select:()=>chain,eq:()=>chain,neq:()=>chain,order:()=>chain,range:async()=>({data:null,error:new Error('denied')})}
+  from.mockReturnValue(chain)
+  await expect(repo.linkRequestHistory('professional')).rejects.toThrow('denied')
+ })
+})
