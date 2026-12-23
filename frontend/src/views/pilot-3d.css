@@ -1,0 +1,26 @@
+.pilot-page{box-sizing:border-box;width:min(920px,100%);max-width:100vw;margin:0 auto;padding:18px 14px 72px;display:grid;grid-template-columns:minmax(0,1fr);gap:18px;overflow-x:clip}
+.pilot-page *, .pilot-page *::before, .pilot-page *::after{box-sizing:border-box}
+.pilot-page>*{min-width:0;max-width:100%}
+.pilot-hero,.pilot-context{padding:18px;scroll-margin-top:16px;min-width:0;overflow-x:clip}
+.pilot-hero h1{margin:10px 0 8px;font-size:clamp(1.7rem,6vw,2.6rem);line-height:1.05}
+.pilot-hero ol{padding-left:1.25rem}
+.pilot-controls,.pilot-actions,.pilot-tags{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
+.pilot-segmented{display:flex;border:1px solid var(--border,#333);border-radius:999px;overflow:hidden}
+.pilot-segmented button,.pilot-context-nav button{border:0;background:transparent;color:inherit;padding:10px 14px;cursor:pointer}
+.pilot-segmented button.on,.pilot-context-nav button.on{background:var(--accent,#0f8b8d);color:#fff}
+.pilot-exercises{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.pilot-exercises button{min-width:0;display:flex;gap:10px;align-items:center;text-align:left;padding:10px;border-radius:16px;border:1px solid var(--border,#333);background:var(--surface,#1c1c1e);color:inherit;cursor:pointer}
+.pilot-exercises button.on{outline:2px solid var(--accent,#0f8b8d)}
+.pilot-exercises span{min-width:0;overflow-wrap:anywhere}.pilot-exercises small{display:block;opacity:.72;margin-top:2px;overflow-wrap:anywhere}
+.pilot-context-nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.pilot-context-nav button{border:1px solid var(--border,#333);border-radius:999px}
+.pilot-notice{padding:12px;border-radius:12px;background:color-mix(in srgb,var(--accent,#0f8b8d) 18%,transparent)}
+.pilot-metrics{display:grid;gap:4px;margin-top:12px;font-size:.9rem}
+.pilot-context-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;margin-bottom:14px}
+.pilot-context-head h2{margin:0 0 6px}.pilot-context-head p{margin:0;opacity:.78}
+.pilot-compact-media{max-width:420px;margin:12px 0}
+.pilot-queue{display:grid;gap:8px;margin-top:12px}.pilot-queue span{display:flex;align-items:center;gap:10px}
+.pilot-share-scale{width:min(360px,100%);max-width:100%;aspect-ratio:9/16;overflow:hidden;margin:0 auto 16px;border-radius:24px;background:#000}
+.pilot-share-scale>*{transform-origin:top left;transform:scale(.333333)}
+.pilot-footer{opacity:.8;overflow-wrap:anywhere}
+@media(max-width:640px){.pilot-page{padding-inline:10px}.pilot-hero,.pilot-context{padding:14px}.pilot-context-head{display:grid}.pilot-exercises{grid-template-columns:1fr}.pilot-share-scale{width:min(320px,100%)}.pilot-share-scale>*{transform:scale(.296296)}}

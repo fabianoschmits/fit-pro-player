@@ -5,6 +5,8 @@ import { t } from '../lib/i18n.js'
 import Icon from './Icon.jsx'
 import ExerciseMuscleThumb from './ExerciseMuscleThumb.jsx'
 import ExerciseGuideAnimation from './ExerciseGuideAnimation.jsx'
+import ExerciseMedia3D from '../features/exercise-3d/ExerciseMedia3D.jsx'
+import { hasExercise3d } from '../features/exercise-3d/catalog.js'
 import { hasExerciseGuideAsset } from '../lib/exercise-guide-assets.js'
 import { useDialogFocus } from '../lib/dialog-focus.js'
 
@@ -13,7 +15,7 @@ const MUSCLES_EXIT_MS = 140
 // Opening an exercise is an explicit request to see the movement, so playback starts on
 // mount even when the OS asks to reduce motion (common on Windows). The leftover desktop
 // click that opens the sheet is ignored so it cannot pause the animation immediately.
-export default function Media({ ex, id = undefined, compact = undefined, minimizable = undefined }) {
+export default function Media({ ex, id = undefined, compact = undefined, minimizable = undefined, pilot3d = undefined }) {
   const mediaSize = useStore(s => s.S.mediaSize)
   const update = useStore(s => s.update)
   const mini = minimizable && mediaSize === 'mini'
@@ -38,6 +40,7 @@ export default function Media({ ex, id = undefined, compact = undefined, minimiz
   useEffect(() => () => window.clearTimeout(musclesCloseTimer.current), [])
   const toggleSize = e => { e.stopPropagation(); update(s => { s.mediaSize = mini ? 'full' : 'mini' }) }
   const hasGuideAnimation = hasExerciseGuideAsset(ex)
+  const use3d = pilot3d ?? hasExercise3d(ex)
   const togglePlayback = e => {
     e.stopPropagation()
     if (musclesOpen || Date.now() < ignoreClickUntil.current) return
@@ -110,20 +113,22 @@ export default function Media({ ex, id = undefined, compact = undefined, minimiz
       id={id}
       onClick={togglePlayback}
     >
-      {hasGuideAnimation
-        ? <ExerciseGuideAnimation ex={ex} playing={playing} fallback={<ExerciseMuscleThumb ex={ex} full />} />
-        : <ExerciseMuscleThumb ex={ex} full />}
+      {use3d
+        ? <ExerciseMedia3D ex={ex} playing={playing} compact={compact} controls={compact ? 'minimal' : 'full'} fallback={hasGuideAnimation ? <ExerciseGuideAnimation ex={ex} playing={playing} fallback={<ExerciseMuscleThumb ex={ex} full />} /> : <ExerciseMuscleThumb ex={ex} full />} />
+        : hasGuideAnimation
+          ? <ExerciseGuideAnimation ex={ex} playing={playing} fallback={<ExerciseMuscleThumb ex={ex} full />} />
+          : <ExerciseMuscleThumb ex={ex} full />}
       {minimizable && (
         <button className="media-size-toggle" onClick={toggleSize}>
           <Icon name={mini ? 'expand' : 'minimize'} />
         </button>
       )}
-      {!mini && hasGuideAnimation && (
+      {!mini && hasGuideAnimation && !use3d && (
         <button ref={musclesTriggerRef} className="media-muscles" onClick={openMuscles} aria-label={t('Show muscles')}>
           <Icon name="figureStrength" />
         </button>
       )}
-      {!mini && hasGuideAnimation && (
+      {!mini && hasGuideAnimation && !use3d && (
         <button className="media-playback" onClick={togglePlayback} aria-label={playing ? t('tap to pause') : t('tap to play')}>
           <Icon name={playing ? 'pause' : 'play'} />
         </button>

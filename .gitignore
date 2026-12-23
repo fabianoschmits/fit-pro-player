@@ -56,3 +56,6 @@ frontend/test-results-*/
 
 # Logs internos de auditoria
 .audit-flow/
+
+# Generated during pilot preview build; verified by scripts/fetch-exercise-3d-pilot.mjs
+frontend/public/exercise-3d/

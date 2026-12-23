@@ -320,7 +320,7 @@ self.addEventListener('fetch', event => {
   if (url.origin !== location.origin || event.request.headers.has('authorization') || /\/(auth|rest|storage|functions)\/v1\//.test(url.pathname)) return
 
   // Exercise frames and frame loader chunks → cache-first, bounded LRU
-  if (/\/assets\/(frame-[^/]+\.(webp|png)|frames-[^/]+\.js)$/.test(url.pathname)) {
+  if (/\/assets\/(frame-[^/]+\.(webp|png)|frames-[^/]+\.js)$/.test(url.pathname) || url.pathname.startsWith('/exercise-3d/')) {
     event.respondWith(exerciseCacheFirst(event.request))
     return
   }

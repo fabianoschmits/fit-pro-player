@@ -60,6 +60,8 @@ const loadWeightProgress = () => import('./views/WeightProgress.jsx')
 const loadHistory = () => import('./views/History.jsx')
 const loadMore = () => import('./views/More.jsx')
 const loadLibrary = () => import('./views/Library.jsx')
+const loadPilot3D = () => import('./views/Pilot3D.jsx')
+const loadThirdPartyLicenses = () => import('./views/ThirdPartyLicenses.jsx')
 const loadCommunity = () => import('./views/Community.jsx')
 const loadSettings = () => import('./views/Settings.jsx')
 const loadPersonalData = () => import('./views/PersonalData.jsx')
@@ -98,6 +100,8 @@ const WeightProgress = lazy(loadWeightProgress)
 const History = lazy(loadHistory)
 const More = lazy(loadMore)
 const Library = lazy(loadLibrary)
+const Pilot3D = lazy(loadPilot3D)
+const ThirdPartyLicenses = lazy(loadThirdPartyLicenses)
 const CommunityMessages = lazy(() => import('./views/CommunityMessages.jsx'))
 const Community = lazy(loadCommunity)
 const Settings = lazy(loadSettings)
@@ -365,6 +369,8 @@ function Shell() {
   const queryInviteCode = inviteEntry ? new URLSearchParams(loc.search).get('code') || '' : ''
   const invitePath = loc.pathname.startsWith('/invite/') || loc.pathname === '/connect' || loc.pathname === '/student/professionals/add' || (inviteEntry && !!queryInviteCode)
   const publicPrivacyPath = ['/privacy', '/terms', '/data-rights'].includes(loc.pathname)
+  const pilot3dEnabled = import.meta.env.VITE_PILOT_3D === '1'
+  const publicPilotPath = pilot3dEnabled && ['/piloto-3d', '/licencas-terceiros'].includes(loc.pathname)
   const inviteAcceptedPath = new URLSearchParams(loc.search).get('invite') === 'accepted' || new URLSearchParams(loc.search).get('request') === 'pending'
   const inviteAuthenticated = invitePath && authenticated && ready
   const pendingInviteCode = loc.pathname.match(/^\/invite\/([^/]+)/)?.[1] || queryInviteCode
@@ -593,12 +599,12 @@ function Shell() {
   useEffect(() => { if (!loc.pathname.startsWith('/community')) window.scrollTo(0, 0) }, [loc.pathname])
   // Resolve saved account preferences before treating an empty local cache as first use.
   useEffect(() => {
-    if (ready && !authenticated && !appEntered && !invitePath && !publicPrivacyPath && loc.pathname !== '/') {
+    if (ready && !authenticated && !appEntered && !invitePath && !publicPrivacyPath && !publicPilotPath && loc.pathname !== '/') {
       navigate('/', { replace: true })
       return
     }
-    if (ready && authed && !accountRestoring && !invitePath && !inviteAcceptedPath && !publicPrivacyPath && !S.onboardingDone && loc.pathname !== '/onboarding') navigate('/onboarding', { replace: true })
-  }, [S.onboardingDone, accountRestoring, appEntered, authed, authenticated, inviteAcceptedPath, invitePath, loc.pathname, navigate, ready, publicPrivacyPath])
+    if (ready && authed && !accountRestoring && !invitePath && !inviteAcceptedPath && !publicPrivacyPath && !publicPilotPath && !S.onboardingDone && loc.pathname !== '/onboarding') navigate('/onboarding', { replace: true })
+  }, [S.onboardingDone, accountRestoring, appEntered, authed, authenticated, inviteAcceptedPath, invitePath, loc.pathname, navigate, ready, publicPrivacyPath, publicPilotPath])
   // bound to the workout, not to the route — checking Stats mid-session keeps the screen on
   useWakeLock(!!S.active && S.keepAwake !== false)
 
@@ -608,7 +614,7 @@ function Shell() {
       {/* Navigation clears failed renders without remounting a healthy workspace. */}
       <PageTransition>
         <ErrorBoundary resetKey={`${loc.pathname}${loc.search}`}>
-          {publicPrivacyPath ? <PrivacyPages kind={loc.pathname === '/terms' ? 'terms' : loc.pathname === '/data-rights' ? 'rights' : 'privacy'} /> : !(authed || inviteAuthenticated) ? <Suspense fallback={<RouteFallback />}><Landing invitePath={invitePath} /></Suspense> : accountRestoring && !invitePath && !inviteAcceptedPath ? (
+          {publicPilotPath ? <Suspense fallback={<RouteFallback />}>{loc.pathname === '/piloto-3d' ? <Pilot3D /> : <ThirdPartyLicenses />}</Suspense> : publicPrivacyPath ? <PrivacyPages kind={loc.pathname === '/terms' ? 'terms' : loc.pathname === '/data-rights' ? 'rights' : 'privacy'} /> : !(authed || inviteAuthenticated) ? <Suspense fallback={<RouteFallback />}><Landing invitePath={invitePath} /></Suspense> : accountRestoring && !invitePath && !inviteAcceptedPath ? (
             accountRead.accountId === auth.user?.id && accountRead.state === 'error'
               ? <div className="narrow account-restore" role="alert"><h1>{t('Não foi possível carregar seus dados.')}</h1><p>{t('Verifique sua conexão e tente novamente para continuar de onde parou.')}</p><button type="button" className="btn primary" onClick={() => setAccountReadAttempt(value => value + 1)}>{t('Tentar novamente')}</button></div>
               : <RouteFallback />
@@ -667,6 +673,8 @@ function Shell() {
                 <Route path="/student/professionals/materials" element={<StudentProfessionalMaterials />} />
                 <Route path="/student/professionals/:professionalId" element={<StudentProfessionalDetail />} />
                 <Route path="/library" element={<Library />} />
+                {pilot3dEnabled && <Route path="/piloto-3d" element={<Pilot3D />} />}
+                {pilot3dEnabled && <Route path="/licencas-terceiros" element={<ThirdPartyLicenses />} />}
                 <Route path="/community" element={<CommunityAccessGate><Community /></CommunityAccessGate>} />
                 <Route path="/community/messages" element={<CommunityAccessGate><CommunityMessages /></CommunityAccessGate>} />
                 <Route path="/community/messages/:peerId" element={<CommunityAccessGate><CommunityMessages /></CommunityAccessGate>} />
@@ -701,12 +709,12 @@ function Shell() {
           )}
         </ErrorBoundary>
       </PageTransition>
-      {S.onboardingDone && loc.pathname !== '/onboarding' && !(/^\/(console|invite|connect)(\/|$)/.test(loc.pathname)) && <TabBar onStart={startFlow} />}
+      {S.onboardingDone && !publicPilotPath && loc.pathname !== '/onboarding' && !(/^\/(console|invite|connect)(\/|$)/.test(loc.pathname)) && <TabBar onStart={startFlow} />}
       <RestTimer />
       </>}
       <Modals />
       <Toast />
-      {(ready || authed) && <PrivacyConsentModal />}
+      {(ready || authed) && !publicPilotPath && <PrivacyConsentModal />}
     </>
   )
 }

@@ -20,6 +20,8 @@ import { cycleNeighborIndex, neighborIndexOf } from './lib/exercise-neighbors.js
 import { hasExerciseGuideAsset } from './lib/exercise-guide-assets.js'
 import Media, { Thumb } from './components/Media.jsx'
 import ExerciseGuideAnimation from './components/ExerciseGuideAnimation.jsx'
+import ExerciseMedia3D from './features/exercise-3d/ExerciseMedia3D.jsx'
+import { hasExercise3d } from './features/exercise-3d/catalog.js'
 import Stepper from './components/Stepper.jsx'
 import Icon from './components/Icon.jsx'
 import MetricInfoButton from './components/MetricInfoButton.jsx'
@@ -1299,7 +1301,7 @@ function WorkoutDetail({ w, close }) {
             animate={{ height: 'auto', opacity: 1 }}
             exit={reduced ? undefined : { height: 0, opacity: 0 }}
             transition={{ duration: reduced ? 0 : 0.18, ease: [0.2, 0.8, 0.2, 1] }}>
-            <ExerciseGuideAnimation ex={ex} playing />
+            {hasExercise3d(ex) ? <ExerciseMedia3D ex={ex} playing compact controls="minimal" fallback={<ExerciseGuideAnimation ex={ex} playing />} /> : <ExerciseGuideAnimation ex={ex} playing />}
           </motion.div>}
         </AnimatePresence>
       </div>
