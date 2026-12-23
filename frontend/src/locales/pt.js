@@ -1498,4 +1498,8 @@ export default {
   "Progress photos": "Fotos de evolução",
   "Archive": "Arquivar",
   "Restore": "Restaurar",
+  "Unlock rotation": "Liberar rotação",
+  "Lock rotation": "Bloquear rotação",
+  "Rotate": "Girar",
+  "Lock": "Travar"
 }

@@ -1,0 +1,657 @@
+/* Adapted from talktofit-3d-exercises by Mustafa Cihat Aykaş, commit 80680b74a694138bb78b3e05ccd2ad7b6cb7c073.
+ * Licensed under the MIT License; see THIRD_PARTY_LICENSES.md. Fit Pro Player execution patches are
+ * documented in ../README.md. */
+import * as THREE from 'three'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { Library, type Asset, type Framing, type Header, type Sex } from './asset'
+import { paintMuscles, paintSpot } from './paint'
+import { Skin, type Weights } from './skin'
+
+export { Library, readClip } from './asset'
+export type { ClipHeader, Framing, Header, RigHeader, Sex } from './asset'
+export { Skin } from './skin'
+export type { Weights } from './skin'
+
+export interface Mistake {
+  /** The form to show, for example "tempo". */
+  id: string
+  /** The part of the body to look at, for example "elbow". */
+  region: string
+}
+
+export interface PlayerOptions {
+  /** Address of the data folder. */
+  data: string
+  /** Colour of the working muscles. */
+  accent?: THREE.ColorRepresentation
+  background?: THREE.ColorRepresentation | null
+  /** Black lettering projected onto the avatar's left chest. */
+  tattoo?: string
+  /** Gentle automatic camera orbit while manual rotation is locked. */
+  autoOrbit?: boolean
+  onFrame?: (frame: number) => void
+  /** A click on the body: 1 is the first muscle, 0 is none. */
+  onMuscle?: (muscle: number) => void
+}
+
+const FOV = 6
+const GOOD = 0x03d173
+const BAD = 0xff2417
+const STEEL = [0xd4dcde, 0xbac1c2]
+const AVATAR_WHITE = 0xf2f5f7
+const EQUIPMENT_TEAL = 0x0f766e
+const ease = (t: number) => t * t * (3 - 2 * t)
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
+interface View {
+  target: THREE.Vector3
+  /** From the target to the camera, one unit long. */
+  from: THREE.Vector3
+  distance: number
+}
+
+interface Loaded {
+  skin: Skin
+  group: THREE.Group
+  body: THREE.BufferGeometry
+  props: [joint: number | null, object: THREE.Object3D][]
+  parts: THREE.Mesh[]
+}
+
+/** Plays one exercise at a time in a canvas. */
+export class ExercisePlayer {
+  readonly library: Library
+  private readonly renderer: THREE.WebGLRenderer
+  private readonly scene = new THREE.Scene()
+  private readonly camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 200)
+  private readonly controls: OrbitControls
+  private readonly size: ResizeObserver
+  private readonly paint = {
+    tint: { value: new THREE.Color() },
+    bias: { value: 0 },
+    gain: { value: 0 },
+    most: { value: 0 },
+  }
+  private readonly accent = new THREE.Color()
+  private readonly skins = new Map<Sex, Promise<THREE.Texture>>()
+  private tattooTexture: Promise<THREE.Texture | null> | null = null
+  private loaded: Loaded | null = null
+  private request: AbortController | null = null
+  private raf = 0
+  private last = 0
+  private clock = 0
+  private running = true
+  private weights: Weights = { good: 1 }
+  private change: { from: Weights; to: string; time: number } | null = null
+  private move: { from: View; to: View; time: number } | null = null
+  private home: View | null = null
+  private opacity: number[] = []
+  private rotationLocked = true
+  private autoOrbitEnabled = false
+  private orbitBase = 0
+  private orbitTime = 0
+  private disposed = false
+  private down = [0, 0]
+  private readonly onPointerDown = (e: PointerEvent) => (this.down = [e.clientX, e.clientY])
+  private readonly onPointerUp = (e: PointerEvent) => {
+    if (Math.hypot(e.clientX - this.down[0], e.clientY - this.down[1]) < 5) this.pick(e)
+  }
+  private muscle = 0
+  private mistake: Mistake | null = null
+  private wrong = false
+  speed = 1
+
+  constructor(
+    readonly canvas: HTMLCanvasElement,
+    private readonly options: PlayerOptions,
+  ) {
+    this.library = new Library(options.data.replace(/\/$/, ''))
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false })
+    this.renderer.setPixelRatio(Math.min(2, devicePixelRatio))
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping
+    this.renderer.toneMappingExposure = 0.92
+    this.setColors(options.accent ?? 0x14b8a6, options.background ?? 0x000000)
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x2b333b, 1.15))
+    for (const [strength, ...at] of [[1.65, -2.5, 5, 3.5], [0.75, 2, 2, -3], [0.42, 1, 0, 2]]) {
+      const light = new THREE.DirectionalLight(0xffffff, strength)
+      light.position.set(at[0], at[1], at[2])
+      this.scene.add(light)
+    }
+    this.autoOrbitEnabled = Boolean(options.autoOrbit)
+    this.controls = new OrbitControls(this.camera, canvas)
+    this.controls.enablePan = false
+    this.controls.autoRotate = false
+    // Manual rotation starts locked. Keeping touch-action at pan-y means a
+    // drag over the animation still scrolls the execution page normally.
+    this.controls.enabled = false
+    canvas.style.touchAction = 'pan-y'
+    this.controls.addEventListener('start', () => {
+      this.move = null
+    })
+    this.controls.addEventListener('change', () => this.wake())
+    this.size = new ResizeObserver(() => this.resize())
+    this.size.observe(canvas)
+    canvas.addEventListener('pointerdown', this.onPointerDown)
+    canvas.addEventListener('pointerup', this.onPointerUp)
+  }
+
+  get playing() {
+    return this.running
+  }
+
+  get frame() {
+    return Math.floor(this.clock)
+  }
+
+  get frames() {
+    return this.loaded?.skin.frames ?? 0
+  }
+
+  get fps() {
+    return this.loaded?.skin.clip.header.fps ?? 30
+  }
+
+  /** `opacity` is the strength of each muscle of the clip, from 0 to 1. */
+  async load(id: string, sex: Sex, opacity: number[] = []) {
+    this.request?.abort()
+    const request = (this.request = new AbortController())
+    const clip = await this.library.clip(id, sex, request.signal)
+    const { rig, prop, stationary } = clip.header
+    const [bones, moving, fixed, texture, tattoo] = await Promise.all([
+      this.library.rig(rig),
+      prop ? this.library.equipment(prop) : null,
+      stationary ? this.library.equipment(stationary) : null,
+      this.texture(sex),
+      this.tattoo(),
+    ])
+    if (request.signal.aborted) return false
+    const skin = new Skin(clip, bones)
+    this.clear()
+
+    const group = new THREE.Group()
+    const body = new THREE.BufferGeometry()
+    const count = skin.weld.length
+    for (const [name, size] of [['position', 3], ['normal', 3], ['paint', 1]] as const) {
+      body.setAttribute(name, new THREE.BufferAttribute(new Float32Array(count * size), size))
+    }
+    body.setAttribute('uv', new THREE.BufferAttribute(bones.array('uv', Uint16Array), 2, true))
+    const tattooData = new Float32Array(count * 3)
+    skin.weld.forEach((id, i) => tattooData.set(skin.tattoo.subarray(3 * id, 3 * id + 3), 3 * i))
+    body.setAttribute('tattoo', new THREE.BufferAttribute(tattooData, 3))
+    body.setIndex(new THREE.BufferAttribute(skin.indices, 1))
+    const figure = new THREE.Mesh(body, this.skinMaterial(texture, tattoo))
+    figure.frustumCulled = false
+    group.add(figure)
+
+    if (fixed) group.add(equipment(fixed))
+    const props: Loaded['props'] = []
+    if (moving) {
+      const mesh = equipment(moving)
+      const joints = skin.propJoints.length ? skin.propJoints : [null]
+      joints.forEach((joint, i) => props.push([joint, i ? mesh.clone() : mesh]))
+      group.add(...props.map(([, object]) => object))
+    }
+    const parts: THREE.Mesh[] = []
+    for (const part of clip.header.parts ?? []) {
+      const mesh = primitive(part)
+      group.add(mesh)
+      if (part.length === 4) parts.push(mesh)
+      else stretch(mesh, part, 4)
+    }
+    // No floor tint: the stage must remain the project's exact #000000 black.
+    this.scene.add(group)
+    this.loaded = { skin, group, body, props, parts }
+
+    this.clock = 0
+    this.last = 0
+    this.weights = { good: 1 }
+    this.change = this.move = this.mistake = null
+    this.wrong = false
+    this.muscle = 0
+    this.opacity = opacity.map((o) => 0.8 * o)
+    this.home = this.view(clip.header.camera)
+    this.rotationLocked = true
+    this.controls.enabled = false
+    this.controls.autoRotate = false
+    this.canvas.style.touchAction = 'pan-y'
+    this.look(this.home)
+    this.orbitBase = this.controls.getAzimuthalAngle()
+    this.orbitTime = 0
+    this.draw()
+    this.repaint()
+    this.wake()
+    return true
+  }
+
+  play() {
+    this.running = true
+    this.wake()
+  }
+
+  pause() {
+    this.running = false
+    this.wake()
+  }
+
+  seek(frame: number) {
+    if (!this.frames) return
+    this.clock = ((Math.round(frame) % this.frames) + this.frames) % this.frames
+    this.draw()
+    this.wake()
+  }
+
+  /** Show one muscle, or all of them with 0. */
+  select(muscle: number) {
+    this.muscle = muscle
+    this.repaint()
+    this.wake()
+  }
+
+  /** Move to a mistake and mark its place. `wrong` picks the mistake or the good form. */
+  compare(mistake: Mistake | null, wrong = true) {
+    if (!this.loaded) return
+    const place = mistake?.region !== this.mistake?.region
+    this.mistake = mistake
+    this.wrong = Boolean(mistake) && wrong
+    const to = this.wrong ? mistake!.id : 'good'
+    if (still()) {
+      this.change = null
+      this.weights = { [to]: 1 }
+      this.draw()
+    } else if (this.weights[to] !== 1) {
+      this.change = { from: { ...this.weights }, to, time: 0 }
+    } else {
+      this.change = null
+    }
+    if (place) {
+      const guide = mistake && this.loaded.skin.clip.header.guides?.[mistake.region]
+      const view = guide ? this.view(guide) : this.home
+      if (view) this.go(view)
+    }
+    this.repaint()
+    this.wake()
+  }
+
+  resetView() {
+    if (!this.home) return
+    this.orbitBase = Math.atan2(this.home.from.x, this.home.from.z)
+    this.orbitTime = 0
+    this.go(this.home)
+    this.wake()
+  }
+
+  /**
+   * Lock or unlock manual rotation. While locked, the gentle automatic orbit
+   * may move the camera and page scrolling remains available. Unlocking
+   * pauses the orbit for drag/pinch; locking resumes it from the current
+   * angle instead of jumping back to the initial view.
+   */
+  setRotationLocked(locked: boolean) {
+    if (locked && !this.rotationLocked) {
+      this.orbitBase = this.controls.getAzimuthalAngle()
+      this.orbitTime = 0
+    }
+    this.rotationLocked = locked
+    this.controls.enabled = !locked
+    this.controls.autoRotate = false
+    this.canvas.style.touchAction = locked ? 'pan-y' : 'none'
+    if (!locked) this.move = null
+    this.wake()
+  }
+
+  setAutoOrbit(enabled: boolean) {
+    this.autoOrbitEnabled = enabled
+    this.wake()
+  }
+
+  setColors(accent: THREE.ColorRepresentation, background: THREE.ColorRepresentation | null) {
+    this.accent.set(accent)
+    this.scene.background = background === null ? null : new THREE.Color(background)
+    this.repaint()
+    this.wake()
+  }
+
+  dispose() {
+    if (this.disposed) return
+    this.disposed = true
+    this.request?.abort()
+    cancelAnimationFrame(this.raf)
+    this.raf = 0
+    this.size.disconnect()
+    this.canvas.removeEventListener('pointerdown', this.onPointerDown)
+    this.canvas.removeEventListener('pointerup', this.onPointerUp)
+    this.controls.dispose()
+    this.clear()
+    for (const skin of this.skins.values()) void skin.then((t) => t.dispose())
+    void this.tattooTexture?.then((t) => t?.dispose())
+    this.renderer.dispose()
+    this.renderer.forceContextLoss()
+  }
+
+  private clear() {
+    if (!this.loaded) return
+    this.scene.remove(this.loaded.group)
+    this.loaded.group.traverse((object) => {
+      if (!(object instanceof THREE.Mesh)) return
+      object.geometry.dispose()
+      for (const material of [object.material].flat() as THREE.Material[]) {
+        if (material instanceof THREE.MeshBasicMaterial) material.map?.dispose()
+        material.dispose()
+      }
+    })
+    this.loaded = null
+  }
+
+  private texture(sex: Sex) {
+    let skin = this.skins.get(sex)
+    if (!skin) {
+      skin = new THREE.TextureLoader().loadAsync(this.library.skin(sex)).then((texture) => {
+        texture.colorSpace = THREE.SRGBColorSpace
+        // The rigs count v from the top of the picture.
+        texture.flipY = false
+        texture.needsUpdate = true
+        texture.anisotropy = 4
+        return texture
+      })
+      skin.catch(() => this.skins.delete(sex))
+      this.skins.set(sex, skin)
+    }
+    return skin
+  }
+
+  private tattoo() {
+    if (!this.options.tattoo) return Promise.resolve(null)
+    this.tattooTexture ??= new THREE.TextureLoader()
+      .loadAsync(this.options.tattoo)
+      .then((texture) => {
+        texture.colorSpace = THREE.SRGBColorSpace
+        texture.anisotropy = 8
+        return texture
+      })
+      .catch(() => null)
+    return this.tattooTexture
+  }
+
+  private skinMaterial(map: THREE.Texture, tattoo: THREE.Texture | null) {
+    // Keep the source texture only as subtle relief. Using it as the diffuse map
+    // would bring back skin/clothing colours; the execution avatar itself is white,
+    // with the lights above preserving muscle volume and movement readability.
+    const material = new THREE.MeshStandardMaterial({
+      color: AVATAR_WHITE,
+      bumpMap: map,
+      bumpScale: 0.012,
+      roughness: 0.62,
+      metalness: 0,
+      side: THREE.DoubleSide,
+    })
+    material.onBeforeCompile = (shader) => {
+      for (const [name, uniform] of Object.entries(this.paint)) shader.uniforms['paint_' + name] = uniform
+      shader.uniforms.tattoo_map = { value: tattoo }
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          '#include <common>',
+          '#include <common>\nattribute float paint;\nattribute vec3 tattoo;\nvarying float vPaint;\nvarying vec3 vTattoo;',
+        )
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPaint = paint;\nvTattoo = tattoo;')
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          '#include <common>\nvarying float vPaint;\nvarying vec3 vTattoo;\nuniform vec3 paint_tint;\nuniform float paint_bias, paint_gain, paint_most;\nuniform sampler2D tattoo_map;',
+        )
+        .replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+          float mark = smoothstep(0.0, 1.0, clamp(paint_bias + vPaint * paint_gain, 0.0, 1.0));
+          diffuseColor.rgb = mix(diffuseColor.rgb, paint_tint, paint_most * mark);
+          if (vTattoo.z > 0.001 && all(greaterThanEqual(vTattoo.xy, vec2(0.0))) && all(lessThanEqual(vTattoo.xy, vec2(1.0)))) {
+            float ink = smoothstep(0.06, 0.5, texture2D(tattoo_map, vTattoo.xy).a) * clamp(vTattoo.z, 0.0, 1.0);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.0), ink);
+          }`,
+        )
+    }
+    material.customProgramCacheKey = () => `fpp-exercise-3d-${tattoo ? 'tattoo' : 'plain'}`
+    return material
+  }
+
+  private repaint() {
+    if (!this.loaded) return
+    const { skin, body } = this.loaded
+    const radius = this.mistake && skin.clip.header.guides?.[this.mistake.region]?.radius
+    const spot = this.mistake && radius ? paintSpot(skin, this.mistake.region, radius) : null
+    const weights = spot ?? paintMuscles(skin, this.opacity, this.muscle)
+    const { tint, bias, gain, most } = this.paint
+    if (spot) {
+      tint.value.set(this.wrong ? BAD : GOOD)
+      most.value = 0.9
+      bias.value = 0
+      gain.value = 1.2
+    } else {
+      tint.value.copy(this.accent)
+      most.value = 0.8
+      bias.value = 0
+      gain.value = 1
+    }
+    const paint = body.getAttribute('paint') as THREE.BufferAttribute
+    skin.weld.forEach((id, i) => paint.setX(i, weights[id]))
+    paint.needsUpdate = true
+  }
+
+  private draw() {
+    if (!this.loaded) return
+    const { skin, body, props, parts } = this.loaded
+    skin.pose(this.frame, this.weights)
+    const position = body.getAttribute('position').array as Float32Array
+    const normal = body.getAttribute('normal').array as Float32Array
+    for (let i = 0; i < skin.weld.length; i++) {
+      const k = 3 * skin.weld[i]
+      for (let c = 0; c < 3; c++) {
+        position[3 * i + c] = skin.points[k + c]
+        normal[3 * i + c] = skin.normals[k + c]
+      }
+    }
+    body.getAttribute('position').needsUpdate = true
+    body.getAttribute('normal').needsUpdate = true
+    for (const [joint, object] of props) {
+      if (joint === null) object.position.copy(skin.bar)
+      else skin.hold(joint, object.position, object.quaternion)
+    }
+    parts.forEach((part, i) => stretch(part, skin.ends, 6 * i))
+    this.options.onFrame?.(this.frame)
+  }
+
+  private wake() {
+    if (this.disposed) return
+    this.raf ||= requestAnimationFrame((time) => this.tick(time))
+  }
+
+  private tick(time: number) {
+    this.raf = 0
+    // A tab in the background must not jump ahead when it comes back.
+    const dt = Math.min(1 / 12, this.last ? (time - this.last) / 1000 : 0)
+    this.last = time
+    let stale = false
+    if (this.loaded) {
+      if (this.change) {
+        const change = this.change
+        change.time += dt
+        const t = Math.min(1, change.time / 0.6)
+        this.weights = Object.fromEntries(Object.entries(change.from).map(([k, w]) => [k, w * (1 - ease(t))]))
+        this.weights[change.to] = (this.weights[change.to] ?? 0) + ease(t)
+        if (t === 1) {
+          this.weights = { [change.to]: 1 }
+          this.change = null
+        }
+        stale = true
+      }
+      if (this.move) {
+        const move = this.move
+        move.time += dt
+        const t = ease(Math.min(1, move.time / 0.44))
+        this.look({
+          target: move.from.target.clone().lerp(move.to.target, t),
+          from: move.from.from.clone().lerp(move.to.from, t).normalize(),
+          distance: move.from.distance + (move.to.distance - move.from.distance) * t,
+        })
+        if (t === 1) this.move = null
+      }
+      if (this.running) {
+        const before = this.frame
+        const rush = this.loaded.skin.rushes ? (this.weights.tempo ?? 0) : 0
+        this.clock = (this.clock + dt * this.fps * Math.min(2, Math.max(0.25, this.speed || 1)) * (1 + rush)) % this.frames
+        stale ||= before !== this.frame
+      }
+      if (stale) this.draw()
+      if (this.autoOrbitEnabled && this.rotationLocked && this.running && !this.move && !still()) {
+        // Oscillate about 28 degrees either side of the current base angle
+        // over 14 seconds: visibly moving, but the exercise stays readable
+        // and never turns its back to the user by default.
+        this.orbitTime += dt
+        const desired = this.orbitBase + Math.sin((this.orbitTime * Math.PI * 2) / 14) * 0.49
+        let delta = desired - this.controls.getAzimuthalAngle()
+        delta = Math.atan2(Math.sin(delta), Math.cos(delta))
+        if (delta) {
+          const offset = this.camera.position.clone().sub(this.controls.target)
+          offset.applyAxisAngle(up, delta)
+          this.camera.position.copy(this.controls.target).add(offset)
+          this.camera.lookAt(this.controls.target)
+        }
+      }
+      if (!this.mistake && !this.move && (this.running || !this.rotationLocked)) this.controls.update(dt)
+    }
+    this.renderer.render(this.scene, this.camera)
+    if (this.loaded && (this.running || this.change || this.move)) this.wake()
+    else this.last = 0
+  }
+
+  private view({ center, from, height, width }: Framing): View {
+    const tall = Math.max(height, width / this.camera.aspect)
+    return {
+      target: new THREE.Vector3(...center),
+      from: new THREE.Vector3(...from).normalize(),
+      distance: tall / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2))),
+    }
+  }
+
+  private look({ target, from, distance }: View) {
+    this.controls.target.copy(target)
+    this.camera.position.copy(target).addScaledVector(from, distance)
+    this.camera.lookAt(target)
+  }
+
+  private go(to: View) {
+    if (still()) return this.look(to)
+    const from = this.camera.position.clone().sub(this.controls.target)
+    const distance = from.length()
+    this.move = { from: { target: this.controls.target.clone(), from: from.normalize(), distance }, to, time: 0 }
+  }
+
+  private resize() {
+    const { clientWidth, clientHeight } = this.canvas
+    if (!clientWidth || !clientHeight) return
+    this.renderer.setSize(clientWidth, clientHeight, false)
+    this.camera.aspect = clientWidth / clientHeight
+    this.camera.updateProjectionMatrix()
+    const header = this.loaded?.skin.clip.header
+    if (header) {
+      this.home = this.view(header.camera)
+      const guide = this.mistake && header.guides?.[this.mistake.region]
+      this.move = null
+      this.look(guide ? this.view(guide) : this.home)
+      if (this.rotationLocked) {
+        this.orbitBase = this.controls.getAzimuthalAngle()
+        this.orbitTime = 0
+      }
+    }
+    this.wake()
+  }
+
+  private pick(event: PointerEvent) {
+    if (!this.loaded || !this.options.onMuscle) return
+    const box = this.canvas.getBoundingClientRect()
+    const ray = new THREE.Raycaster()
+    ray.setFromCamera(
+      new THREE.Vector2(((event.clientX - box.left) / box.width) * 2 - 1, 1 - ((event.clientY - box.top) / box.height) * 2),
+      this.camera,
+    )
+    const { points, triangles, clip } = this.loaded.skin
+    const [a, b, c, hit] = [0, 0, 0, 0].map(() => new THREE.Vector3())
+    let nearest = Infinity
+    let muscle = 0
+    let start = 0
+    clip.header.counts.forEach((size, group) => {
+      for (let i = start; i < start + size; i += 3) {
+        a.fromArray(points, 3 * triangles[i])
+        b.fromArray(points, 3 * triangles[i + 1])
+        c.fromArray(points, 3 * triangles[i + 2])
+        if (!ray.ray.intersectTriangle(a, b, c, false, hit)) continue
+        const distance = hit.distanceTo(ray.ray.origin)
+        if (distance < nearest) {
+          nearest = distance
+          muscle = group
+        }
+      }
+      start += size
+    })
+    this.options.onMuscle(muscle)
+  }
+}
+
+/**
+ * Recolour equipment for the black stage without losing part separation:
+ * steel stays light grey, dark parts become graphite, and strongly coloured
+ * source parts become a restrained FPP teal. This avoids both invisible black
+ * equipment and the original multicolour look.
+ */
+function equipmentColor(source: number) {
+  if (STEEL.includes(source)) return 0xaeb9c2
+  const color = new THREE.Color(source)
+  const hsl = { h: 0, s: 0, l: 0 }
+  color.getHSL(hsl)
+  if (hsl.s > 0.42 && hsl.l > 0.14 && hsl.l < 0.86) return EQUIPMENT_TEAL
+  const lightness = THREE.MathUtils.clamp(0.2 + hsl.l * 0.52, 0.2, 0.68)
+  return new THREE.Color().setHSL(0.58, 0.08, lightness).getHex()
+}
+
+function equipment(asset: Asset<Header>) {
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.BufferAttribute(asset.floats('positions'), 3))
+  geometry.setAttribute('normal', new THREE.BufferAttribute(asset.floats('normals'), 3))
+  geometry.setIndex(new THREE.BufferAttribute(asset.array('indices', Uint16Array), 1))
+  let start = 0
+  const materials = asset.header.colors.map((color, i) => {
+    geometry.addGroup(start, asset.header.counts[i], i)
+    start += asset.header.counts[i]
+    return new THREE.MeshStandardMaterial({ color: equipmentColor(color), roughness: 0.52, metalness: 0.18, side: THREE.DoubleSide })
+  })
+  return new THREE.Mesh(geometry, materials)
+}
+
+/** Benches, bands and machines are made of cylinders, boxes and balls. */
+function primitive([shape, width, depth, color]: number[]) {
+  const geometry =
+    shape === 0 ? new THREE.CylinderGeometry(0.5, 0.5, 1, 24) : shape === 1 ? new THREE.BoxGeometry() : new THREE.SphereGeometry(0.5, 24, 16)
+  const roughness = STEEL.includes(color) ? 0.32 : 0.68
+  const mesh = new THREE.Mesh(
+    geometry,
+    new THREE.MeshStandardMaterial({ color: equipmentColor(color), roughness, metalness: STEEL.includes(color) ? 0.42 : 0.08 }),
+  )
+  mesh.scale.set(width, 1, depth)
+  return mesh
+}
+
+const up = new THREE.Vector3(0, 1, 0)
+const head = new THREE.Vector3()
+const tail = new THREE.Vector3()
+
+function stretch(mesh: THREE.Mesh, ends: ArrayLike<number>, at: number) {
+  tail.set(ends[at], ends[at + 1], ends[at + 2])
+  head.set(ends[at + 3], ends[at + 4], ends[at + 5])
+  const length = tail.distanceTo(head)
+  mesh.visible = length > 0.0001
+  if (!mesh.visible) return
+  mesh.position.lerpVectors(tail, head, 0.5)
+  mesh.scale.y = length
+  mesh.quaternion.setFromUnitVectors(up, head.sub(tail).divideScalar(length))
+}
+

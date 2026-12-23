@@ -22,5 +22,16 @@ export default defineConfig({
   },
   // The only chunk above Vite's default is the optional Hindi instruction catalogue
   // (1.58 MB raw / ~122 kB gzip), fetched only after that language is selected.
-  build: { chunkSizeWarningLimit: 1600 }
+  build: {
+    chunkSizeWarningLimit: 1600,
+    rollupOptions: {
+      output: {
+        // Give the lazy three.js/player chunk a stable recognisable name so
+        // the PWA precache can exclude it; it loads only in execution.
+        chunkFileNames: chunk => chunk.facadeModuleId?.includes('/features/exercise-3d/player/')
+          ? 'assets/exercise-3d-player-[hash].js'
+          : 'assets/[name]-[hash].js',
+      },
+    },
+  }
 })

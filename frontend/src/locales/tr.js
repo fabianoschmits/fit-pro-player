@@ -1354,4 +1354,8 @@ export default {
   "Progress photos": "Gelişim fotoğrafları",
   "Archive": "Arşivle",
   "Restore": "Geri yükle",
+  "Unlock rotation": "Döndürmeyi aç",
+  "Lock rotation": "Döndürmeyi kilitle",
+  "Rotate": "Döndür",
+  "Lock": "Kilitle"
 }

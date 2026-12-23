@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
   "installCommand": "npm ci --prefix frontend",
-  "buildCommand": "npm --prefix frontend run build:vercel",
+  "buildCommand": "node scripts/fetch-exercise-3d.mjs && npm --prefix frontend run build:vercel",
   "outputDirectory": "frontend/dist",
   "headers": [
     {
@@ -37,6 +37,12 @@
     },
     {
       "source": "/icons/:path*",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
+      "source": "/exercise-3d/:path*",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
       ]

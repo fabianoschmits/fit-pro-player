@@ -5,6 +5,7 @@
 const SHELL_CACHE = 'fpp-shell-__BUILD_ID__'
 const RUNTIME_CACHE = 'fpp-runtime-v1'
 const EXERCISE_CACHE = 'fpp-exercise-media-v1'
+const EXERCISE_3D_CACHE = 'fpp-exercise-3d-v1'
 const STATIC_MEDIA_CACHE = 'fpp-static-media-v1'
 
 const EXERCISE_CATALOGUE = /* exercise-catalogue */ []
@@ -13,7 +14,7 @@ const SHELL_PRECACHE = self.__WB_MANIFEST || []
 // Build a Set of shell URLs for fast lookup
 const SHELL_URL_SET = new Set(SHELL_PRECACHE.map(entry => typeof entry === 'string' ? entry : entry.url))
 
-const CACHE_LIMITS = { [RUNTIME_CACHE]: 160, [STATIC_MEDIA_CACHE]: 120, [EXERCISE_CACHE]: 600 }
+const CACHE_LIMITS = { [RUNTIME_CACHE]: 160, [STATIC_MEDIA_CACHE]: 120, [EXERCISE_CACHE]: 600, [EXERCISE_3D_CACHE]: 80 }
 const cacheWrites = new Map()
 async function prune(cache, limit) {
  const keys = await cache.keys()
@@ -57,7 +58,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys => {
-      const currentCaches = new Set([SHELL_CACHE, RUNTIME_CACHE, EXERCISE_CACHE, STATIC_MEDIA_CACHE])
+      const currentCaches = new Set([SHELL_CACHE, RUNTIME_CACHE, EXERCISE_CACHE, EXERCISE_3D_CACHE, STATIC_MEDIA_CACHE])
       // Also keep one previous shell and one previous runtime during transition
       const version = key => Number(key.match(/-v(\d+)$/)?.[1] || 0)
       const shells = keys.filter(k => k.startsWith('fpp-shell-') || k.startsWith('fit-pro-player-rt-'))
@@ -238,17 +239,17 @@ self.addEventListener('notificationclick', event => {
   }))
 })
 
-async function exerciseCacheFirst(request) {
+async function exerciseCacheFirst(request, cacheName = EXERCISE_CACHE) {
   const url = new URL(request.url)
-  const cache = await caches.open(EXERCISE_CACHE)
-  const hit = await cached(EXERCISE_CACHE, url.href, { ignoreVary: true, ignoreSearch: true })
+  const cache = await caches.open(cacheName)
+  const hit = await cached(cacheName, url.href, { ignoreVary: true, ignoreSearch: true })
     || await cache.match(request, { ignoreVary: true })
     || await caches.match(url.href, { ignoreVary: true })
   if (hit) return hit
   try {
     const res = await fetch(request)
     if (res.ok || res.type === 'opaque') {
-      await boundedPut(EXERCISE_CACHE, url.href, res.clone())
+      await boundedPut(cacheName, url.href, res.clone())
     }
     return res
   } catch {
@@ -322,6 +323,14 @@ self.addEventListener('fetch', event => {
   // Exercise frames and frame loader chunks → cache-first, bounded LRU
   if (/\/assets\/(frame-[^/]+\.(webp|png)|frames-[^/]+\.js)$/.test(url.pathname)) {
     event.respondWith(exerciseCacheFirst(event.request))
+    return
+  }
+
+  // Versioned 3D clips/rigs/equipment/skins → separate bounded cache-first.
+  // Keeping them out of the sprite cache prevents sprite catalogue cleanup
+  // from evicting them on service-worker activation.
+  if (url.pathname.startsWith('/exercise-3d/')) {
+    event.respondWith(exerciseCacheFirst(event.request, EXERCISE_3D_CACHE))
     return
   }
 

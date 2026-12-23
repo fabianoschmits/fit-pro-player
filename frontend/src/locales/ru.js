@@ -1354,4 +1354,8 @@ export default {
   "Progress photos": "Фотографии прогресса",
   "Archive": "Архивировать",
   "Restore": "Восстановить",
+  "Unlock rotation": "Разблокировать поворот",
+  "Lock rotation": "Заблокировать поворот",
+  "Rotate": "Повернуть",
+  "Lock": "Заблокировать"
 }

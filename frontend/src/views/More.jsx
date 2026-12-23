@@ -109,6 +109,7 @@ export default function More() {
       <MenuRow icon="info" tint="var(--blue)" title="Ajuda e suporte" subtitle="Dúvidas, críticas e sugestões" onClick={() => nav('/support')} />
       <MenuRow icon="info" tint="var(--blue)" title={t("Aviso de Privacidade")} subtitle="Tratamento dos dados pessoais" onClick={() => nav('/privacy')} />
       <MenuRow icon="shield" tint="var(--teal)" title="Termos e privacidade" subtitle="Privacidade, cookies e direitos LGPD" onClick={() => nav('/privacy-settings')} />
+      <MenuRow icon="info" tint="var(--grey)" title="Licenças de terceiros" subtitle="Modelos 3D e bibliotecas usadas no app" onClick={() => nav('/licencas-terceiros')} />
       {account && <MenuRow icon="signOut" tint="var(--red)" title="Sair da conta" subtitle="Encerrar a sessão neste dispositivo" danger onClick={signOut} />}
     </Section>
     <p className="small dim">Fit Pro Player · {import.meta.env.VITE_APP_VERSION}</p>

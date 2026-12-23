@@ -46,6 +46,15 @@ afterEach(async () => {
 })
 
 describe('Media SVG playback', () => {
+  it('uses 3D for a mapped exercise only when execution explicitly enables it', () => {
+    const mapped = { id: '0334', name: 'Dumbbell lateral raise', name_pt: 'Elevação lateral com halteres' }
+    act(() => root.render(<Media ex={mapped} />))
+    expect(container.querySelector('[data-exercise-3d]')).toBeNull()
+    expect(container.querySelector('[data-testid="sprite"]')).toBeTruthy()
+
+    act(() => root.render(<Media ex={mapped} execution3d />))
+    expect(container.querySelector('[data-exercise-3d="0334"]')).toBeTruthy()
+  })
   it('keeps nested muscle popup focus above the exercise dialog and restores its trigger', async () => {
     const close = vi.fn()
     act(() => root.render(<Dialog title="Exercício" onClose={close}><Media ex={EXERCISE} /></Dialog>))

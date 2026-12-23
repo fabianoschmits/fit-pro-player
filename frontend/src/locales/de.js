@@ -1371,4 +1371,8 @@ export default {
   "Progress photos": "Fortschrittsfotos",
   "Archive": "Archivieren",
   "Restore": "Wiederherstellen",
+  "Unlock rotation": "Drehung freigeben",
+  "Lock rotation": "Drehung sperren",
+  "Rotate": "Drehen",
+  "Lock": "Sperren"
 }

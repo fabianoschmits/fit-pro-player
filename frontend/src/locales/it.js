@@ -1354,4 +1354,8 @@ export default {
   "Progress photos": "Foto dei progressi",
   "Archive": "Archivia",
   "Restore": "Ripristina",
+  "Unlock rotation": "Sblocca rotazione",
+  "Lock rotation": "Blocca rotazione",
+  "Rotate": "Ruota",
+  "Lock": "Blocca"
 }
