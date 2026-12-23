@@ -331,7 +331,7 @@ export class ExercisePlayer {
       .loadAsync(this.options.tattoo)
       .then((texture) => {
         texture.colorSpace = THREE.SRGBColorSpace
-        texture.anisotropy = 4
+        texture.anisotropy = 8
         return texture
       })
       .catch(() => null)
@@ -370,7 +370,7 @@ export class ExercisePlayer {
           float mark = smoothstep(0.0, 1.0, clamp(paint_bias + vPaint * paint_gain, 0.0, 1.0));
           diffuseColor.rgb = mix(diffuseColor.rgb, paint_tint, paint_most * mark);
           if (vTattoo.z > 0.001 && all(greaterThanEqual(vTattoo.xy, vec2(0.0))) && all(lessThanEqual(vTattoo.xy, vec2(1.0)))) {
-            float ink = texture2D(tattoo_map, vTattoo.xy).a * clamp(vTattoo.z, 0.0, 1.0);
+            float ink = smoothstep(0.06, 0.5, texture2D(tattoo_map, vTattoo.xy).a) * clamp(vTattoo.z, 0.0, 1.0);
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.0), ink);
           }`,
         )

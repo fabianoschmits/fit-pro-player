@@ -193,9 +193,12 @@ export class Skin {
     // (screen-right in a front view) and u grows with +x, never mirrored.
     this.tattoo = new Float32Array(this.spans.length * 3)
     const female = h.rig.endsWith('-female')
-    const centerX = female ? 0.072 : 0.082
+    // Keep the lettering a little smaller than the first pilot pass. The
+    // female mark also sits slightly closer to the sternum, on the flatter
+    // part of the left chest, so the final P does not fade around the curve.
+    const centerX = female ? 0.064 : 0.082
     const centerY = female ? 1.325 : 1.39
-    const width = female ? 0.122 : 0.14
+    const width = female ? 0.102 : 0.116
     const height = width * 160 / 512
     for (let i = 0, c = 0; i < this.spans.length; i++) {
       let chest = 0
@@ -209,7 +212,7 @@ export class Skin {
       const u = 0.5 + (x - centerX) / width
       const v = 0.5 + (y - centerY) / height
       const inside =
-        chest > 0.15 && z > 0.06 && u > -0.08 && u < 1.08 && v > -0.12 && v < 1.12
+        chest > (female ? 0.03 : 0.15) && z > (female ? 0.025 : 0.06) && u > -0.08 && u < 1.08 && v > -0.12 && v < 1.12
       this.tattoo[3 * i] = u
       this.tattoo[3 * i + 1] = v
       this.tattoo[3 * i + 2] = inside ? 1 : 0
