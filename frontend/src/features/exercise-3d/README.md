@@ -14,7 +14,10 @@ Scope of this rollout:
   professional screens and periodization keep the current sprite/BodyMap.
 - The rest of the execution screen and its controls are unchanged. The only
   added control is a discreet icon-only rotation lock button at the very
-  bottom-left of the media, beside the existing muscles button.
+  bottom-left of the media, beside the existing muscles button, with no
+  visible outline, circle or filled box.
+- Both avatars wear very short grey gym shorts: tight on the female body and
+  with a slightly roomier leg opening on the male body.
 - Manual rotation starts locked, so dragging scrolls the page as before. The
   camera performs a gentle automatic orbit while the exercise is playing;
   unlocking pauses that orbit and enables drag/pinch, and locking resumes the
@@ -39,7 +42,11 @@ Player patches:
   themes, with graphite/teal equipment and visible muscle highlights;
 - black “FFP” lettering, derived from the letterforms in the project's real
   brand logo, projected in rest-pose coordinates onto the avatar's anatomical
-  left chest for both bodies so it follows chest deformation.
+  left chest for both bodies so it follows chest deformation;
+- a deformable grey gym-shorts shell derived from the pelvis/thigh triangles
+  and offset along the posed normals, with waistband, side-seam and leg-hem
+  shading. The female shell is tight; the male shell opens a little more at
+  the leg.
 
 Binary clips, rigs, equipment and skins are not committed. The root
 `scripts/fetch-exercise-3d.mjs` downloads only the mapped subset from the

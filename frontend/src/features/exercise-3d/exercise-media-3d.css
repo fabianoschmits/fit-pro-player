@@ -85,8 +85,8 @@
 }
 
 /* Discreet icon-only rotation control at the very bottom-left of the media,
-   immediately beside the existing muscles button. The 44px target remains
-   comfortable on a phone without a visible text pill over the avatar. */
+   immediately beside the existing muscles button. It has no visible outline,
+   circle or filled box; the 44px target remains comfortable on a phone. */
 .exercise-media-3d-rotation {
   position: absolute;
   left: 48px;
@@ -100,21 +100,19 @@
   height: 44px;
   min-height: 44px;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.38);
-  color: rgba(245, 247, 250, 0.82);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: rgba(245, 247, 250, 0.72);
   font: inherit;
   line-height: 1;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
 }
 
 .exercise-media-3d-rotation .icn { font-size: 16px; }
 .exercise-media-3d-rotation[aria-pressed="true"] {
-  border-color: rgba(20, 184, 166, 0.55);
-  background: rgba(15, 118, 110, 0.72);
-  color: #ffffff;
+  background: transparent;
+  color: #2dd4bf;
 }
 .exercise-media-3d-rotation:active { transform: scale(0.97); }
 .exercise-media-3d-rotation:focus-visible {
