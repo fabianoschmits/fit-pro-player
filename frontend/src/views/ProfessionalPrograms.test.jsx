@@ -3,7 +3,7 @@ import {act} from 'react'
 import {createRoot} from 'react-dom/client'
 import {MemoryRouter,Routes,Route} from 'react-router-dom'
 import {beforeEach,afterEach,it,expect,vi} from 'vitest'
-const mocks=vi.hoisted(()=>({repo:{programPage:vi.fn(),program:vi.fn(),versions:vi.fn(),deleteProgram:vi.fn(),updateProgram:vi.fn()},pendingConfirm:null}))
+const mocks=vi.hoisted(()=>({repo:{programPage:vi.fn(),program:vi.fn(),versions:vi.fn(),deleteProgram:vi.fn(),updateProgram:vi.fn(),createProgram:vi.fn()},pendingConfirm:null}))
 vi.mock('../sheets.jsx',()=>({confirmSheet:opts=>{mocks.pendingConfirm=opts}}))
 vi.mock('../components/ProfessionalProgramEditor.jsx',()=>({default:()=>null}))
 vi.mock('../lib/professional-workflow.js',()=>({createProfessionalWorkflowRepository:()=>mocks.repo,programMuscleRoutine:program=>({ex:Object.values(program.weeklyPlan||{}).flat().map(entry=>({id:entry.exerciseId,sets:entry.sets}))})}))
@@ -12,7 +12,7 @@ import ProfessionalPrograms from './ProfessionalPrograms.jsx'
 let root,container
 beforeEach(()=>{vi.useFakeTimers();globalThis.IS_REACT_ACT_ENVIRONMENT=true;mocks.pendingConfirm=null;mocks.repo.programPage.mockResolvedValue({items:[{id:'p',title:'Iniciante',workoutCount:3,weeklyPlan:{monday:[{exerciseId:'0025',sets:3}]}}],hasMore:false});mocks.repo.program.mockResolvedValue({id:'p',title:'Iniciante',description:'',archived:false});mocks.repo.versions.mockResolvedValue([]);mocks.repo.deleteProgram.mockResolvedValue();mocks.repo.updateProgram.mockResolvedValue();container=document.createElement('div');root=createRoot(container)})
 afterEach(async()=>{await act(async()=>root.unmount());vi.useRealTimers();vi.clearAllMocks()})
-const render=async(path)=>{await act(async()=>root.render(<MemoryRouter initialEntries={[path]}><Routes><Route path="/professional/programs" element={<ProfessionalPrograms/>}/><Route path="/professional/templates" element={<ProfessionalPrograms/>}/><Route path="/professional/templates/:programId" element={<ProfessionalPrograms/>}/></Routes></MemoryRouter>));await act(async()=>vi.advanceTimersByTimeAsync(200))}
+const render=async(path)=>{await act(async()=>root.render(<MemoryRouter initialEntries={[path]}><Routes><Route path="/professional/programs" element={<ProfessionalPrograms/>}/><Route path="/professional/templates" element={<ProfessionalPrograms/>}/><Route path="/professional/templates/:programId" element={<ProfessionalPrograms/>}/><Route path="/professional/templates/new" element={<ProfessionalPrograms/>}/><Route path="/professional/templates/:programId/edit" element={<ProfessionalPrograms/>}/></Routes></MemoryRouter>));await act(async()=>vi.advanceTimersByTimeAsync(200))}
 const requestDelete=async()=>{
  await act(async()=>container.querySelector('summary').click())
  await act(async()=>container.querySelector('[aria-haspopup="menu"]').click())
@@ -89,4 +89,17 @@ it('program request safety never claims a model is missing while its request is 
  expect(container.querySelector('[role="alert"]')).not.toBeNull()
  expect(container.textContent).not.toContain('Modelo não encontrado.')
  expect(container.textContent).not.toContain('Nenhum modelo')
+})
+it('creates a model and goes straight to mounting it, keeping the templates alias',async()=>{
+ mocks.repo.createProgram.mockResolvedValue({id:'novo'})
+ mocks.repo.program.mockResolvedValue({id:'novo',title:'Força base',description:'',archived:false})
+ await render('/professional/templates/new')
+ const input=container.querySelector('#professional-model-title')
+ await act(async()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'Força base');input.dispatchEvent(new Event('input',{bubbles:true}))})
+ const create=[...container.querySelectorAll('button')].find(button=>button.textContent==='Criar e montar modelo')
+ expect(create).toBeDefined()
+ await act(async()=>create.click())
+ await act(async()=>vi.advanceTimersByTimeAsync(200))
+ expect(mocks.repo.createProgram).toHaveBeenCalledWith(null,'Força base')
+ expect(container.textContent).toContain('Editando modelo')
 })

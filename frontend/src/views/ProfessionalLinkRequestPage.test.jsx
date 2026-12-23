@@ -32,7 +32,14 @@ it.each(['Aceitar', 'Recusar'])('shows the request profile and protects %s from 
  expect((label === 'Aceitar' ? mocks.repo.rejectLinkRequest : mocks.repo.acceptLinkRequest)).not.toHaveBeenCalled()
  expect(container.querySelector('[aria-busy="true"]')).not.toBeNull()
  await act(async () => resolve({}))
- expect(container.textContent).toContain('Solicitações atualizadas')
+ if (label === 'Aceitar') {
+  expect(container.textContent).toContain('Vínculo aceito')
+  expect(container.querySelector('a[href="/professional/students/s/plan"]')?.textContent).toBe('Montar plano')
+  expect(container.querySelector('a[href="/professional/students/s"]')?.textContent).toBe('Ver aluno')
+  expect(container.textContent).not.toContain('Solicitações atualizadas')
+ } else {
+  expect(container.textContent).toContain('Solicitações atualizadas')
+ }
 })
 it('keeps a failed decision visible and allows retry', async () => {
  mocks.repo.acceptLinkRequest.mockRejectedValueOnce(new Error('offline'))
@@ -49,6 +56,7 @@ it('keeps resolved request data visible without offering another decision', asyn
  expect(container.textContent).toContain('Aceito')
  expect(container.textContent).toContain('Respondido em')
  expect(container.querySelector('[aria-label="Responder à solicitação"]')).toBeNull()
+ expect(container.querySelector('a[href="/professional/students/s/plan"]')?.textContent).toBe('Montar plano')
  expect(container.querySelector('a[href="/professional/invites?section=requests&requestStatus=history"]')).not.toBeNull()
 })
 

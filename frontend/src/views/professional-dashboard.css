@@ -47,3 +47,5 @@
  .professional-dashboard-actions strong { position:static; margin-left:auto; font-size:20px }
 }
 @media(hover:hover) { .professional-dashboard a:hover { color:var(--coach-ink) } }
+.agenda-queue-note { margin:10px 0 0; font-size:13px; line-height:1.45; color:var(--label-2) }
+.coach-agenda .fpp-inline-notice,.agenda-requests .fpp-inline-notice { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:14px }

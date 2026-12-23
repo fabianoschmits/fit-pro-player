@@ -117,7 +117,7 @@ export function resolveNavigationContext({
       detectedContext = 'studentProfessionalDetail'
       const searchParams = new URLSearchParams(search || '')
       const section = searchParams.get('section')
-      activeKey = ['training','history','relationship'].includes(section) ? 'prof-' + section : 'prof-summary'
+      activeKey = section === 'followup' || section === 'history' ? 'prof-followup' : section === 'profile' || section === 'relationship' ? 'prof-profile' : 'prof-plan'
     } else {
       detectedContext = 'studentProfessionals'
       if (normPath === '/student/professionals/materials') activeKey = 'student-materials'
@@ -136,7 +136,7 @@ export function resolveNavigationContext({
       detectedContext = 'professional'
       if (normPath === '/professional/insights') activeKey = 'prof-insights'
       else if (normPath === '/professional/periodization') activeKey = 'prof-periodization'
-      else if (normPath.startsWith('/professional/requests/')) activeKey = 'prof-students'
+      else if (normPath.startsWith('/professional/requests/')) activeKey = 'prof-invites'
       else if (normPath === '/professional/students') activeKey = 'prof-students'
       else if ((normPath.startsWith('/professional/programs') || normPath.startsWith('/professional/templates'))) activeKey = 'prof-programs'
       else if (normPath.startsWith('/professional/invites')) activeKey = 'prof-invites'
@@ -238,9 +238,8 @@ export function resolveNavigationContext({
       const professionalId = match ? match[1] : ''
       items = [
         { k: 'student-list', icon: 'person2', to: '/student/professionals', label: () => t('Meus profissionais') },
-        ...[['summary','Overview','info'],['training','Training','dumbbell'],['history','History','history']].map(([section,label,icon]) => ({ k: 'prof-' + section, icon, to: '/student/professionals/' + professionalId + '?section=' + section, label: () => t(label) })),
+        ...[['plan','Plan','clipboard'],['followup','Follow-up','chart'],['profile','Profile and connection','personCircle']].map(([section,label,icon]) => ({ k: 'prof-' + section, icon, to: '/student/professionals/' + professionalId + '?section=' + section, label: () => t(label) })),
       ]
-      if (activeKey === 'prof-relationship') items[3] = { k: activeKey, icon: 'person2', to: '/student/professionals/' + professionalId + '?section=relationship', label: () => t('Vínculo') }
       break
     }
 
@@ -255,7 +254,7 @@ export function resolveNavigationContext({
       }))
       if (activeKey === 'ps-notes' || activeKey === 'ps-relationship') {
         const section = activeKey.slice(3)
-        items[3] = { k: activeKey, icon: section === 'notes' ? 'clipboard' : 'person2', to: professionalStudentSectionLocation(studentId, section, search), label: () => t(section === 'notes' ? 'Private notes' : 'Vínculo') }
+        items[3] = { k: activeKey, icon: section === 'notes' ? 'clipboard' : 'person2', to: professionalStudentSectionLocation(studentId, section, search), label: () => t(section === 'notes' ? 'Notas' : 'Vínculo') }
       }
       break
     }
@@ -273,7 +272,7 @@ export function resolveNavigationContext({
     'prof-overview': { k:'prof-overview',icon:'clipboard',to:'/professional',label:()=>t('Área profissional') },
     'prof-periodization': { k:'prof-periodization',icon:'calendar',to:'/professional/periodization',label:()=>t('Periodization') },
     'prof-profile': { k:'prof-profile',icon:'personCircle',to:'/professional/profile',label:()=>t('Perfil profissional') },
-    'prof-invites': { k:'prof-invites',icon:'bell',to:'/professional/invites',label:()=>t('Convites') },
+    'prof-insights': { k:'prof-insights',icon:'chart',to:'/professional/insights',label:()=>t('Follow-up') },
   }
   if (detectedContext === 'professional' && !items.some(item => item.k === activeKey) && professionalPages[activeKey]) {
     items[items.length - 1] = professionalPages[activeKey]

@@ -28,8 +28,8 @@
 .invite-request-decision .row-actions { display:flex; flex-wrap:wrap; gap:10px; }
 .invite-flow-menu a:focus-visible,.invite-request-card:focus-visible { outline:2px solid var(--coach-ink,var(--acc)); outline-offset:3px; }
 @media(max-width:599px) {
- .management-layout .invite-flow-menu { grid-template-columns:1fr; gap:6px; }
- .management-layout .invite-flow-menu a { min-height:48px; padding:11px 14px; }
+ .management-layout .invite-flow-menu { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+ .management-layout .invite-flow-menu a { flex-direction:column; justify-content:center; gap:4px; min-height:52px; padding:8px 4px; text-align:center; }
  .management-layout .invite-request-card { grid-template-columns:40px minmax(0,1fr); gap:10px; }
  .invite-request-card > .management-status { grid-column:2; justify-self:start; }
  .invite-request-decision .row-actions > .btn { flex:1; min-height:48px; }
@@ -39,3 +39,5 @@
  .fpp-management-invites .management-personal-invite-actions,.fpp-management-invites .management-personal-invite-edit { grid-row:2; }
  .fpp-management-invites .professional-personal-code-qr > span { font-size:12px; }
 }
+.invite-request-next .row-actions .management-button { min-height:48px; padding-inline:18px; }
+@media(max-width:599px) { .invite-request-next .row-actions .management-button { flex:1; } }

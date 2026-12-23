@@ -137,25 +137,25 @@ describe('navigation-contexts resolver', () => {
       search: '?section=summary',
     })
     expect(resSummary.contextId).toBe('studentProfessionalDetail')
-    expect(resSummary.activeKey).toBe('prof-summary')
-    expect(resSummary.items.map(i => i.k)).toEqual(['student-list', 'prof-summary', 'prof-training', 'prof-history'])
-    expect(resSummary.items[1].to).toBe('/student/professionals/prof-99?section=summary')
-    expect(resSummary.items[2].to).toBe('/student/professionals/prof-99?section=training')
+    expect(resSummary.activeKey).toBe('prof-plan')
+    expect(resSummary.items.map(i => i.k)).toEqual(['student-list', 'prof-plan', 'prof-followup', 'prof-profile'])
+    expect(resSummary.items[1].to).toBe('/student/professionals/prof-99?section=plan')
+    expect(resSummary.items[2].to).toBe('/student/professionals/prof-99?section=followup')
 
     const resTraining = resolveNavigationContext({
       pathname: '/student/professionals/prof-99',
       search: '?section=training',
     })
     expect(resTraining.contextId).toBe('studentProfessionalDetail')
-    expect(resTraining.activeKey).toBe('prof-training')
+    expect(resTraining.activeKey).toBe('prof-plan')
   })
 
   it('resolves Professional context on /professional and sub-paths', () => {
     const resOverview = resolveNavigationContext({ pathname: '/professional' })
     expect(resOverview.contextId).toBe('professional')
     expect(resOverview.activeKey).toBe('prof-overview')
-    expect(resOverview.items.map(i => i.k)).toEqual(['prof-overview', 'prof-students', 'prof-insights', 'prof-programs'])
-    expect(resOverview.pivotItem?.label()).toBe('Visão geral')
+    expect(resOverview.items.map(i => i.k)).toEqual(['prof-overview', 'prof-students', 'prof-invites', 'prof-programs'])
+    expect(resOverview.pivotItem?.label()).toBe('Hoje')
 
     const resStudents = resolveNavigationContext({ pathname: '/professional/students' })
     expect(resStudents.contextId).toBe('professional')
@@ -174,12 +174,12 @@ describe('navigation-contexts resolver', () => {
     const resInvites = resolveNavigationContext({ pathname: '/professional/invites' })
     expect(resInvites.contextId).toBe('professional')
     expect(resInvites.activeKey).toBe('prof-invites')
-    expect(resInvites.pivotItem?.label()).toBe('Convites')
+    expect(resInvites.pivotItem?.label()).toBe('Convidar')
 
     const resProfile = resolveNavigationContext({ pathname: '/professional/profile' })
     expect(resProfile.contextId).toBe('professional')
     expect(resProfile.activeKey).toBe('prof-profile')
-    expect(resProfile.items.map(i => i.k)).toEqual(['prof-overview', 'prof-students', 'prof-insights', 'prof-profile'])
+    expect(resProfile.items.map(i => i.k)).toEqual(['prof-overview', 'prof-students', 'prof-invites', 'prof-profile'])
     expect(resProfile.pivotItem?.label()).toBe('Perfil profissional')
 
     // Alias antigo
@@ -217,7 +217,7 @@ describe('refinement route coverage', () => {
     ['/professional/periodization','professional','prof-periodization'],
     ['/professional/students/student-42/periodization','professionalStudent','ps-training'],
     ['/professional/students/student-42/plan/r/routine-1','professionalStudent','ps-training'],
-    ['/professional/requests/request-1','professional','prof-students'],
+    ['/professional/requests/request-1','professional','prof-invites'],
     ['/progress/exercises','progress','progress'],
     ['/motion-feedback','account','settings'],
   ])('keeps %s represented and a live workout one tap away', (pathname, contextId, activeKey) => {

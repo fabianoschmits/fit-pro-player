@@ -228,7 +228,7 @@ test('professional invitations separate reusable code and preserve generated inv
   await personal.getByRole('button',{name:'Copiar código',exact:true}).click()
   await expect(page.locator('.management-notice')).toContainText('Código copiado.')
 
-  await page.getByRole('link',{name:'Gerenciar convites',exact:true}).click()
+  await page.getByRole('link',{name:'Histórico de convites',exact:true}).click()
   await expect(page.getByText('ACCEPTED1')).toBeVisible()
   await expect(page.getByText('REVOKED1')).toBeVisible()
   const pendingInvite = page.locator('.management-invite').filter({hasText:'A1B2C3D4E5'})

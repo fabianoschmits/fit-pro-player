@@ -291,11 +291,12 @@ export default function TabBar({ onStart }) {
       { icon: 'history', title: t('History'), sub: t('All your past workouts'), to: '/history' },
       { icon: 'chartLine', title: 'Evolução corporal', sub: 'Medidas semanais e evolução do corpo', to: '/body-progress' },
     ]],
-    ...((account || professional) ? [/** @type {[string,Array<{icon:string,title:string,sub?:string,to?:string,action?:Function,dragToggle?:boolean}>]} */ (['Profissional', [
+    ...((account || professional) ? [/** @type {[string,Array<{icon:string,title:string,sub?:string,to?:string,action?:Function,dragToggle?:boolean}>]} */ (['Acompanhamento', [
       ...(professional ? [...PROFESSIONAL_PRIMARY_DESTINATIONS, ...PROFESSIONAL_UTILITY_DESTINATIONS].map(item => ({icon:item.icon,title:t(item.title),to:item.to})) : []),
       ...(account ? [{ icon: 'personCircle', title: 'Meus profissionais', sub: 'Programas e prescrições', to: '/student/professionals' }] : []),
-      { icon: 'clipboard', title: professional ? 'Área profissional' : 'Tornar-se profissional', sub: professional ? 'Alunos, convites e programas' : t('Create your profile to coach students'), to: professional ? '/professional' : '/professional/profile' },
+      ...(professional ? [{ icon: 'clipboard', title: 'Área profissional', sub: 'Hoje, alunos, convites e modelos', to: '/professional' }] : []),
     ]])] : []),
+    ...((account && !professional) ? [/** @type {[string,Array<{icon:string,title:string,sub?:string,to?:string,action?:Function,dragToggle?:boolean}>]} */ (['Conta', [{ icon: 'clipboard', title: 'Tornar-se profissional', sub: t('Create your profile to coach students'), to: '/professional/profile' }]])] : []),
     ['Sobre', [
       { icon: 'info', title: 'Ajuda e suporte', sub: 'Dúvidas, críticas e sugestões', to: '/support' },
       { icon: 'info', title: 'Sobre o Fit Pro Player', sub: 'Informações do aplicativo', to: '/privacy' },
@@ -332,8 +333,9 @@ export default function TabBar({ onStart }) {
   const managementExtras = resolved.contextId === 'professionalStudent'
     ? [{icon:'person2', label:t('Students'), to:professionalBackLocation({studentsBackTo:loc.state?.studentsBackTo})}]
     : resolved.contextId === 'professional' ? [
-      {icon:'envelope', label:t('Convites'), to:'/professional/invites'},
-      {icon:'clipboard', label:t('Templates'), to:'/professional/templates'},
+      {icon:'chart', label:t('Follow-up'), to:'/professional/insights'},
+      {icon:'calendar', label:t('Training cycles'), to:'/professional/periodization'},
+      {icon:'personCircle', label:t('Perfil profissional'), to:'/professional/profile'},
     ] : []
   const candidates = [...managementExtras,preferredExtra,
     { icon: 'history', label: t('History'), to: '/history' },

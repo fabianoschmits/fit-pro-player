@@ -33,7 +33,7 @@ export default function ProfessionalStudentEvolution({ detail, studentId, insigh
   </>
  }
  const openWorkout=id=>{const workout=summary.records.find(w=>w.id===id);if(workout)nav(professionalStudentSectionLocation(studentId,'history')+'&execution='+encodeURIComponent(workout.executionId),{state})}
- return <div className="professional-student-evolution coach-card"><h2>{t('Body progress')}</h2>
+ return <div className="professional-student-evolution coach-card"><h2>Progresso do aluno</h2><p className="muted">Peso, medidas e treinos compartilhados com você.</p><h3>{t('Body progress')}</h3>
   {!detail.relationshipActive&&<p>{t('Vínculo encerrado')} · {t('Historical snapshot')}</p>}
   <label>{t('Period')}<select value={period} onChange={e=>setPeriod(e.target.value)}>{[['30','30 days'],['90','90 days'],['all','All available']].map(([value,label])=><option key={value} value={value}>{t(label)}</option>)}</select></label>
   <div className="professional-chart-grid"><section className="coach-card"><h3>{t('Weight')}</h3>{chart(weight,'kg')}</section><section className="coach-card"><h3>{t('Body measurements')}</h3>{keys.length>0&&<label>{t('Measurement')}<select value={selected} onChange={e=>setMeasure(e.target.value)}>{keys.map(key=><option key={key} value={key}>{t(BODY_MEASUREMENT_BY_ID[key]?.label||key)}</option>)}</select></label>}{chart(bodyPoints,'cm')}</section></div>

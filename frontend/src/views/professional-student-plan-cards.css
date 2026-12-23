@@ -33,3 +33,13 @@
 .student-plan-origin:focus-visible{outline:2px solid var(--coach-ink,var(--acc));outline-offset:3px}
 @media(max-width:370px){.student-plan-origin .fpp-button-label{gap:10px;grid-template-columns:36px minmax(0,1fr) 12px}.student-plan-origin strong{font-size:16px}.student-plan-editor .student-plan-canvas{padding:14px}.student-plan-editor .student-plan-delivery .management-plan-actions{grid-template-columns:minmax(0,1fr)}}
 @media(min-width:760px){.student-plan-origin-grid>.student-plan-origin:only-child{grid-column:1/-1}.student-plan-editor .student-plan-jumps{max-width:680px}.student-plan-jumps>.btn{flex-direction:row;min-height:54px;gap:8px;font-size:15px}.student-plan-editor .student-plan-canvas{padding:20px}}
+
+/* Persistent editor bar: canonical plan status + Salvar rascunho / Revisar e enviar. */
+.student-plan-editor .student-plan-status-bar{position:sticky;bottom:calc(var(--primary-menu-height,64px) + var(--sab,0px) + 8px);z-index:6;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:16px;padding:12px 14px;border:1px solid var(--sep);border-radius:16px;background:var(--surface);box-shadow:0 8px 24px rgb(0 0 0 / .18)}
+.student-plan-editor .student-plan-status-bar[data-pending=true]{border-left:3px solid var(--orange)}
+.student-plan-status-copy{display:grid;gap:2px;flex:1 1 180px;min-width:0}
+.student-plan-status-copy>small{font-size:12px;font-weight:650;color:var(--label-2);line-height:1.45}
+.student-plan-status-copy>strong{font-size:16px;line-height:1.35;color:var(--label);overflow-wrap:break-word}
+.student-plan-status-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;flex:1 1 260px}
+.student-plan-status-actions>.btn{min-width:0;min-height:48px;font-size:15px;padding-inline:8px;white-space:normal}
+@media(max-width:370px){.student-plan-status-actions{grid-template-columns:minmax(0,1fr)}}

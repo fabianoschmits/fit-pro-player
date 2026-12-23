@@ -5,7 +5,7 @@ import { createProfessionalWorkflowRepository } from '../lib/professional-workfl
 import { getBrowserSupabaseClient } from '../lib/supabase-client.js'
 import { useProfessionalResource } from '../features/professional/hooks/useProfessionalResource.js'
 import { useProfessionalInsights } from '../lib/use-professional-insights.js'
-import { assignmentLabel, deriveProfessionalPlanState } from '../lib/professional-plan-state.js'
+import { assignmentLabel, deriveProfessionalPlanState, professionalPlanNextAction, professionalPlanStatus } from '../lib/professional-plan-state.js'
 import { professionalBackLocation, professionalStudentSectionLocation } from '../lib/professional-workspace-navigation.js'
 import { t } from '../lib/i18n.js'
 import { professionalDate } from '../lib/professional-ux.js'
@@ -15,11 +15,9 @@ import ProfessionalStudentOverview from '../components/professional/student/Prof
 import ProfessionalStudentEvolution from '../components/professional/student/ProfessionalStudentEvolution.jsx'
 import ProfessionalStudentHistory from '../components/professional/student/ProfessionalStudentHistory.jsx'
 import ProfessionalStudentNotes from '../components/professional/student/ProfessionalStudentNotes.jsx'
-import ProfessionalStudentCycle from '../components/professional/student/ProfessionalStudentCycle.jsx'
 import { DAYS, normalizeWeeklyPlan } from '../lib/professional-program.js'
 import { DAYN, DAYS as shortDays, exCount } from '../lib/format.js'
 import { ProfessionalPrescription } from '../components/ProfessionalPrescription.jsx'
-import Icon from '../components/Icon.jsx'
 import './student-workspace.css'
 import './professional-student-profile.css'
 import { Button, ActionMenu } from '../components/ui.jsx'
@@ -41,7 +39,12 @@ function StudentWorkspace({studentId,accountId}) {
   const cycles=await repo.relationshipCycles(studentId),relationshipActive=cycles.some(item=>item.status==='active')
   const detail=relationshipActive?await repo.clientDetail(studentId):cycles.length?await repo.historicalClientDetail(studentId):null
   if(!detail)throw new Error('student-unavailable')
-  return {...detail,cycles,relationshipActive}
+  // The header shows one canonical plan status, so the draft state is part of
+  // the student load. A draft read failure must not hide the student: it is
+  // reported honestly in the header instead of failing the whole page.
+  let draft=null,draftError=false
+  if(relationshipActive){try{draft=await repo.studentPlanDraft(studentId)}catch{draftError=true}}
+  return {...detail,cycles,relationshipActive,draft,draftError}
  }})
  useRelationshipRefresh(()=>setRevision(n=>n+1))
  useEffect(()=>{const change=()=>setRevision(n=>n+1);window.addEventListener('professional-plan-selection-changed',change);return()=>window.removeEventListener('professional-plan-selection-changed',change)},[])
@@ -52,43 +55,66 @@ function StudentWorkspace({studentId,accountId}) {
  const url=value=>professionalStudentSectionLocation(studentId,value,location.search)
  const menu=[
   {id:'switch',label:t('Switch student'),icon:'person2',onSelect:()=>navigate(directory,{state:{studentsScroll:location.state?.studentsScroll}})},
-  {id:'notes',label:t('Private notes'),icon:'clipboard',onSelect:()=>navigate(url('notes'),{state:location.state})},
   {id:'relationship',label:t('Vínculo'),icon:'person2',onSelect:()=>navigate(url('relationship'),{state:location.state})},
+  ...(data?.relationshipActive?[{id:'cycles',label:'Ciclos do aluno',icon:'calendar',onSelect:()=>navigate('/professional/students/'+studentId+'/periodization',{state:location.state})}]:[]),
  ]
  return <ManagementLayout className="student-workspace" title={data?.displayName||t('Students')} backTo={backTo} backState={{studentsScroll:location.state?.workspaceReturnScroll??location.state?.studentsScroll??0}} action={<ActionMenu label={t('More')} items={menu}/>}>
   {resource.error&&<p role="alert">{t('Could not load data.')}<Button onClick={resource.retry}>{t('Try again')}</Button></p>}
   {!data&&!resource.error&&<p role="status">{t('Loading…')}</p>}
   {data&&<>
    <ProfessionalStudentIdentity data={data} compact action={data.relationshipActive?<AccountPhone userId={studentId} iconOnly/>:undefined}/>
-   {section!=='summary'&&<StudentTasks section={section} active={data.relationshipActive} studentId={studentId} state={location.state} url={url}/>}
-   {!data.relationshipActive&&<p className="fpp-inline-notice" role="status">{t('Vínculo encerrado')} · {professionalDate(data.cycles[0]?.revoked_at)}</p>}
-   {section==='summary'&&<ProfessionalStudentOverview detail={data} studentId={studentId} insights={insights} state={location.state}>
-    <StudentTasks section={section} active={data.relationshipActive} studentId={studentId} state={location.state} url={url}/>
-   </ProfessionalStudentOverview>}
-   {section==='training'&&<StudentTraining repo={repo} detail={data} accountId={accountId} studentId={studentId} relationshipId={relationshipId} state={location.state} onRevoke={data.relationshipActive?item=>confirmSheet({title:t('End prescription?'),message:t('The plan will be unavailable for new workouts. History will be preserved.'),confirmText:t('End prescription'),danger:true,onConfirm:async()=>{if(item.status!=='active'||!resource.isCurrent())return false;await repo.revokeAssignment(item.id);if(resource.isCurrent())setRevision(n=>n+1);return true}}):undefined} versions={params.get('versions')==='1'}/>}
+   <StudentHeaderStatus data={data} studentId={studentId} section={section} state={location.state} url={url} relationshipId={relationshipId}/>
+   <StudentTabs section={section} state={location.state} url={url}/>
+   {section==='summary'&&<ProfessionalStudentOverview detail={data} studentId={studentId} insights={insights} state={location.state} repo={repo} accountId={accountId} relationshipId={relationshipId}/>}
+   {section==='training'&&<StudentTraining repo={repo} detail={data} accountId={accountId} relationshipId={relationshipId} onRevoke={data.relationshipActive?item=>confirmSheet({title:t('End prescription?'),message:t('The plan will be unavailable for new workouts. History will be preserved.'),confirmText:t('End prescription'),danger:true,onConfirm:async()=>{if(item.status!=='active'||!resource.isCurrent())return false;await repo.revokeAssignment(item.id);if(resource.isCurrent())setRevision(n=>n+1);return true}}):undefined} versions={params.get('versions')==='1'}/>}
    {section==='evolution'&&<ProfessionalStudentEvolution detail={data} studentId={studentId} insights={insights}/>}
    {section==='history'&&<ProfessionalStudentHistory repo={repo} detail={data} studentId={studentId} insights={insights}/>}
    {section==='notes'&&<ProfessionalStudentNotes repo={repo} detail={data} studentId={studentId} accountId={accountId} relationshipId={relationshipId}/>}
-   {section==='relationship'&&<section className="coach-card student-relationship-card"><h2>{t('Vínculo')}</h2>{data.cycles.map(cycle=><p key={cycle.id}>{t(cycle.status==='active'?'Vínculo ativo':'Vínculo encerrado')} · {professionalDate(cycle.accepted_at||cycle.created_at)}{cycle.revoked_at?' → '+professionalDate(cycle.revoked_at):''}</p>)}
-    {data.relationshipActive&&<Button variant="danger" onClick={()=>confirmSheet({title:t('Encerrar vínculo?'),message:t('Student history will be preserved.'),confirmText:t('Encerrar vínculo'),danger:true,onConfirm:async()=>{const relation=data.cycles.find(c=>c.status==='active');if(!relation||!resource.isCurrent())return false;await repo.revokeRelationship(relation.id);if(resource.isCurrent())setRevision(n=>n+1);return true}})}>{t('Encerrar vínculo')}</Button>}
+   {section==='relationship'&&<section className="coach-card student-relationship-card"><h2>{t('Vínculo')}</h2>
+    <p>{data.relationshipActive?'Este aluno está vinculado a você. Você pode montar e enviar planos, acompanhar os treinos compartilhados e registrar anotações privadas.':'Este vínculo foi encerrado. O histórico e as anotações privadas continuam preservados para consulta.'}</p>
+    {data.cycles.map(cycle=><p key={cycle.id}>{t(cycle.status==='active'?'Vínculo ativo':'Vínculo encerrado')} · desde {professionalDate(cycle.accepted_at||cycle.created_at)}{cycle.revoked_at?' até '+professionalDate(cycle.revoked_at):''}</p>)}
+    {data.relationshipActive&&<><p className="muted">Ao encerrar, o histórico do aluno e as suas anotações privadas são preservados.</p><Button variant="danger" onClick={()=>confirmSheet({title:t('Encerrar vínculo?'),message:t('Student history will be preserved.'),confirmText:t('Encerrar vínculo'),danger:true,onConfirm:async()=>{const relation=data.cycles.find(c=>c.status==='active');if(!relation||!resource.isCurrent())return false;await repo.revokeRelationship(relation.id);if(resource.isCurrent())setRevision(n=>n+1);return true}})}>{t('Encerrar vínculo')}</Button></>}
    </section>}
   </>}
  </ManagementLayout>
 }
-function StudentTasks({section,active,studentId,state,url}) {
- const tasks=[['summary','Overview','house'],['training','Training','dumbbell'],['evolution','Progress','chart'],['history','History','history'],['notes','Private notes','clipboard'],['relationship','Vínculo','person2'],...(active?[['cycles','Training cycles','calendar']]:[])]
+function StudentTabs({section,state,url}) {
+ const tabs=[['summary','Summary'],['training','Training'],['evolution','Progress'],['history','History'],['notes','Notes']]
  const nav = useManagementNavVisibility(section)
- const compact = section !== 'summary'
- return <nav ref={nav} className={compact ? 'student-task-grid management-section-nav' : 'student-task-grid'} data-compact={compact || undefined} aria-label={t('Student sections')}>
-  {tasks.filter(([key])=>compact || key!=='summary').map(([key,label,icon])=>
-   <Link key={key} className={compact ? 'student-task-tab' : 'coach-card student-task-card'}
-    state={state} to={key==='cycles'?'/professional/students/'+studentId+'/periodization':url(key)}
-    aria-current={section===key?'page':undefined}>
-    {compact ? t(label) : <><span className="coach-icon"><Icon name={icon}/></span><strong>{t(label)}</strong><Icon name="chevronRight" className="student-task-open"/></>}
-   </Link>)}
+ return <nav ref={nav} className="student-task-grid management-section-nav" data-compact="true" aria-label={t('Student sections')}>
+  {tabs.map(([key,label])=>
+   <Link key={key} className="student-task-tab" state={state} to={url(key)} aria-current={section===key?'page':undefined}>{t(label)}</Link>)}
  </nav>
 }
 
+// Clear header: relationship status, the single canonical plan status and the
+// one primary action that follows from it, visible in every tab.
+function StudentHeaderStatus({data,studentId,section,state,url,relationshipId}) {
+ const plan=deriveProfessionalPlanState({assignments:data.assignments,draft:data.draft,relationshipId})
+ const next=professionalPlanNextAction(plan,{relationshipActive:data.relationshipActive,draft:data.draft})
+ const status=next.status
+ const editor='/professional/students/'+studentId+'/plan'
+ // The primary action never points at the tab already open.
+ const contextual=section==='training'&&next.target==='training'?{labelKey:'Open plan editor',target:'editor'}:section==='history'&&next.target==='history'?{labelKey:'View plan',target:'training'}:next
+ const primaryTo=contextual.target==='review'?editor+'?view=review':contextual.target==='editor'?editor:url(contextual.target)
+ const primaryState=contextual.target==='editor'||contextual.target==='review'?{...state,studentPlanReturn:section==='summary'?'summary':'training'}:state
+ const title=status.draftTitle||(status.assignment?assignmentLabel(status.assignment):null)
+ const showViewPlan=data.relationshipActive&&section!=='training'&&next.key!=='view-sent'&&Boolean(plan.selectedAssignment||plan.latestSentAssignment)
+ return <section className="student-header-status coach-card coach-card--accent" data-plan-status={status.key} aria-label={t('Training plan')}>
+  <div className="student-header-status-copy">
+   <p className="student-header-status-eyebrow"><span className="student-relationship-chip" data-active={data.relationshipActive||undefined}>{data.relationshipActive?t('Vínculo ativo'):t('Vínculo encerrado')+(data.cycles[0]?.revoked_at?' · '+professionalDate(data.cycles[0].revoked_at):'')}</span><span>{status.key==='ended'?t('Training plan'):t(status.labelKey)}</span></p>
+   <p className="student-header-status-title" data-empty={!title||undefined}>{title||'Nenhum plano montado ainda.'}</p>
+   {status.key==='update-pending'&&status.inUseAssignment&&<small>{t('Plan in use')}: {assignmentLabel(status.inUseAssignment)}</small>}
+   {status.detailKey&&<small>{t(status.detailKey)}</small>}
+   {data.draftError&&<small role="status">{t('Draft changes have not been checked in this view.')}</small>}
+  </div>
+  <div className="student-header-status-actions">
+   <small>{t('Next action')}</small>
+   <Link className="management-button management-button-primary" state={primaryState} to={primaryTo}>{t(contextual.labelKey)}</Link>
+   {showViewPlan&&<Link className="management-button" state={state} to={url('training')}>{t('View plan')}</Link>}
+  </div>
+ </section>
+}
 function HistoricalPlan({ assignment, repo, onRevoke = undefined }) {
  const [open,setOpen]=useState(false),[version,setVersion]=useState(null),[error,setError]=useState(false),[retry,setRetry]=useState(0)
  useEffect(()=>{if(!open||version)return;let alive=true;repo.version(assignment.version_id).then(value=>{if(alive){setVersion(value);setError(false)}}).catch(()=>{if(alive)setError(true)});return()=>{alive=false}},[open,version,assignment.version_id,repo,retry])
@@ -140,30 +166,24 @@ function TrainingPreview({ repo, accountId, plan }) {
  </section>
 }
 
-function StudentTraining({repo,detail,accountId,studentId,relationshipId,state,versions,onRevoke}) {
- const draft=useProfessionalResource({accountId:detail.relationshipActive?accountId:null,resourceKey:'draft:'+studentId+':'+relationshipId,load:()=>repo.studentPlanDraft(studentId)})
- const plan=deriveProfessionalPlanState({assignments:detail.assignments,draft:draft.data,relationshipId})
+function StudentTraining({repo,detail,accountId,relationshipId,versions,onRevoke}) {
+ const plan=deriveProfessionalPlanState({assignments:detail.assignments,draft:detail.draft,relationshipId})
+ const status=professionalPlanStatus(plan,{relationshipActive:detail.relationshipActive,draft:detail.draft})
  const assignment = plan.selectedAssignment || plan.latestSentAssignment
  const showPreview = detail.relationshipActive && assignment?.version_id && assignment.status==='active'
  return <div className="professional-student-training">
-  {showPreview && <TrainingPreview plan={plan} repo={repo} accountId={accountId}/>}
-  {detail.relationshipActive && <section className="student-draft coach-card coach-card--accent">
-   <h2>{t('Training plan')}</h2>
-   {draft.error ? <p role="alert">{t('Could not load data.')}<Button onClick={draft.retry}>{t('Try again')}</Button></p>
-    : draft.status==='loading' ? <p role="status">{t('Loading…')}</p> : <>
-      {draft.data && <p><strong>{draft.data.title}</strong><small>{t(plan.hasUnsentChanges?'Unsent changes':'Draft saved')}</small></p>}
-      <Link className="management-button management-button-primary" state={{...state,studentPlanReturn:'training'}} to={'/professional/students/'+studentId+'/plan'}><Icon name={draft.data?'pencil':'plus'}/>{t(draft.data?'Continue draft':'Create plan')}</Link>
-    </>}
-  </section>}
-  {!showPreview && <section className="professional-plan-state coach-card">
-   <div><h3>{t('Plan in use')}</h3><p data-empty={!plan.selectedAssignment || undefined}>{plan.selectedAssignment?assignmentLabel(plan.selectedAssignment):t('Use of this professional plan is not confirmed')}</p></div>
-   <div><h3>{t('Sent plan')}</h3><p data-empty={!plan.latestSentAssignment || undefined}>{plan.latestSentAssignment?assignmentLabel(plan.latestSentAssignment):t('Not recorded')}</p></div>
-   {plan.latestSentAssignment && plan.selectedAssignment?.id !== plan.latestSentAssignment.id && <small>{t(plan.applicationState==='update_pending'?'Update sent; previous version remains in use':'Delivery does not mean application.')}</small>}
+  {detail.draftError&&<p role="alert">{t('Draft changes have not been checked in this view.')}</p>}
+  {showPreview ? <TrainingPreview plan={plan} repo={repo} accountId={accountId}/>
+  : <section className="professional-plan-state coach-card" data-plan-status={status.key}>
+   <div><h3>{status.key==='ended'?t('Training plan'):t(status.labelKey)}</h3>
+   <p data-empty={!(status.draftTitle||status.assignment)||undefined}>{status.draftTitle||(status.assignment?assignmentLabel(status.assignment):'Nenhum plano montado ainda.')}</p></div>
+   {status.key==='update-pending'&&status.inUseAssignment&&<small>{t('Plan in use')}: {assignmentLabel(status.inUseAssignment)}</small>}
+   {status.detailKey&&<small>{t(status.detailKey)}</small>}
+   {detail.relationshipActive&&<small>{t('Delivery does not mean application.')}</small>}
   </section>}
   {detail.assignments?.length > 0 && <details className="student-sent-versions" open={versions}>
    <summary>{t('View sent versions')} ({detail.assignments.length})</summary>
    {detail.assignments.map(item=><HistoricalPlan key={item.id} assignment={item} repo={repo} onRevoke={onRevoke}/>)}
   </details>}
-  {detail.relationshipActive&&<ProfessionalStudentCycle studentId={studentId}/>}
  </div>
 }
