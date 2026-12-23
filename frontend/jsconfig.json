@@ -17,7 +17,8 @@
       "vite/client"
     ],
     "strict": false,
-    "maxNodeModuleJsDepth": 0
+    "maxNodeModuleJsDepth": 0,
+    "allowImportingTsExtensions": true
   },
   "include": [
     "src/**/*.js",

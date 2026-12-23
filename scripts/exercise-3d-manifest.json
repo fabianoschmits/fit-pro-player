@@ -1,0 +1,222 @@
+{
+  "repository": "cihataykas/talktofit-3d-exercises",
+  "commit": "80680b74a694138bb78b3e05ccd2ad7b6cb7c073",
+  "files": [
+    {
+      "path": "clips/barbell-bench-press-female.bin",
+      "source": "data/clips/barbell-bench-press-female.bin",
+      "bytes": 114960,
+      "sha256": "9ad652584988d7dcad42026b19399c13d7727e6c828aff4be4235503548ae932"
+    },
+    {
+      "path": "clips/barbell-bench-press-male.bin",
+      "source": "data/clips/barbell-bench-press-male.bin",
+      "bytes": 113180,
+      "sha256": "0fe341d08bc3547fcef311077100fd716cb01dae87d9f8760428477b3b0fd866"
+    },
+    {
+      "path": "clips/dumbbell-seated-overhead-press-female.bin",
+      "source": "data/clips/dumbbell-seated-overhead-press-female.bin",
+      "bytes": 216904,
+      "sha256": "3274f2b3f550581bf1f8ed4793279bff9578adc7a62ad2c283d78b529ed2d56e"
+    },
+    {
+      "path": "clips/dumbbell-seated-overhead-press-male.bin",
+      "source": "data/clips/dumbbell-seated-overhead-press-male.bin",
+      "bytes": 215524,
+      "sha256": "6cbf4294c16cdcc4a7f951af7f64e50a5563bc09890831bbc65d876d43672f6d"
+    },
+    {
+      "path": "clips/barbell-incline-bench-press-female.bin",
+      "source": "data/clips/barbell-incline-bench-press-female.bin",
+      "bytes": 88468,
+      "sha256": "1185d1d1f5d158994508acccab8a73c0541d028ab94435117eeb2def7b8d2c08"
+    },
+    {
+      "path": "clips/barbell-incline-bench-press-male.bin",
+      "source": "data/clips/barbell-incline-bench-press-male.bin",
+      "bytes": 88116,
+      "sha256": "58a67afb02a121c3a74b08dddc5ec6f72ca6b34b262952f04314e88e6d0f76e7"
+    },
+    {
+      "path": "clips/dumbbell-lateral-raise-female.bin",
+      "source": "data/clips/dumbbell-lateral-raise-female.bin",
+      "bytes": 77192,
+      "sha256": "ea4851286dc3126f2a19708799d3cdf7f104052fdf013f203d912ea2ecd234f3"
+    },
+    {
+      "path": "clips/dumbbell-lateral-raise-male.bin",
+      "source": "data/clips/dumbbell-lateral-raise-male.bin",
+      "bytes": 74980,
+      "sha256": "66e762272d9de60788c89cc978431b69c70574c1e7c7fde1be3593e83aba6be1"
+    },
+    {
+      "path": "clips/cable-bar-pushdown-female.bin",
+      "source": "data/clips/cable-bar-pushdown-female.bin",
+      "bytes": 77544,
+      "sha256": "6d6ef74ea74b9478a6a0b29cc30fbc827028cef2c1b4a34e6139a4e542a06587"
+    },
+    {
+      "path": "clips/cable-bar-pushdown-male.bin",
+      "source": "data/clips/cable-bar-pushdown-male.bin",
+      "bytes": 78332,
+      "sha256": "39af95eba49bb81953598fa2f3f1ab3149feb080f9ebd0d6fa9876592b5c6327"
+    },
+    {
+      "path": "clips/cable-pec-fly-female.bin",
+      "source": "data/clips/cable-pec-fly-female.bin",
+      "bytes": 91360,
+      "sha256": "c0c8695df5bf37a6884d17b8b9a09ddac4892a45f50eda8c55717c445222fe4c"
+    },
+    {
+      "path": "clips/cable-pec-fly-male.bin",
+      "source": "data/clips/cable-pec-fly-male.bin",
+      "bytes": 91296,
+      "sha256": "1fa1c45c17a7426157c1c5ccc38583b8653cd2fc49b88ae1f358ee452797bf44"
+    },
+    {
+      "path": "clips/indoor-cycling-spin-female.bin",
+      "source": "data/clips/indoor-cycling-spin-female.bin",
+      "bytes": 604124,
+      "sha256": "dfda3e5adfabd30b0553b4d2773147f503394aaf751aba4f7d25aa504ed5de80"
+    },
+    {
+      "path": "clips/indoor-cycling-spin-male.bin",
+      "source": "data/clips/indoor-cycling-spin-male.bin",
+      "bytes": 602092,
+      "sha256": "08927a6e4d0eb7d5e86ef65c6b3edf8699739723255964fa3dc3225d4cd61076"
+    },
+    {
+      "path": "equipment/equipment-barbell-v1.bin",
+      "source": "data/equipment/equipment-barbell-v1.bin",
+      "bytes": 632544,
+      "sha256": "4a3ab8e69bf1474a04d2a2b8d85f3fb1fcb624e158abfe813c7d6cb366ea8ca0"
+    },
+    {
+      "path": "equipment/equipment-barbell-v1.json",
+      "source": "data/equipment/equipment-barbell-v1.json",
+      "bytes": 163,
+      "sha256": "f597459943ef9fa3d2414e473b8e374b642cad13bd894c6fb7a780b2b856117d"
+    },
+    {
+      "path": "equipment/equipment-dumbbell-round-v1.bin",
+      "source": "data/equipment/equipment-dumbbell-round-v1.bin",
+      "bytes": 51936,
+      "sha256": "0ba8ac306d690008c172d45914b1cd3a7fe9a8d81422a09b929209fe8531231f"
+    },
+    {
+      "path": "equipment/equipment-dumbbell-round-v1.json",
+      "source": "data/equipment/equipment-dumbbell-round-v1.json",
+      "bytes": 142,
+      "sha256": "52c5b0fb04073b7fe70171dfac60bb587a3d0b98c4ab992e93f9419c1bd54700"
+    },
+    {
+      "path": "equipment/equipment-flat-bench-v1.bin",
+      "source": "data/equipment/equipment-flat-bench-v1.bin",
+      "bytes": 574272,
+      "sha256": "2129d658440caaeb3107a4e1dc3c420276eec822c84e1a57e2725798082b5211"
+    },
+    {
+      "path": "equipment/equipment-flat-bench-v1.json",
+      "source": "data/equipment/equipment-flat-bench-v1.json",
+      "bytes": 161,
+      "sha256": "2b84074f654c5b7138a0639cae25b4cf85cc182571a80df945cd4256a8430572"
+    },
+    {
+      "path": "equipment/equipment-rack-incline-32-v1.bin",
+      "source": "data/equipment/equipment-rack-incline-32-v1.bin",
+      "bytes": 405456,
+      "sha256": "6f6d1d16c3c02df57c61f360a0b007d2d99bd1275136edd7916da77db4c445e7"
+    },
+    {
+      "path": "equipment/equipment-rack-incline-32-v1.json",
+      "source": "data/equipment/equipment-rack-incline-32-v1.json",
+      "bytes": 147,
+      "sha256": "5011183f0df506fbd53327ccb029a888ce56da9e1f76a96b4cdd389d395ab875"
+    },
+    {
+      "path": "rigs/exercise-human-v1-female.bin",
+      "source": "data/rigs/exercise-human-v1-female.bin",
+      "bytes": 1371352,
+      "sha256": "9ac5cdc17b3d2cc2785692888954d1c40345a3148437df044cacdccd508cd042"
+    },
+    {
+      "path": "rigs/exercise-human-v1-female.json",
+      "source": "data/rigs/exercise-human-v1-female.json",
+      "bytes": 384,
+      "sha256": "c8304f0eb38a47840c3da71eead04bc09b1b4124587f2e6675a8d24ad1654dff"
+    },
+    {
+      "path": "rigs/exercise-human-v1-male.bin",
+      "source": "data/rigs/exercise-human-v1-male.bin",
+      "bytes": 1320672,
+      "sha256": "cb94f029718d14ced8a02aecd81191f2c3e0d61221109406c81ada17a464a784"
+    },
+    {
+      "path": "rigs/exercise-human-v1-male.json",
+      "source": "data/rigs/exercise-human-v1-male.json",
+      "bytes": 384,
+      "sha256": "638bce8c743970e6eacb01853c903a3ab4bf94bf9f8e04cb2c0d49f9d06f69e0"
+    },
+    {
+      "path": "rigs/exercise-human-v2-grip-female.bin",
+      "source": "data/rigs/exercise-human-v2-grip-female.bin",
+      "bytes": 1356156,
+      "sha256": "fd6d13a71175d357863468dc4dbd8d6559055a08e2cc402abd3379be1f4b9f63"
+    },
+    {
+      "path": "rigs/exercise-human-v2-grip-female.json",
+      "source": "data/rigs/exercise-human-v2-grip-female.json",
+      "bytes": 355,
+      "sha256": "51da4f5dba861302f57d65ac9f37141fb9ea91e54d369a7b782998c788a3d764"
+    },
+    {
+      "path": "rigs/exercise-human-v2-grip-male.bin",
+      "source": "data/rigs/exercise-human-v2-grip-male.bin",
+      "bytes": 1307820,
+      "sha256": "b3e9aeb73b72c9683e1dd9efde60172427be3a58c5890edfed8adef5db4aca46"
+    },
+    {
+      "path": "rigs/exercise-human-v2-grip-male.json",
+      "source": "data/rigs/exercise-human-v2-grip-male.json",
+      "bytes": 355,
+      "sha256": "743c3800120a50582b153d92095f2331c1e5c985a72f7c05ea83e71686f929c2"
+    },
+    {
+      "path": "rigs/exercise-human-v2-overhead-female.bin",
+      "source": "data/rigs/exercise-human-v2-overhead-female.bin",
+      "bytes": 1356156,
+      "sha256": "edf2ab2897b74a87486d046f28943aa3e917e5edf206593a9df05df9b91fe661"
+    },
+    {
+      "path": "rigs/exercise-human-v2-overhead-female.json",
+      "source": "data/rigs/exercise-human-v2-overhead-female.json",
+      "bytes": 355,
+      "sha256": "51da4f5dba861302f57d65ac9f37141fb9ea91e54d369a7b782998c788a3d764"
+    },
+    {
+      "path": "rigs/exercise-human-v2-overhead-male.bin",
+      "source": "data/rigs/exercise-human-v2-overhead-male.bin",
+      "bytes": 1307820,
+      "sha256": "1ebd3c189dee60eacb2d0428ff76fa854ca62fe4f4735ca9faff6e1fb51fe61f"
+    },
+    {
+      "path": "rigs/exercise-human-v2-overhead-male.json",
+      "source": "data/rigs/exercise-human-v2-overhead-male.json",
+      "bytes": 355,
+      "sha256": "743c3800120a50582b153d92095f2331c1e5c985a72f7c05ea83e71686f929c2"
+    },
+    {
+      "path": "skins/female.jpg",
+      "source": "data/skins/female.jpg",
+      "bytes": 675474,
+      "sha256": "d4a1d72cd64d730c74aa86f71579958d43dc536bac6d3684098e4a3d8dfa86d9"
+    },
+    {
+      "path": "skins/male.jpg",
+      "source": "data/skins/male.jpg",
+      "bytes": 752393,
+      "sha256": "69a9465992434333a81b7bb52f1b449f0ac1d00bdc8b016fdad604293d936af3"
+    }
+  ]
+}

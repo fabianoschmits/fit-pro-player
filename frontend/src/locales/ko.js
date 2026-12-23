@@ -1354,4 +1354,8 @@ export default {
   "Progress photos": "변화 사진",
   "Archive": "보관",
   "Restore": "복원",
+  "Unlock rotation": "회전 잠금 해제",
+  "Lock rotation": "회전 잠그기",
+  "Rotate": "회전",
+  "Lock": "잠그기"
 }

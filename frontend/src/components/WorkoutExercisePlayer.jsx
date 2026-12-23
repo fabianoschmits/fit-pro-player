@@ -168,7 +168,7 @@ export default function WorkoutExercisePlayer({ entryIdx, compact = undefined, l
         <div className="wp-exercise-target">{current ? setLabel(entry.id, current, entry.target, displayUnit) : t('Exercise complete')}{cardio && <span>{t('Cardio')}</span>}</div>
         {entry.replacedFrom && <div className="workout-exercise-replacement"><Icon name="shuffle" /><span>{t('Replaces {0}', exerciseName(exOr(entry.replacedFrom)))}</span></div>}
       </div>
-      <div className="wp-media"><Media ex={ex} key={entry.id} compact={compact} /></div>
+      <div className="wp-media"><Media ex={ex} key={entry.id} compact={compact} execution3d /></div>
 
       <button type="button" className="wp-exercise-nav wp-exercise-nav--previous" aria-label={t('Previous exercise')} disabled={previousDisabled || !onPrevious} onClick={onPrevious}><Icon name="chevronLeft" /></button>
       <button type="button" className="wp-exercise-nav wp-exercise-nav--next" aria-label={t('Next exercise')} disabled={nextDisabled || !onNext} onClick={onNext}><Icon name="chevronRight" /></button>

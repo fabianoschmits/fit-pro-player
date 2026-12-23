@@ -1354,4 +1354,8 @@ export default {
   "Progress photos": "进步照片",
   "Archive": "归档",
   "Restore": "恢复",
+  "Unlock rotation": "解锁旋转",
+  "Lock rotation": "锁定旋转",
+  "Rotate": "旋转",
+  "Lock": "锁定"
 }

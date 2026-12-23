@@ -1354,4 +1354,8 @@ export default {
   "Progress photos": "प्रगति की तस्वीरें",
   "Archive": "संग्रहित करें",
   "Restore": "पुनर्स्थापित करें",
+  "Unlock rotation": "रोटेशन अनलॉक करें",
+  "Lock rotation": "रोटेशन लॉक करें",
+  "Rotate": "घुमाएँ",
+  "Lock": "लॉक करें"
 }

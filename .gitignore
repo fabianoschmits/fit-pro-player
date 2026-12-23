@@ -56,3 +56,6 @@ frontend/test-results-*/
 
 # Logs internos de auditoria
 .audit-flow/
+
+# Generated during build; verified by scripts/fetch-exercise-3d.mjs
+frontend/public/exercise-3d/
