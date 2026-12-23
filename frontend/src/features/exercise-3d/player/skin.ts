@@ -101,6 +101,8 @@ export class Skin {
   readonly indices: Uint16Array
   /** The same triangles on the seamless skin. */
   readonly triangles: Uint16Array
+  /** Left-chest tattoo coordinates per seamless vertex: u, v and mask. */
+  readonly tattoo: Float32Array
   /** Position of the bar, for clips with one bar. */
   readonly bar = new Vector3()
   /** Both ends of every moving part, six numbers each. */
@@ -182,6 +184,35 @@ export class Skin {
         if (this.spans[i] > 1 && w > 0 && /^(upper|fore)/.test(joint.name)) this.arm[i] = 1
       }
       va.toArray(this.rest, 3 * i)
+    }
+
+    // Project the tattoo in rest-pose chest coordinates. Because the UV/mask
+    // belong to each skin vertex, the lettering follows the chest curvature
+    // and deformation instead of floating as a separate decal. In this rig
+    // the avatar faces +z, so its anatomical left chest is the +x side
+    // (screen-right in a front view) and u grows with +x, never mirrored.
+    this.tattoo = new Float32Array(this.spans.length * 3)
+    const female = h.rig.endsWith('-female')
+    const centerX = female ? 0.072 : 0.082
+    const centerY = female ? 1.325 : 1.39
+    const width = female ? 0.122 : 0.14
+    const height = width * 160 / 512
+    for (let i = 0, c = 0; i < this.spans.length; i++) {
+      let chest = 0
+      for (let j = 0; j < this.spans[i]; j++, c++) {
+        const name = names[this.bones[c]]
+        if (name === 'chest' || name === 'spine') chest += this.bind[4 * c + 3]
+      }
+      const x = this.rest[3 * i]
+      const y = this.rest[3 * i + 1]
+      const z = this.rest[3 * i + 2]
+      const u = 0.5 + (x - centerX) / width
+      const v = 0.5 + (y - centerY) / height
+      const inside =
+        chest > 0.15 && z > 0.06 && u > -0.08 && u < 1.08 && v > -0.12 && v < 1.12
+      this.tattoo[3 * i] = u
+      this.tattoo[3 * i + 1] = v
+      this.tattoo[3 * i + 2] = inside ? 1 : 0
     }
 
     const source = rig.array('indices', Uint16Array)

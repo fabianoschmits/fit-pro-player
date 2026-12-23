@@ -25,6 +25,8 @@ export interface PlayerOptions {
   /** Colour of the working muscles. */
   accent?: THREE.ColorRepresentation
   background?: THREE.ColorRepresentation | null
+  /** Black lettering projected onto the avatar's left chest. */
+  tattoo?: string
   onFrame?: (frame: number) => void
   /** A click on the body: 1 is the first muscle, 0 is none. */
   onMuscle?: (muscle: number) => void
@@ -34,6 +36,8 @@ const FOV = 6
 const GOOD = 0x03d173
 const BAD = 0xff2417
 const STEEL = [0xd4dcde, 0xbac1c2]
+const AVATAR_WHITE = 0xf2f5f7
+const EQUIPMENT_TEAL = 0x0f766e
 const ease = (t: number) => t * t * (3 - 2 * t)
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -68,6 +72,7 @@ export class ExercisePlayer {
   }
   private readonly accent = new THREE.Color()
   private readonly skins = new Map<Sex, Promise<THREE.Texture>>()
+  private tattooTexture: Promise<THREE.Texture | null> | null = null
   private loaded: Loaded | null = null
   private request: AbortController | null = null
   private raf = 0
@@ -95,11 +100,14 @@ export class ExercisePlayer {
     private readonly options: PlayerOptions,
   ) {
     this.library = new Library(options.data.replace(/\/$/, ''))
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false })
     this.renderer.setPixelRatio(Math.min(2, devicePixelRatio))
-    this.setColors(options.accent ?? 0xff5a4e, options.background ?? null)
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0xb9c3cf, 1.5))
-    for (const [strength, ...at] of [[2.1, -2.5, 5, 3.5], [0.9, 2, 2, -3], [0.5, 1, 0, 2]]) {
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping
+    this.renderer.toneMappingExposure = 0.92
+    this.setColors(options.accent ?? 0x14b8a6, options.background ?? 0x000000)
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x2b333b, 1.15))
+    for (const [strength, ...at] of [[1.65, -2.5, 5, 3.5], [0.75, 2, 2, -3], [0.42, 1, 0, 2]]) {
       const light = new THREE.DirectionalLight(0xffffff, strength)
       light.position.set(at[0], at[1], at[2])
       this.scene.add(light)
@@ -140,11 +148,12 @@ export class ExercisePlayer {
     const request = (this.request = new AbortController())
     const clip = await this.library.clip(id, sex, request.signal)
     const { rig, prop, stationary } = clip.header
-    const [bones, moving, fixed, texture] = await Promise.all([
+    const [bones, moving, fixed, texture, tattoo] = await Promise.all([
       this.library.rig(rig),
       prop ? this.library.equipment(prop) : null,
       stationary ? this.library.equipment(stationary) : null,
       this.texture(sex),
+      this.tattoo(),
     ])
     if (request.signal.aborted) return false
     const skin = new Skin(clip, bones)
@@ -157,8 +166,11 @@ export class ExercisePlayer {
       body.setAttribute(name, new THREE.BufferAttribute(new Float32Array(count * size), size))
     }
     body.setAttribute('uv', new THREE.BufferAttribute(bones.array('uv', Uint16Array), 2, true))
+    const tattooData = new Float32Array(count * 3)
+    skin.weld.forEach((id, i) => tattooData.set(skin.tattoo.subarray(3 * id, 3 * id + 3), 3 * i))
+    body.setAttribute('tattoo', new THREE.BufferAttribute(tattooData, 3))
     body.setIndex(new THREE.BufferAttribute(skin.indices, 1))
-    const figure = new THREE.Mesh(body, this.skinMaterial(texture))
+    const figure = new THREE.Mesh(body, this.skinMaterial(texture, tattoo))
     figure.frustumCulled = false
     group.add(figure)
 
@@ -177,7 +189,7 @@ export class ExercisePlayer {
       if (part.length === 4) parts.push(mesh)
       else stretch(mesh, part, 4)
     }
-    if (clip.header.shadows) group.add(floor(clip.header.shadows))
+    // No floor tint: the stage must remain the project's exact #000000 black.
     this.scene.add(group)
     this.loaded = { skin, group, body, props, parts }
 
@@ -277,6 +289,7 @@ export class ExercisePlayer {
     this.controls.dispose()
     this.clear()
     for (const skin of this.skins.values()) void skin.then((t) => t.dispose())
+    void this.tattooTexture?.then((t) => t?.dispose())
     this.renderer.dispose()
     this.renderer.forceContextLoss()
   }
@@ -312,25 +325,57 @@ export class ExercisePlayer {
     return skin
   }
 
-  private skinMaterial(map: THREE.Texture) {
-    const material = new THREE.MeshStandardMaterial({ map, color: 0xcad5e1, roughness: 0.6, side: THREE.DoubleSide })
+  private tattoo() {
+    if (!this.options.tattoo) return Promise.resolve(null)
+    this.tattooTexture ??= new THREE.TextureLoader()
+      .loadAsync(this.options.tattoo)
+      .then((texture) => {
+        texture.colorSpace = THREE.SRGBColorSpace
+        texture.anisotropy = 4
+        return texture
+      })
+      .catch(() => null)
+    return this.tattooTexture
+  }
+
+  private skinMaterial(map: THREE.Texture, tattoo: THREE.Texture | null) {
+    // Keep the source texture only as subtle relief. Using it as the diffuse map
+    // would bring back skin/clothing colours; the pilot avatar itself is white,
+    // with the lights above preserving muscle volume and movement readability.
+    const material = new THREE.MeshStandardMaterial({
+      color: AVATAR_WHITE,
+      bumpMap: map,
+      bumpScale: 0.012,
+      roughness: 0.62,
+      metalness: 0,
+      side: THREE.DoubleSide,
+    })
     material.onBeforeCompile = (shader) => {
       for (const [name, uniform] of Object.entries(this.paint)) shader.uniforms['paint_' + name] = uniform
+      shader.uniforms.tattoo_map = { value: tattoo }
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute float paint;\nvarying float vPaint;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPaint = paint;')
+        .replace(
+          '#include <common>',
+          '#include <common>\nattribute float paint;\nattribute vec3 tattoo;\nvarying float vPaint;\nvarying vec3 vTattoo;',
+        )
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPaint = paint;\nvTattoo = tattoo;')
       shader.fragmentShader = shader.fragmentShader
         .replace(
           '#include <common>',
-          '#include <common>\nvarying float vPaint;\nuniform vec3 paint_tint;\nuniform float paint_bias, paint_gain, paint_most;',
+          '#include <common>\nvarying float vPaint;\nvarying vec3 vTattoo;\nuniform vec3 paint_tint;\nuniform float paint_bias, paint_gain, paint_most;\nuniform sampler2D tattoo_map;',
         )
         .replace(
           '#include <map_fragment>',
           `#include <map_fragment>
           float mark = smoothstep(0.0, 1.0, clamp(paint_bias + vPaint * paint_gain, 0.0, 1.0));
-          diffuseColor.rgb = mix(diffuseColor.rgb, paint_tint, paint_most * mark);`,
+          diffuseColor.rgb = mix(diffuseColor.rgb, paint_tint, paint_most * mark);
+          if (vTattoo.z > 0.001 && all(greaterThanEqual(vTattoo.xy, vec2(0.0))) && all(lessThanEqual(vTattoo.xy, vec2(1.0)))) {
+            float ink = texture2D(tattoo_map, vTattoo.xy).a * clamp(vTattoo.z, 0.0, 1.0);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.0), ink);
+          }`,
         )
     }
+    material.customProgramCacheKey = () => `fpp-pilot-${tattoo ? 'tattoo' : 'plain'}`
     return material
   }
 
@@ -498,6 +543,22 @@ export class ExercisePlayer {
   }
 }
 
+/**
+ * Recolour equipment for the black stage without losing part separation:
+ * steel stays light grey, dark parts become graphite, and strongly coloured
+ * source parts become a restrained FPP teal. This avoids both invisible black
+ * equipment and the original multicolour look.
+ */
+function equipmentColor(source: number) {
+  if (STEEL.includes(source)) return 0xaeb9c2
+  const color = new THREE.Color(source)
+  const hsl = { h: 0, s: 0, l: 0 }
+  color.getHSL(hsl)
+  if (hsl.s > 0.42 && hsl.l > 0.14 && hsl.l < 0.86) return EQUIPMENT_TEAL
+  const lightness = THREE.MathUtils.clamp(0.2 + hsl.l * 0.52, 0.2, 0.68)
+  return new THREE.Color().setHSL(0.58, 0.08, lightness).getHex()
+}
+
 function equipment(asset: Asset<Header>) {
   const geometry = new THREE.BufferGeometry()
   geometry.setAttribute('position', new THREE.BufferAttribute(asset.floats('positions'), 3))
@@ -507,7 +568,7 @@ function equipment(asset: Asset<Header>) {
   const materials = asset.header.colors.map((color, i) => {
     geometry.addGroup(start, asset.header.counts[i], i)
     start += asset.header.counts[i]
-    return new THREE.MeshStandardMaterial({ color, roughness: 0.6, side: THREE.DoubleSide })
+    return new THREE.MeshStandardMaterial({ color: equipmentColor(color), roughness: 0.52, metalness: 0.18, side: THREE.DoubleSide })
   })
   return new THREE.Mesh(geometry, materials)
 }
@@ -516,8 +577,11 @@ function equipment(asset: Asset<Header>) {
 function primitive([shape, width, depth, color]: number[]) {
   const geometry =
     shape === 0 ? new THREE.CylinderGeometry(0.5, 0.5, 1, 24) : shape === 1 ? new THREE.BoxGeometry() : new THREE.SphereGeometry(0.5, 24, 16)
-  const roughness = STEEL.includes(color) ? 0.35 : 0.72
-  const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color, roughness }))
+  const roughness = STEEL.includes(color) ? 0.32 : 0.68
+  const mesh = new THREE.Mesh(
+    geometry,
+    new THREE.MeshStandardMaterial({ color: equipmentColor(color), roughness, metalness: STEEL.includes(color) ? 0.42 : 0.08 }),
+  )
   mesh.scale.set(width, 1, depth)
   return mesh
 }
@@ -537,23 +601,3 @@ function stretch(mesh: THREE.Mesh, ends: ArrayLike<number>, at: number) {
   mesh.quaternion.setFromUnitVectors(up, head.sub(tail).divideScalar(length))
 }
 
-function floor(spots: [number, number, number, number][]) {
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 512
-  const ctx = canvas.getContext('2d')!
-  for (const [x, z, radius, opacity] of spots) {
-    const [cx, cy, r] = [(x + 1.25) * 204.8, (z + 1.25) * 204.8, radius * 204.8]
-    const fade = ctx.createRadialGradient(cx, cy, 0, cx, cy, r)
-    fade.addColorStop(0, `rgba(0, 0, 0, ${opacity})`)
-    fade.addColorStop(1, 'rgba(0, 0, 0, 0)')
-    ctx.fillStyle = fade
-    ctx.fillRect(0, 0, 512, 512)
-  }
-  const map = new THREE.CanvasTexture(canvas)
-  const mesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(2.5, 2.5),
-    new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }),
-  )
-  mesh.rotation.x = -Math.PI / 2
-  return mesh
-}

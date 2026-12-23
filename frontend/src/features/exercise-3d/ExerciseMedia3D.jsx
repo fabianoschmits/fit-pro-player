@@ -6,12 +6,12 @@ import {
   clampExercise3dSpeed,
   exercise3dFor,
 } from './catalog.js'
+import { tattooFfp } from './assets/tattoo-ffp.js'
 import './exercise-media-3d.css'
 
-const THEME_COLORS = {
-  dark: { accent: 0x14b8a6, background: 0x101418 },
-  light: { accent: 0x0f8b8d, background: 0xeef2f6 },
-}
+// The pilot avatar always reads as a white figure on a continuous black media
+// block, regardless of the surrounding app theme.
+const AVATAR_COLORS = { accent: 0x14b8a6, background: 0x000000 }
 
 function webglAvailable() {
   try {
@@ -22,18 +22,13 @@ function webglAvailable() {
   }
 }
 
-function currentTheme(override) {
-  if (override === 'light' || override === 'dark') return override
-  return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'
-}
-
 export default function ExerciseMedia3D({
   ex,
   playing = true,
   fallback = null,
   compact = false,
   controls = 'full',
-  theme = undefined,
+  theme: _theme = undefined,
   sex: controlledSex = undefined,
   forceFail = false,
   onMetrics = undefined,
@@ -54,20 +49,11 @@ export default function ExerciseMedia3D({
   const [frame, setFrame] = useState(0)
   const [frames, setFrames] = useState(0)
   const [visible, setVisible] = useState(true)
-  const [resolvedTheme, setResolvedTheme] = useState(() => currentTheme(theme))
   const metricsRef = useRef(onMetrics)
   metricsRef.current = onMetrics
   const effectivePlaying = Boolean(playing && userPlaying && visible && !document.hidden)
 
   useEffect(() => { if (controlledSex) setSex(controlledSex) }, [controlledSex])
-  useEffect(() => { setResolvedTheme(currentTheme(theme)) }, [theme])
-  useEffect(() => {
-    if (theme) return undefined
-    const observer = new MutationObserver(() => setResolvedTheme(currentTheme()))
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
-    return () => observer.disconnect()
-  }, [theme])
-
   useEffect(() => {
     const root = rootRef.current
     if (!root || !('IntersectionObserver' in window)) return undefined
@@ -94,11 +80,12 @@ export default function ExerciseMedia3D({
     import('./player/index.ts')
       .then(async ({ ExercisePlayer }) => {
         if (!alive || !canvasRef.current) return
-        const colors = THEME_COLORS[currentTheme(theme)]
+        const colors = AVATAR_COLORS
         player = new ExercisePlayer(canvasRef.current, {
           data: EXERCISE_3D_DATA_BASE,
           accent: colors.accent,
           background: colors.background,
+          tattoo: tattooFfp,
           onFrame: nextFrame => {
             if (firstFrameAt === null) {
               firstFrameAt = performance.now()
@@ -140,7 +127,7 @@ export default function ExerciseMedia3D({
       if (playerRef.current === player) playerRef.current = null
       player?.dispose()
     }
-    // Speed/theme are applied by effects below without reloading assets.
+    // Speed is applied by an effect below without reloading assets.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entry, ex?.id, sex, forceFail])
 
@@ -154,13 +141,6 @@ export default function ExerciseMedia3D({
     const player = playerRef.current
     if (player) player.speed = clampExercise3dSpeed(speed)
   }, [speed, status])
-
-  useEffect(() => {
-    const player = playerRef.current
-    if (!player || status !== 'ready') return
-    const colors = THEME_COLORS[resolvedTheme]
-    player.setColors(colors.accent, colors.background)
-  }, [resolvedTheme, status])
 
   useEffect(() => {
     const player = playerRef.current
@@ -182,7 +162,7 @@ export default function ExerciseMedia3D({
   return (
     <div
       ref={rootRef}
-      className={`exercise-media-3d${compact ? ' is-compact' : ''} is-${resolvedTheme}`}
+      className={`exercise-media-3d${compact ? ' is-compact' : ''} is-black-avatar`}
       data-exercise-3d={entry.exerciseId}
       data-exercise-3d-status={status}
       onClick={stop}

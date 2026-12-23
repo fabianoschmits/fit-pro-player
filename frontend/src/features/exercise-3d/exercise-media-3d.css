@@ -1,27 +1,57 @@
-.exercise-media-3d{width:100%;min-width:0;color:var(--label)}
-.exercise-media-3d-stage{position:relative;width:100%;aspect-ratio:5/4;overflow:hidden;border-radius:inherit;background:#101418}
-.exercise-media-3d.is-light .exercise-media-3d-stage{background:#eef2f6}
+/* The avatar, its stage and the immediate media container form one continuous
+   block in the project's dark background black (--bg: #000000 in index.css),
+   in both app themes. Only the surrounding app UI follows theme. */
+.exercise-media-3d,.exmedia:has(>.exercise-media-3d),.professional-exercise-animation:has(>.exercise-media-3d),.workout-entry-motion:has(>.exercise-media-3d),.pilot-compact-media:has(.exercise-media-3d),.exercise-picker-preview:has(.exercise-media-3d),.wp-media:has(.exercise-media-3d),.wp-media-card:has(.exercise-media-3d){--exercise-3d-bg:#000000}
+.exercise-media-3d{width:100%;min-width:0;background:var(--exercise-3d-bg,#000000);color:#f5f7fa}
+.exercise-media-3d-stage{position:relative;width:100%;aspect-ratio:5/4;overflow:hidden;border-radius:inherit;background:var(--exercise-3d-bg,#000000)}
 .exercise-media-3d.is-compact .exercise-media-3d-stage{aspect-ratio:5/3.55}
-.exercise-media-3d-canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.exercise-media-3d-canvas{display:block;width:100%;height:100%;background:var(--exercise-3d-bg,#000000);touch-action:none;cursor:grab}
 .exercise-media-3d-canvas:active{cursor:grabbing}
-.exercise-media-3d-poster{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden}
+.exercise-media-3d-poster{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;background:var(--exercise-3d-bg,#000000)}
 .exercise-media-3d-poster>*{width:100%;height:100%}
-.exercise-media-3d-status,.exercise-media-3d-error{position:absolute;left:12px;right:12px;bottom:12px;z-index:2;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--surface) 88%,transparent);border:1px solid var(--surface-border);backdrop-filter:blur(10px);font-size:13px;line-height:1.35}
+.exercise-media-3d-status,.exercise-media-3d-error{position:absolute;left:12px;right:12px;bottom:12px;z-index:2;padding:10px 12px;border-radius:12px;background:rgba(10,13,16,.88);border:1px solid rgba(255,255,255,.18);color:#f5f7fa;backdrop-filter:blur(10px);font-size:13px;line-height:1.35}
 .exercise-media-3d-error{display:grid;gap:2px}
-.exercise-media-3d-badge{position:absolute;top:10px;left:10px;z-index:2;padding:4px 8px;border-radius:999px;background:var(--acc);color:#fff;font-size:11px;font-weight:800;letter-spacing:.02em}
-.exercise-media-3d-controls{display:grid;gap:8px;padding:10px 0 2px}
+.exercise-media-3d-badge{position:absolute;top:10px;left:10px;z-index:2;padding:4px 8px;border-radius:999px;background:#0f766e;color:#fff;font-size:11px;font-weight:800;letter-spacing:.02em}
+.exercise-media-3d-controls{display:grid;gap:8px;padding:10px;background:var(--exercise-3d-bg,#000000);color:#f5f7fa}
 .exercise-media-3d-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.exercise-media-3d-controls button,.exercise-media-3d-controls select{min-height:40px;border:1px solid var(--surface-border);border-radius:999px;background:var(--surface-2);color:var(--label);font:inherit;font-size:13px;font-weight:700;padding:0 14px}
+.exercise-media-3d-controls button,.exercise-media-3d-controls select{min-height:40px;border:1px solid #303943;border-radius:999px;background:#151a20;color:#f5f7fa;font:inherit;font-size:13px;font-weight:700;padding:0 14px}
 .exercise-media-3d-controls button:active{transform:scale(.98)}
-.exercise-media-3d-segmented{display:inline-flex;padding:3px;border-radius:999px;background:var(--surface-2);border:1px solid var(--surface-border)}
-.exercise-media-3d-segmented button{min-height:34px;border:0;background:transparent}
-.exercise-media-3d-segmented button.on{background:var(--acc);color:#fff}
-.exercise-media-3d-fields label{display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--label-2)}
-.exercise-media-3d-seek{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px;font-size:12px;font-weight:700;color:var(--label-2)}
-.exercise-media-3d-seek input{width:100%;accent-color:var(--acc)}
-.exercise-media-3d-hint{margin:0;font-size:12px;line-height:1.4;color:var(--label-2)}
+.exercise-media-3d-segmented{display:inline-flex;padding:3px;border-radius:999px;background:#151a20;border:1px solid #303943}
+.exercise-media-3d-segmented button{min-height:34px;border:0;background:transparent;color:#dbe4ec}
+.exercise-media-3d-segmented button.on{background:#0f766e;color:#fff}
+.exercise-media-3d-fields label{display:grid;gap:4px;font-size:12px;font-weight:700;color:#cbd5e1}
+.exercise-media-3d-seek{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px;font-size:12px;font-weight:700;color:#cbd5e1}
+.exercise-media-3d-seek input{width:100%;accent-color:#14b8a6}
+.exercise-media-3d-hint{margin:0;font-size:12px;line-height:1.4;color:#aeb9c4}
 .exmedia .exercise-media-3d{height:100%}
 .exmedia .exercise-media-3d-stage{height:100%;aspect-ratio:auto}
 .exmedia.compact .exercise-media-3d-controls{padding-inline:8px}
-.wp-media .exercise-media-3d-controls{position:relative;z-index:3;background:var(--surface);padding-inline:10px}
+.wp-media .exercise-media-3d-controls{position:relative;z-index:3;background:var(--exercise-3d-bg,#000000);padding-inline:10px}
+
+/* Immediate parents/cards that frame the 3D media. These selectors are scoped
+   by :has(.exercise-media-3d), so poster-only lists and sharing stay unchanged. */
+.exmedia:has(>.exercise-media-3d),
+.professional-exercise-animation:has(>.exercise-media-3d),
+.workout-entry-motion:has(>.exercise-media-3d),
+.pilot-compact-media:has(.exercise-media-3d),
+.exercise-picker-preview:has(.exercise-media-3d),
+.wp-media:has(.exercise-media-3d){background:var(--exercise-3d-bg,#000000)}
+.professional-exercise-animation:has(>.exercise-media-3d){padding:0;overflow:hidden}
+.exercise-picker-preview:has(.exercise-media-3d){border-radius:12px}
+.exercise-picker-preview:has(.exercise-media-3d) .exercise-picker-preview-actions{color:#f5f7fa}
+.wp-media-card:has(.exercise-media-3d){
+  --label:#f5f7fa;
+  --label-2:#b8c2cc;
+  --bg:#000000;
+  --surface:#000000;
+  --surface-2:#151a20;
+  --wp-edge:rgba(255,255,255,.14);
+  background:var(--exercise-3d-bg,#000000);
+  color:#f5f7fa;
+}
+.wp-media-card:has(.exercise-media-3d) :is(.wp-exercise-nav--previous,.wp-exercise-nav--next,.wp-expand){
+  background:rgba(21,26,32,.92);
+  border-color:rgba(255,255,255,.16);
+  color:#f5f7fa;
+}
 @media (max-width:520px){.exercise-media-3d-controls button,.exercise-media-3d-controls select{min-height:44px}.exercise-media-3d-fields label{flex:1 1 30%}.exercise-media-3d-fields select{width:100%;padding-inline:8px}}

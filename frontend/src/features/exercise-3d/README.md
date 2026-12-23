@@ -12,7 +12,12 @@ Pilot patches to the vendored player:
 - idempotent dispose, animation-frame cleanup and WebGL context loss;
 - `resetView()` and `setAutoRotate(enabled)`;
 - playback speed clamped to 0.25–2 in the render tick;
-- wake guard after dispose.
+- wake guard after dispose;
+- white avatar material on an absolute-black scene/media block in both app
+  themes, with graphite/teal equipment and visible muscle/form highlights;
+- black “FFP” lettering, derived from the letterforms in the project's real
+  `brand-logo.png`, projected in rest-pose coordinates onto the avatar's
+  anatomical left chest for both bodies so it follows chest deformation.
 
 Binary clips, rigs, equipment and skins are not committed. The root
 `scripts/fetch-exercise-3d-pilot.mjs` downloads the pinned subset, verifies
