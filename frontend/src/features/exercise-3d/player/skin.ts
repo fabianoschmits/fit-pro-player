@@ -103,6 +103,8 @@ export class Skin {
   readonly triangles: Uint16Array
   /** Left-chest tattoo coordinates per seamless vertex: u, v and mask. */
   readonly tattoo: Float32Array
+  /** Gym-shorts shell data per seamless vertex: mask, band shading and offset. */
+  readonly shorts: Float32Array
   /** Position of the bar, for clips with one bar. */
   readonly bar = new Vector3()
   /** Both ends of every moving part, six numbers each. */
@@ -192,7 +194,14 @@ export class Skin {
     // the avatar faces +z, so its anatomical left chest is the +x side
     // (screen-right in a front view) and u grows with +x, never mirrored.
     this.tattoo = new Float32Array(this.spans.length * 3)
+    this.shorts = new Float32Array(this.spans.length * 3)
     const female = h.rig.endsWith('-female')
+    // Very short grey gym shorts. The female pair is a tight training short
+    // that follows the body closely; the male pair opens a little more at
+    // the leg. Both hems sit around mid-thigh, well above the knee, and the
+    // waistband stays at the hip rather than covering the abdomen.
+    const shortsTop = female ? 1.032 : 1.108
+    const shortsHem = female ? 0.762 : 0.802
     // Keep the lettering a little smaller than the first pass. The
     // female mark also sits slightly closer to the sternum, on the flatter
     // part of the left chest, so the final P does not fade around the curve.
@@ -202,9 +211,14 @@ export class Skin {
     const height = width * 160 / 512
     for (let i = 0, c = 0; i < this.spans.length; i++) {
       let chest = 0
+      let lower = 0
+      let arm = 0
       for (let j = 0; j < this.spans[i]; j++, c++) {
         const name = names[this.bones[c]]
-        if (name === 'chest' || name === 'spine') chest += this.bind[4 * c + 3]
+        const weight = this.bind[4 * c + 3]
+        if (name === 'chest' || name === 'spine') chest += weight
+        if (name === 'pelvis' || name === 'thighL' || name === 'thighR') lower += weight
+        if (/^(upper|fore|grip)/.test(name)) arm += weight
       }
       const x = this.rest[3 * i]
       const y = this.rest[3 * i + 1]
@@ -216,6 +230,16 @@ export class Skin {
       this.tattoo[3 * i] = u
       this.tattoo[3 * i + 1] = v
       this.tattoo[3 * i + 2] = inside ? 1 : 0
+
+      const inShorts = lower > 0.28 && arm < 0.2 && y >= shortsHem && y <= shortsTop
+      const down = Math.min(1, Math.max(0, (shortsTop - y) / (shortsTop - shortsHem)))
+      let shade = 0
+      if (y > shortsTop - 0.038) shade = 1 // waistband
+      else if (y < shortsHem + 0.028) shade = 0.82 // leg hem
+      else if (Math.abs(x) > (female ? 0.158 : 0.19) && Math.abs(z) < 0.028) shade = 0.38 // side seam
+      this.shorts[3 * i] = inShorts ? 1 : 0
+      this.shorts[3 * i + 1] = shade
+      this.shorts[3 * i + 2] = female ? 0.0055 + down * 0.0015 : 0.008 + down * 0.008
     }
 
     const source = rig.array('indices', Uint16Array)
