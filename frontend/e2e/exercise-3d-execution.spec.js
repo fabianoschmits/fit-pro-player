@@ -28,6 +28,10 @@ test('mapped exercises use 3D only in workout execution, locked by default', asy
     ...MAPPED.map(([id]) => ({ id, sets: 1, reps: 10, weight: 20 })),
     { id: '0043', sets: 1, reps: 10, weight: 20 },
   ]
+  await page.route('**/exercise-3d/**/clips/barbell-bench-press-male.bin', async route => {
+    await new Promise(resolve => setTimeout(resolve, 1500))
+    await route.continue()
+  })
   await openExecution(page, state)
 
   for (const [index, [id, clip]] of MAPPED.entries()) {
@@ -35,8 +39,22 @@ test('mapped exercises use 3D only in workout execution, locked by default', asy
     await expect(media).toHaveAttribute('data-exercise-3d-clip', clip)
     await expect(media).toHaveAttribute('data-exercise-3d-sex', 'male')
     await expect(media).toHaveAttribute('data-exercise-3d-rotation', 'locked')
+    if (index === 0) {
+      await expect(media).toHaveAttribute('data-exercise-3d-status', 'loading')
+      await expect(media.locator('.exercise-media-3d-loading')).toBeVisible()
+      await expect(media.locator('.exercise-guide-motion, .exercise-muscle-static')).toHaveCount(0)
+      await expect(media).toHaveCSS('background-color', 'rgb(0, 0, 0)')
+    }
     await expect.poll(() => media.getAttribute('data-exercise-3d-status'), { timeout: 30000 }).toBe('ready')
-    await expect(media.getByRole('button', { name: 'Liberar rotação' })).toBeVisible()
+    const rotationButton = media.getByRole('button', { name: 'Liberar rotação' })
+    await expect(rotationButton).toBeVisible()
+    await expect(rotationButton).toHaveText('')
+    await expect(rotationButton).toHaveAttribute('aria-pressed', 'false')
+    const [mediaBox, buttonBox] = await Promise.all([media.boundingBox(), rotationButton.boundingBox()])
+    expect(buttonBox.width).toBeLessThanOrEqual(44)
+    expect(buttonBox.height).toBeLessThanOrEqual(44)
+    expect(buttonBox.x - mediaBox.x).toBeLessThanOrEqual(52)
+    expect(Math.abs((buttonBox.y + buttonBox.height) - (mediaBox.y + mediaBox.height))).toBeLessThanOrEqual(2)
     await expect(media.locator('canvas')).toHaveCSS('touch-action', 'pan-y')
     if (index === 0) {
       // Existing execution options remain in place.
@@ -72,6 +90,7 @@ test('female light execution unlocks rotation and falls back when the clip fails
 
   await media.getByRole('button', { name: 'Liberar rotação' }).click()
   await expect(media).toHaveAttribute('data-exercise-3d-rotation', 'unlocked')
+  await expect(media.getByRole('button', { name: 'Bloquear rotação' })).toHaveAttribute('aria-pressed', 'true')
   await expect(media.locator('canvas')).toHaveCSS('touch-action', 'none')
   const box = await media.locator('canvas').boundingBox()
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)

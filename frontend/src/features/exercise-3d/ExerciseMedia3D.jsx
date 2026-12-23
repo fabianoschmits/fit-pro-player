@@ -10,6 +10,29 @@ import './exercise-media-3d.css'
 // The execution avatar always reads as a white figure on a continuous black
 // media block, regardless of the surrounding app theme.
 const AVATAR_COLORS = { accent: 0x14b8a6, background: 0x000000 }
+const LOAD_TIMEOUT_MS = 15000
+const preloadedClips = new Set()
+
+// Limited execution-only warm-up for the next mapped exercise. This fetches
+// only that exercise's clip (plus the already lazy player chunk) during idle
+// time; it never downloads the wider 3D library or runs outside execution.
+export function preloadExercise3d(exercise, sex) {
+  const entry = exercise3dFor(exercise)
+  if (!entry || !['male', 'female'].includes(sex) || typeof fetch !== 'function') return Promise.resolve(false)
+  const url = `${EXERCISE_3D_DATA_BASE}/clips/${entry.clipId}-${sex}.bin`
+  if (preloadedClips.has(url)) return Promise.resolve(true)
+  preloadedClips.add(url)
+  return Promise.all([
+    import('./player/index.ts'),
+    fetch(url, { cache: 'force-cache' }).then(response => {
+      if (!response.ok) throw new Error(`${response.status} for ${url}`)
+      return response.arrayBuffer()
+    }),
+  ]).then(() => true).catch(() => {
+    preloadedClips.delete(url)
+    return false
+  })
+}
 
 function webglAvailable() {
   try {
@@ -73,6 +96,7 @@ export default function ExerciseMedia3D({ ex, playing = true, fallback = null })
 
   useEffect(() => {
     let alive = true
+    let expired = false
     let player = null
     setStatus('loading')
     if (!entry || !webglAvailable()) {
@@ -80,10 +104,18 @@ export default function ExerciseMedia3D({ ex, playing = true, fallback = null })
       return () => { alive = false }
     }
     // three.js and the player stay in a lazy chunk. They are requested only
-    // when a mapped exercise reaches the workout execution screen.
+    // when a mapped exercise reaches the workout execution screen. While
+    // loading, the stage stays black; the old sprite is reserved for a real
+    // error, timeout or unavailable WebGL, so it never flashes first.
+    const timeout = window.setTimeout(() => {
+      expired = true
+      if (playerRef.current === player) playerRef.current = null
+      player?.dispose()
+      if (alive) setStatus('error')
+    }, LOAD_TIMEOUT_MS)
     import('./player/index.ts')
       .then(async ({ ExercisePlayer }) => {
-        if (!alive || !canvasRef.current) return
+        if (!alive || expired || !canvasRef.current) return
         player = new ExercisePlayer(canvasRef.current, {
           data: EXERCISE_3D_DATA_BASE,
           accent: AVATAR_COLORS.accent,
@@ -94,16 +126,22 @@ export default function ExerciseMedia3D({ ex, playing = true, fallback = null })
         playerRef.current = player
         const opacity = entry.muscles.map(item => Math.max(0.22, item.share))
         const loaded = await player.load(entry.clipId, sex, opacity)
-        if (!alive) return
+        if (!alive || expired) {
+          player.dispose()
+          return
+        }
         if (!loaded) throw new Error('Carregamento substituído.')
+        window.clearTimeout(timeout)
         player.setRotationLocked(true)
         setStatus('ready')
       })
       .catch(() => {
-        if (alive) setStatus('error')
+        window.clearTimeout(timeout)
+        if (alive && !expired) setStatus('error')
       })
     return () => {
       alive = false
+      window.clearTimeout(timeout)
       if (playerRef.current === player) playerRef.current = null
       player?.dispose()
     }
@@ -159,7 +197,12 @@ export default function ExerciseMedia3D({ ex, playing = true, fallback = null })
       onClick={onClick}
     >
       <div className="exercise-media-3d-stage">
-        {status !== 'ready' && <div className="exercise-media-3d-poster">{fallback}</div>}
+        {status === 'loading' && (
+          <div className="exercise-media-3d-loading" role="status" aria-label={`${exerciseName(ex)} em 3D`}>
+            <span aria-hidden="true" />
+          </div>
+        )}
+        {status === 'error' && <div className="exercise-media-3d-poster">{fallback}</div>}
         <canvas
           key={`${entry.exerciseId}-${sex}`}
           ref={canvasRef}
@@ -177,7 +220,6 @@ export default function ExerciseMedia3D({ ex, playing = true, fallback = null })
             onClick={toggleRotation}
           >
             <Icon name={rotationUnlocked ? 'lock' : 'reset'} />
-            <span>{rotationUnlocked ? t('Lock') : t('Rotate')}</span>
           </button>
         )}
       </div>

@@ -55,6 +55,32 @@ describe('Media SVG playback', () => {
     act(() => root.render(<Media ex={mapped} execution3d />))
     expect(container.querySelector('[data-exercise-3d="0334"]')).toBeTruthy()
   })
+
+  it('keeps the old sprite hidden while mapped 3D is loading', () => {
+    const mapped = { id: '0334', name: 'Dumbbell lateral raise', name_pt: 'Elevação lateral com halteres' }
+    Object.defineProperty(window, 'WebGLRenderingContext', { configurable: true, value: function WebGLRenderingContext() {} })
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({})
+
+    act(() => root.render(<Media ex={mapped} execution3d />))
+
+    const media = container.querySelector('[data-exercise-3d="0334"]')
+    expect(media.getAttribute('data-exercise-3d-status')).toBe('loading')
+    expect(media.querySelector('.exercise-media-3d-loading')).toBeTruthy()
+    expect(media.querySelector('[data-testid="sprite"]')).toBeNull()
+    expect(media.querySelector('.exercise-media-3d-rotation')).toBeNull()
+  })
+
+  it('shows the old sprite only when 3D cannot start', () => {
+    const mapped = { id: '0334', name: 'Dumbbell lateral raise', name_pt: 'Elevação lateral com halteres' }
+    Object.defineProperty(window, 'WebGLRenderingContext', { configurable: true, value: undefined })
+
+    act(() => root.render(<Media ex={mapped} execution3d />))
+
+    const media = container.querySelector('[data-exercise-3d="0334"]')
+    expect(media.getAttribute('data-exercise-3d-status')).toBe('error')
+    expect(media.querySelector('.exercise-media-3d-loading')).toBeNull()
+    expect(media.querySelector('[data-testid="sprite"]')).toBeTruthy()
+  })
   it('keeps nested muscle popup focus above the exercise dialog and restores its trigger', async () => {
     const close = vi.fn()
     act(() => root.render(<Dialog title="Exercício" onClose={close}><Media ex={EXERCISE} /></Dialog>))
