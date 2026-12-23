@@ -13,10 +13,10 @@ for (const width of [320, 390, 1440]) test(`professional dashboard makes next ac
     get_professional_insights_context: { items: [], total: 0, hasMore: false, offset: 0 },
   } })
   await page.goto('/#/professional')
-  await expect(page.getByRole('heading', { name: 'Área profissional', level: 1, exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Hoje', level: 1, exact: true })).toBeVisible()
   await expect(page.locator('.professional-dashboard-actions').getByRole('link', { name: 'Convidar aluno', exact: true })).toBeVisible()
   await expect(page.locator('.professional-dashboard-actions').getByRole('link', { name: 'Ver alunos', exact: true })).toBeVisible()
-  const agenda = page.getByRole('region', { name: 'Agenda de treinos' })
+  const agenda = page.getByRole('region', { name: 'Fila de trabalho' })
   await expect(agenda.locator('.agenda-session')).toContainText('Treino de força')
   await expect(agenda.locator('.agenda-session')).toHaveAttribute('href', /section=training$/)
   await page.screenshot({ path: testInfo.outputPath(`dashboard-${width}.png`), fullPage: true })

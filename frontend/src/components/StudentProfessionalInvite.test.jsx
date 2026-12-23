@@ -55,3 +55,10 @@ it('keeps a failed acceptance on its action and allows immediate retry without l
   expect(mocks.repo.requestLink).toHaveBeenCalledTimes(2)
   expect(container.textContent).toContain('Overview ?request=pending')
 })
+
+it('explains request and acceptance before linking', async () => {
+ await render()
+ expect(container.textContent).toContain('Como funciona o vínculo')
+ expect(container.textContent).toContain('decide se aceita')
+ expect(container.textContent).toContain('só começa após o aceite')
+})

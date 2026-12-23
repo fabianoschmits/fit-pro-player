@@ -127,4 +127,14 @@ describe('professional profile workspace', () => {
     await render('/professional-profile?onboarding=1'); expect(container.textContent).toContain('Ana Silva'); await click('Editar perfil')
     expect(container.querySelector('[data-location]').textContent).toBe('/professional/profile/edit')
   })
+  it('shows verification status with the name and only asks to complete what is missing', async () => {
+    await render()
+    expect(container.querySelector('.management-profile-identity').textContent).toContain('Não verificado')
+    expect(container.textContent).not.toContain('Complete seu perfil')
+    mocks.auth = { status: 'authenticated', user: { id: 'professional-b' } }
+    mocks.own.mockResolvedValue({ ...saved, bio: '', specialties: [], cityRegion: '', registrationNumber: '' })
+    await render()
+    expect(container.textContent).toContain('Complete seu perfil')
+    expect(container.textContent).toContain('apresentação, especialidades, cidade, registro profissional')
+  })
 })

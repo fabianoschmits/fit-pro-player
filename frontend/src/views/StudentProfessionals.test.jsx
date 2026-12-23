@@ -3,7 +3,7 @@ import  { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-const mocks = vi.hoisted(() => ({ auth: {}, repo: { studentLinkRequests: vi.fn().mockResolvedValue([]), studentProfessionals: vi.fn(), assignments: vi.fn(), assignedPrograms: vi.fn(), studentOverview: vi.fn(), version: vi.fn() }, replace: vi.fn(), start: vi.fn(), state: {} }))
+const mocks = vi.hoisted(() => ({ auth: {}, repo: { studentLinkRequests: vi.fn().mockResolvedValue([]), studentProfessionals: vi.fn(), planLibrary: vi.fn().mockResolvedValue({ items: [] }), cancelLinkRequest: vi.fn().mockResolvedValue({}), assignments: vi.fn(), assignedPrograms: vi.fn(), studentOverview: vi.fn(), version: vi.fn() }, replace: vi.fn(), start: vi.fn(), state: {} }))
 vi.mock('../auth/AuthProvider.jsx', () => ({ useAuth: () => mocks.auth }))
 vi.mock('../lib/supabase-client.js', () => ({ getBrowserSupabaseClient: () => null }))
 vi.mock('../lib/professional-workflow.js', () => ({ createProfessionalWorkflowRepository: () => mocks.repo }))
@@ -14,8 +14,8 @@ let root, container
 beforeEach(() => { globalThis.IS_REACT_ACT_ENVIRONMENT = true; vi.clearAllMocks(); mocks.auth = { status: 'authenticated', user: { id: 's1' } }; mocks.state = { routines: [] }; mocks.repo.studentProfessionals.mockResolvedValue([]); mocks.repo.assignments.mockResolvedValue([]); mocks.repo.assignedPrograms.mockResolvedValue([]); mocks.repo.studentOverview.mockResolvedValue({}); container = document.createElement('div'); document.body.append(container); root = createRoot(container) })
 afterEach(async () => { await act(async () => root.unmount()); container.remove() })
 const render = async (path = '/student/professionals') => act(async () => root.render(<MemoryRouter initialEntries={[path]}><Routes><Route path="/student/professionals" element={<StudentProfessionals />} /><Route path="/student/professionals/add" element={<p>Add destination</p>} /></Routes></MemoryRouter>))
-it('names each linked professional and gives separate add and materials links', async () => { mocks.repo.studentProfessionals.mockResolvedValue([{ professionalId: 'p1', professionalName: 'Ana Silva', activeProgramTitle: 'Força' }, { professionalId: 'p2', professionalName: 'João Reis', activeProgramTitle: 'Corrida' }]); await render(); expect(container.textContent).toContain('Ana Silva'); expect(container.textContent).toContain('João Reis'); expect(container.querySelector('a[href="/student/professionals/p2"]').textContent).toContain('João Reis'); expect(container.querySelector('input')).toBeNull() })
-it('shows an actionable empty state', async () => { await render(); expect(container.textContent).toContain('Você ainda não possui profissionais vinculados.'); expect(container.querySelector('a[href="/student/professionals/add"]')).not.toBeNull() })
+it('names each linked professional and gives separate add and materials links', async () => { mocks.repo.studentProfessionals.mockResolvedValue([{ professionalId: 'p1', professionalName: 'Ana Silva', activeProgramTitle: 'Força' }, { professionalId: 'p2', professionalName: 'João Reis', activeProgramTitle: 'Corrida' }]); await render(); expect(container.textContent).toContain('Ana Silva'); expect(container.textContent).toContain('João Reis'); expect(container.querySelector('a[href="/student/professionals/p2"]').textContent).toContain('João Reis'); expect(container.querySelector('input[aria-label="Buscar por nome ou especialidade"]')).not.toBeNull(); expect(container.textContent).toContain('Verificação: Não verificado'); expect(container.textContent).toContain('Último plano'); expect(container.textContent).toContain('Força'); expect([...container.querySelectorAll('a')].some(a => a.textContent === 'Abrir')).toBe(true); expect(container.textContent).not.toContain('Precisa de você') })
+it('shows an actionable empty state', async () => { await render(); expect(container.textContent).toContain('Você ainda não possui profissionais vinculados.'); expect(container.textContent).toContain('código, link ou QR'); expect(container.textContent).toContain('só começa quando o profissional aceitar'); expect(container.querySelector('a[href="/student/professionals/add"]')).not.toBeNull() })
 it('shows a pending request separately from active professionals and later shows its rejection', async () => {
  mocks.repo.studentLinkRequests.mockResolvedValueOnce([{id:'request',professionalName:'Ana Silva',status:'pending',createdAt:'2026-11-03'}])
  await render()
@@ -46,7 +46,7 @@ it('opens received materials without embedding the full plan library in the prof
 it('finds a linked professional by name and can clear a local search',async()=>{
  mocks.repo.studentProfessionals.mockResolvedValue(['Ana Silva','Bruno Reis','Carla Souza','Daniel Lima'].map((professionalName,index)=>({professionalId:`p${index}`,professionalName})))
  await render()
- const input=container.querySelector('input[aria-label="Buscar por nome"]')
+ const input=container.querySelector('input[aria-label="Buscar por nome ou especialidade"]')
  expect(input).not.toBeNull()
  await act(async()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'Carla');input.dispatchEvent(new Event('input',{bubbles:true}))})
  expect(container.querySelectorAll('.management-person-link')).toHaveLength(1)
@@ -61,8 +61,8 @@ it('prioritizes the active training card and gives each professional separate tr
  expect(container.querySelector('.student-coach-training')).not.toBeNull()
  expect(container.querySelector('.student-coach-training').compareDocumentPosition(container.querySelector('.student-phone-directory'))&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
  expect(container.querySelector('.student-coach-training').textContent).not.toContain('Ana Silva')
- expect(container.querySelector('a[href="/student/professionals/p1?section=training"]')).not.toBeNull()
- expect(container.querySelector('a[href="/student/professionals/p2?section=history"]')).not.toBeNull()
+ expect(container.querySelector('a[href="/student/professionals/p1?section=followup"]')).not.toBeNull()
+ expect(container.querySelector('a[href="/student/professionals/p2?section=profile"]')).not.toBeNull()
 })
 
 it.each([['v1','/plan/r/r1'],['older','/plan']])('links only the assigned routine in use today (%s)',async (version,expected)=>{
@@ -70,4 +70,27 @@ it.each([['v1','/plan/r/r1'],['older','/plan']])('links only the assigned routin
  await render()
  expect(container.querySelector('.student-coach-active a').getAttribute('href')).toBe(expected)
  expect(mocks.replace).not.toHaveBeenCalled()
+})
+
+it('shows only real pending items in Precisa de você and opens the update material directly', async () => {
+ mocks.repo.studentProfessionals.mockResolvedValue([{ professionalId: 'p1', professionalName: 'Ana Silva', verificationStatus: 'verified', specialties: ['Força'], receivedCount: 2 }])
+ mocks.repo.planLibrary.mockResolvedValue({ items: [{ id: 'lib1', source_type: 'professional', available: true, professional_id: 'p1', professional_name: 'Ana Silva', assignment_id: 'a1', title: 'Força total', version: { id: 'v2', version_number: 2 }, plan_update: { previous_version: { version_number: 1 }, next_version: { version_number: 2 } } }] })
+ await render()
+ expect(container.textContent).toContain('Precisa de você')
+ expect(container.textContent).toContain('Atualização de Ana Silva')
+ expect(container.textContent).toContain('Força total · v1 → v2')
+ expect(container.querySelector('a[href="/student/professionals/p1?section=plan&material=a1"]').textContent).toContain('Abrir atualização')
+ expect(container.textContent).toContain('Verificação: Verificado')
+})
+
+it('finds a linked professional by specialty without accents', async () => {
+ mocks.repo.studentProfessionals.mockResolvedValue([
+  { professionalId: 'p1', professionalName: 'Ana Silva', specialties: ['Musculação'] },
+  { professionalId: 'p2', professionalName: 'João Reis', specialties: ['Corrida'] },
+ ])
+ await render()
+ const input = container.querySelector('input[aria-label="Buscar por nome ou especialidade"]')
+ await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'musculacao'); input.dispatchEvent(new Event('input', { bubbles: true })) })
+ expect(container.querySelectorAll('.management-person-link')).toHaveLength(1)
+ expect(container.querySelector('.management-person-link').textContent).toContain('Ana Silva')
 })

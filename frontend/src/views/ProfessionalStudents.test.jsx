@@ -119,3 +119,22 @@ it.each([
  await render()
  expect([...container.querySelectorAll('.roster-shortcuts a')].map(a=>a.getAttribute('href'))).toEqual([destination,'?section=history','?section=evolution'].map(path=>'/professional/students/s'+path))
 })
+
+it('shows the situation and one contextual next action per student',async()=>{
+ mocks.repo.studentPage.mockResolvedValueOnce({items:[
+  {studentUserId:'draft',displayName:'Bruna',currentProgram:{title:'Força',versionNumber:3},attentionReasons:['draft']},
+  {studentUserId:'idle',displayName:'Caio',currentProgram:{title:'Base'},attentionReasons:['inactive_7_days']},
+  {studentUserId:'new',displayName:'Duda',currentProgram:null,attentionReasons:['without_program']},
+ ],total:3})
+ await render()
+ const cards=[...container.querySelectorAll('.roster-card')]
+ expect(cards[0].querySelector('.roster-situation').textContent).toContain('alterações do plano ainda não enviadas')
+ expect(cards[0].querySelector('.roster-next-action').getAttribute('href')).toBe('/professional/students/draft/plan')
+ expect(cards[0].querySelector('.roster-next-action').textContent).toContain('Continuar rascunho')
+ expect(cards[0].textContent).toContain('Força · versão 3')
+ expect(cards[1].querySelector('.roster-situation').textContent).toContain('últimos 7 dias')
+ expect(cards[1].querySelector('.roster-next-action').getAttribute('href')).toBe('/professional/students/idle?section=evolution')
+ expect(cards[1].querySelector('.roster-next-action').textContent).toContain('Revisar acompanhamento')
+ expect(cards[2].querySelector('.roster-situation').textContent).toContain('sem plano de treino em uso')
+ expect(cards[2].querySelector('.roster-next-action').getAttribute('href')).toBe('/professional/students/new/plan')
+})

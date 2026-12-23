@@ -1,0 +1,68 @@
+/* Professional navigation: Hoje | Alunos | Convidar | Modelos | Mais.
+   Mobile gets a persistent bottom bar (above the app's primary menu);
+   desktop keeps the same names in the sidebar, with Mais as a section. */
+.professional-workspace-nav .professional-nav-icon { position:relative; display:inline-grid; place-items:center; flex:none }
+.professional-workspace-nav .professional-nav-icon:has(.professional-nav-badge) { margin-right:12px }
+.professional-nav-badge {
+  position:absolute; top:-7px; right:-12px; min-width:18px; height:18px; padding:0 5px;
+  display:inline-grid; place-items:center; border-radius:9px;
+  background:var(--coach-pending,#f1bf76); color:#1c1503;
+  font-size:11px; font-weight:750; line-height:1; font-variant-numeric:tabular-nums;
+}
+.professional-nav-more-toggle {
+  display:flex; align-items:center; gap:12px; min-height:48px; width:100%;
+  padding:8px 10px; border:0; border-radius:12px; background:none;
+  color:var(--management-muted,var(--label-2)); font:inherit; font-size:14px; text-align:left; cursor:pointer;
+}
+.professional-nav-more-toggle[data-active="true"] { color:var(--label); font-weight:650 }
+
+@media(max-width:959px) {
+  /* The sidebar wrapper must not hide the fixed bar; student navigation
+     keeps its current behaviour. */
+  .management-layout[data-audience="professional"] .management-sidebar { display:contents }
+  .management-layout[data-audience="professional"] .management-main { padding-bottom:calc(92px + var(--sab,0px)) }
+  /* The professional bar replaces the global dock in this workspace. */
+  #tabbar[data-context="professional"], #tabbar[data-context="professionalStudent"] { display:none }
+  .management-layout[data-audience="professional"] .professional-workspace-nav.management-nav {
+    position:fixed; left:0; right:0; z-index:49;
+    bottom:var(--sab,0px);
+    display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:2px;
+    margin:0; padding:6px 6px 4px; overflow:visible;
+    background:color-mix(in srgb,var(--bg-el,var(--surface)) 97%,transparent);
+    border:0; border-top:1px solid var(--sep); border-radius:0;
+    backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+  }
+  .management-layout[data-audience="professional"] .professional-workspace-nav.management-nav > a,
+  .management-layout .professional-nav-more-toggle {
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+    min-height:52px; padding:5px 2px; border-radius:12px;
+    color:var(--label-2); font-size:12px; font-weight:550; line-height:1.2; text-align:center; white-space:normal;
+  }
+  .management-layout[data-audience="professional"] .professional-workspace-nav.management-nav > a[aria-current="page"],
+  .management-layout .professional-nav-more-toggle[data-active="true"] { color:var(--coach-ink,var(--label)); background:var(--coach-wash,var(--acc-soft)); font-weight:700 }
+  .management-layout[data-audience="professional"] .professional-workspace-nav.management-nav .icn { font-size:21px }
+  .professional-nav-more { position:relative; min-width:0 }
+  .professional-nav-more-panel {
+    position:absolute; right:0; bottom:calc(100% + 10px); width:min(260px,calc(100vw - 24px));
+    display:grid; gap:2px; padding:8px;
+    background:var(--surface); border:1px solid var(--sep); border-radius:16px;
+    box-shadow:0 14px 36px rgb(0 0 0 / .28);
+  }
+  .professional-nav-more-panel:not([data-open="true"]) { display:none }
+  .management-layout .professional-nav-more-panel a {
+    display:flex; align-items:center; gap:12px; min-height:48px; padding:10px 12px;
+    border-radius:11px; color:var(--label); font-size:15px; font-weight:580; white-space:normal;
+  }
+  .management-layout .professional-nav-more-panel a[aria-current="page"] { color:var(--coach-ink,var(--label)); background:var(--coach-wash,var(--acc-soft)) }
+}
+
+@media(min-width:960px) {
+  .management-layout[data-audience="professional"] .professional-workspace-nav.management-nav { flex-direction:column; align-items:stretch }
+  .professional-nav-more { display:grid; gap:4px }
+  .professional-nav-more-toggle { margin-top:14px; padding:4px 12px; min-height:32px; font-size:13px; cursor:default; pointer-events:none }
+  .professional-nav-more-toggle .professional-nav-icon { display:none }
+  /* The sidebar always lists the Mais destinations, open or not. */
+  .professional-nav-more-panel { display:grid; gap:4px }
+  .management-layout .professional-nav-more-panel a { gap:12px; min-height:48px; padding:12px 14px; border-radius:12px }
+  .management-layout .professional-nav-more-panel a[aria-current="page"] { color:var(--coach-ink,var(--label)); background:var(--coach-wash,var(--acc-soft)) }
+}

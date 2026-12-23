@@ -1,16 +1,16 @@
 export const PROFESSIONAL_PRIMARY_DESTINATIONS = [
-  { k: 'prof-overview', title: 'Overview', to: '/professional', icon: 'house' },
+  { k: 'prof-overview', title: 'Today', to: '/professional', icon: 'house' },
   { k: 'prof-students', title: 'Students', to: '/professional/students', icon: 'person2' },
-  { k: 'prof-insights', title: 'Follow-up', to: '/professional/insights', icon: 'chart' },
+  { k: 'prof-invites', title: 'Convidar', to: '/professional/invites', icon: 'personPlus' },
   { k: 'prof-programs', title: 'Templates', to: '/professional/templates', icon: 'clipboard' },
 ]
 export const PROFESSIONAL_UTILITY_DESTINATIONS = [
+  { k: 'prof-insights', title: 'Follow-up', to: '/professional/insights', icon: 'chart' },
   { k: 'prof-periodization', title: 'Training cycles', to: '/professional/periodization', icon: 'calendar' },
-  { k: 'prof-invites', title: 'Convites', to: '/professional/invites', icon: 'envelope' },
   { k: 'prof-profile', title: 'Perfil profissional', to: '/professional/profile', icon: 'personCircle' },
 ]
 export const PROFESSIONAL_STUDENT_SECTIONS = [
-  ['summary', 'Overview', 'info'], ['training', 'Training', 'dumbbell'],
+  ['summary', 'Summary', 'info'], ['training', 'Training', 'dumbbell'],
   ['evolution', 'Progress', 'chart'], ['history', 'History', 'history'],
 ]
 export function professionalStudentSectionLocation(studentId, section, search = '') {

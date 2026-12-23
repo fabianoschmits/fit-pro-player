@@ -209,11 +209,11 @@ function InvitesWorkspace({ userId = undefined }) {
   const selectedState = selected ? professionalInviteState(selected) : null
   const visible = selectedCode ? selected ? [selected] : [] : [...pending,...used,...revokedInvites].filter(item=>filter==='all'||professionalInviteState(item)===filter)
 
-  return <ManagementLayout className={`professional-page fpp-management-invites${selectedCode?' is-selected-invite':''}`} title={creating ? t('Convidar aluno') : t('Convites')} subtitle={creating?'Gere um convite para uma pessoa e compartilhe.':'Convide alunos e acompanhe os pedidos de vínculo.'} backTo={creating || selectedCode ? '/professional/invites' : '/professional'}>
-    {!creating && !selectedCode && <nav className="invite-flow-menu" aria-label="Áreas de convites">
+  return <ManagementLayout className={`professional-page fpp-management-invites${selectedCode?' is-selected-invite':''}`} title={creating ? t('Convidar aluno') : 'Convidar'} subtitle={creating?'Gere um convite para uma pessoa e compartilhe.':'Convide alunos, responda pedidos de vínculo e consulte o histórico.'} backTo={creating || selectedCode ? '/professional/invites' : '/professional'}>
+    {!creating && !selectedCode && <nav className="invite-flow-menu" aria-label="Convidar, pedidos e histórico">
       <Link to="/professional/invites" aria-current={mode==='invite'?'page':undefined}><Icon name="personPlus"/><span>Convidar</span></Link>
-      <Link to="/professional/invites?section=history" aria-current={mode==='history'?'page':undefined}><Icon name="clipboard"/><span>Gerenciar convites</span></Link>
-      <Link to="/professional/invites?section=requests" aria-current={mode==='requests'?'page':undefined}><Icon name="person2"/><span>Solicitações de vínculo</span></Link>
+      <Link to="/professional/invites?section=requests" aria-current={mode==='requests'?'page':undefined} aria-label="Pedidos de vínculo"><Icon name="envelope"/><span>Pedidos</span></Link>
+      <Link to="/professional/invites?section=history" aria-current={mode==='history'?'page':undefined} aria-label="Histórico de convites"><Icon name="history"/><span>Histórico</span></Link>
     </nav>}
     {error && <p role="alert" className="management-error">{error} <Button intent="quick" onClick={refresh}>{t('Tentar novamente')}</Button></p>}
     {message && <FppActionFeedback state="success" className="management-notice">{message}</FppActionFeedback>}
@@ -327,8 +327,8 @@ function LinkRequests({ repo, userId, history }) {
   const resolved = items.filter(item => item.status !== 'pending')
   const visible = history ? resolved : pending
   const labels = { pending: 'Aguardando resposta', accepted: 'Aceito', rejected: 'Recusado', cancelled: 'Cancelado' }
-  return <section className="coach-stack invite-request-workspace" aria-label="Solicitações de vínculo">
-    <div className="invite-request-heading"><div><h2>{history ? 'Histórico de solicitações' : 'Solicitações recebidas'}</h2><p>{history ? 'Consulte os pedidos já respondidos ou cancelados.' : 'Abra o perfil antes de aceitar ou recusar o vínculo.'}</p></div><Link className="management-button" to={history ? '/professional/invites?section=requests' : '/professional/invites?section=requests&requestStatus=history'}>{history ? 'Ver pendentes' : 'Ver histórico'}</Link></div>
+  return <section className="coach-stack invite-request-workspace" aria-label="Pedidos de vínculo">
+    <div className="invite-request-heading"><div><h2>{history ? 'Histórico de pedidos' : 'Pedidos recebidos'}</h2><p>{history ? 'Consulte os pedidos já respondidos ou cancelados.' : 'Abra o perfil antes de aceitar ou recusar o vínculo.'}</p></div><Link className="management-button" to={history ? '/professional/invites?section=requests' : '/professional/invites?section=requests&requestStatus=history'}>{history ? 'Ver pendentes' : 'Ver histórico'}</Link></div>
     {error ? <ManagementEmpty title="Solicitações indisponíveis" description={error} action={<Button onClick={()=>setRetry(value=>value+1)}>Tentar novamente</Button>}/> : !data ? <FppSkeleton label="Carregando solicitações…"/> : <>
       <p className="invite-request-count">{visible.length} {history ? 'nesta página do histórico' : 'aguardando resposta'}</p>
       {!visible.length && <ManagementEmpty icon="person2" title={history ? 'Nenhuma solicitação no histórico' : 'Nenhuma solicitação pendente'} description={history ? 'Os pedidos respondidos ou cancelados aparecerão aqui.' : 'Quando um aluno solicitar o vínculo, você poderá revisar o perfil aqui.'}/>}

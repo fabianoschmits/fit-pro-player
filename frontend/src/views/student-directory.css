@@ -42,3 +42,7 @@
 @media(hover:hover) {
  .roster-shortcuts a:hover,.roster-card .professional-student-row:hover h3 { color:var(--coach-ink); text-decoration:underline }
 }
+.roster-situation { margin:0; font-size:14px; line-height:1.45; color:var(--label-2) }
+.roster-situation span { display:block; font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--label-2); margin-bottom:2px }
+.roster-card[data-tone=warning] .roster-situation { color:var(--coach-pending) }
+.roster-shortcuts .roster-next-action { font-weight:700 }

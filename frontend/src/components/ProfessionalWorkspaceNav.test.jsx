@@ -15,12 +15,34 @@ describe('professional workspace navigation', () => {
     await act(async () => root.render(<MemoryRouter initialEntries={['/professional-profile?onboarding=1']}><ProfessionalWorkspaceNav /></MemoryRouter>))
     expect(container.querySelector('[aria-current="page"]')?.textContent).toContain('Perfil')
   })
-  it('exposes focused workspace destinations without changing the main tab bar', async () => {
-    await act(async () => root.render(<MemoryRouter initialEntries={['/professional/students']}><ProfessionalWorkspaceNav /></MemoryRouter>))
-    expect(container.textContent).toContain('Visão geral')
-    expect(container.textContent).toContain('Alunos')
-    expect(container.textContent).toContain('Convites')
-    expect(container.textContent).toContain('Modelos')
+  it('uses Hoje, Alunos, Convidar, Modelos and Mais as the only primary names', async () => {
+    await act(async () => root.render(<MemoryRouter initialEntries={['/professional/students']}><ProfessionalWorkspaceNav pendingRequests={0} /></MemoryRouter>))
+    const primary = [...container.querySelectorAll('nav > a')].map(a => [a.textContent, a.getAttribute('href')])
+    expect(primary).toEqual([
+      ['Hoje', '/professional'],
+      ['Alunos', '/professional/students'],
+      ['Convidar', '/professional/invites'],
+      ['Modelos', '/professional/templates'],
+    ])
+    expect(container.querySelector('.professional-nav-more-toggle')?.textContent).toBe('Mais')
     expect(container.querySelector('[aria-current="page"]')?.textContent).toBe('Alunos')
+    expect(container.querySelector('.professional-nav-badge')).toBeNull()
+  })
+  it('badges Convidar with pending requests and opens the Mais destinations', async () => {
+    await act(async () => root.render(<MemoryRouter initialEntries={['/professional/requests/r1']}><ProfessionalWorkspaceNav pendingRequests={3} /></MemoryRouter>))
+    const invite = container.querySelector('a[href="/professional/invites"]')
+    expect(invite.querySelector('.professional-nav-badge')?.textContent).toBe('3')
+    expect(invite.getAttribute('aria-label')).toContain('3 pedidos aguardando resposta')
+    expect(invite.getAttribute('aria-current')).toBe('page')
+    const panel = container.querySelector('.professional-nav-more-panel')
+    expect(panel.dataset.open).toBeUndefined()
+    await act(async () => container.querySelector('.professional-nav-more-toggle').click())
+    expect(panel.dataset.open).toBe('true')
+    expect([...panel.querySelectorAll('a')].map(a => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['Acompanhamento', '/professional/insights'],
+      ['Ciclos de treino', '/professional/periodization'],
+      ['Perfil profissional', '/professional/profile'],
+      ['Voltar ao aplicativo', '/home'],
+    ])
   })
 })

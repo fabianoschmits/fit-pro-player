@@ -73,7 +73,7 @@ describe('professional invites page', () => {
     await act(async () => [...container.querySelectorAll('a')].find(link => link.textContent === 'Cancelar').click())
     expect(container.textContent).toContain('Código pessoal')
     await act(async () => finishCreation({ id: 'i2', code: 'ZX98YU76' }))
-    await act(async () => [...container.querySelectorAll('a')].find(link => link.textContent === 'Gerenciar convites').click())
+    await act(async () => [...container.querySelectorAll('a')].find(link => link.textContent === 'Histórico').click())
     expect(container.textContent).toContain('Pendentes (2)')
     expect(container.textContent).toContain('AB12CD34')
     expect(container.textContent).toContain('ZX98YU76')

@@ -8,7 +8,7 @@ export default function ProfessionalStudentNotes({ repo, studentId, accountId, d
  const resource=useProfessionalResource({accountId,resourceKey:'notes:'+studentId+':'+relationshipId,load:()=>detail.relationshipActive?repo.studentNotes(studentId):Promise.resolve(detail.notes||[])})
  const [saving,setSaving]=useState(false),[error,setError]=useState('')
  const save=async()=>{if(saving||!detail.relationshipActive)return;setSaving(true);setError('');try{await repo.addStudentNote({studentId,body:memory.draft.trim()});if(resource.isCurrent()){memory.setDraft('');memory.clearDraft();await resource.retry()}}catch{if(resource.isCurrent())setError(t('Could not save private note.'))}finally{if(resource.isCurrent())setSaving(false)}}
- return <section className="professional-private-notes coach-card"><h2>{t('Private notes')}</h2><p>{t('Visible only to you. Not sent to the student.')}</p>
+ return <section className="professional-private-notes coach-card"><h2>Notas privadas</h2><p>{t('Visible only to you. Not sent to the student.')}{resource.data?.length?' '+resource.data.length+(resource.data.length===1?' nota registrada.':' notas registradas.'):''}</p>
   {detail.relationshipActive&&<><label>{t('New private note')}<TextArea maxLength={2000} value={memory.draft} onChange={e=>memory.setDraft(e.target.value)}/></label><Button disabled={saving||!memory.draft.trim()} onAction={save}>{t('Save private note')}</Button></>}
   {(error||resource.error)&&<p role="alert">{error||t('Could not load data.')}<Button onClick={resource.retry}>{t('Try again')}</Button></p>}
   {!resource.data&&!resource.error&&<p role="status">{t('Loading…')}</p>}

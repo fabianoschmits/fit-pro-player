@@ -88,3 +88,32 @@
 .student-workspace .student-chart-summary { display:flex; gap:8px 14px; justify-content:space-between; align-items:baseline; flex-wrap:wrap }
 .student-workspace .student-chart-summary strong { font-size:22px }
 .student-workspace .professional-chart-grid section { min-width:0 }
+
+/* Student header: relationship + single plan status + primary action. */
+.student-workspace .student-header-status{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;align-items:center;margin:0;padding:16px;border:1px solid var(--sep);border-radius:18px;background:color-mix(in srgb,var(--coach-ink,var(--acc)) 9%,var(--surface))}
+.student-header-status-copy{display:grid;gap:5px;min-width:0}
+.student-header-status-eyebrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0;font-size:13px;font-weight:600;color:var(--label-2)}
+.student-relationship-chip{padding:3px 9px;border-radius:999px;border:1px solid var(--sep);background:var(--surface);color:var(--label-2);font-size:12px;font-weight:650}
+.student-relationship-chip[data-active=true]{color:var(--coach-ink,var(--acc));border-color:color-mix(in srgb,var(--coach-ink,var(--acc)) 40%,var(--sep))}
+.student-header-status-title{margin:0;font-size:20px;font-weight:650;line-height:1.35;color:var(--label);overflow-wrap:break-word}
+.student-header-status-title[data-empty=true]{font-size:16px;font-weight:500;color:var(--empty-label,var(--label-2))}
+.student-header-status-copy small{font-size:13px;line-height:1.5;color:var(--label-2)}
+.student-header-status-actions{display:grid;gap:7px;justify-items:stretch;min-width:168px}
+.student-header-status-actions>small{font-size:12px;font-weight:650;letter-spacing:.02em;color:var(--label-2);text-transform:uppercase}
+.student-header-status-actions .management-button{justify-content:center;min-height:46px;font-size:15px;border-radius:12px;text-align:center}
+.student-workspace .student-task-tab{min-height:44px;display:flex;align-items:center}
+.student-workspace .student-recent-note-body{margin:0;font-size:15px;line-height:1.55;color:var(--label);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:break-word}
+.student-workspace .student-recent-note small{font-size:13px;color:var(--label-2);line-height:1.5}
+.student-workspace .student-recent-note>a,.student-workspace .student-cycle-card .management-button{min-height:44px;display:flex;align-items:center;gap:6px}
+.student-inline-retry{font:inherit;font-weight:650;color:var(--coach-ink,var(--acc));background:none;border:0;padding:4px;cursor:pointer}
+.professional-insights-count{color:var(--coach-ink,var(--acc))}
+@media(max-width:560px){
+ .student-workspace .student-header-status{grid-template-columns:minmax(0,1fr)}
+ .student-header-status-actions{min-width:0}
+}
+@media(min-width:760px){
+ .coach-profile-overview>.student-recent-note,.coach-profile-overview>.student-cycle-card{grid-column:span 1}
+}
+.student-workspace .coach-profile-overview>.student-recent-note{grid-template-columns:40px minmax(0,1fr);align-items:center}
+.student-workspace .student-recent-note h2{font-size:16px;margin:0}
+.student-workspace .student-cycle-card h2{font-size:16px;margin:0 0 6px}

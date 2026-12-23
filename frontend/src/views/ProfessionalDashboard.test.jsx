@@ -70,3 +70,20 @@ it('links a completed session to the corresponding execution and excludes resolv
  expect(container.querySelector('.agenda-requests')).toBeNull()
  expect(container.querySelector('.pending-count')).toBeNull()
 })
+
+it('keeps the work queue visible when the requests block fails',async()=>{
+ mocks.repo.linkRequests.mockRejectedValueOnce(new Error('offline'))
+ await act(async()=>root.render(<MemoryRouter><ProfessionalDashboard/></MemoryRouter>))
+ expect(container.querySelector('.coach-agenda')).not.toBeNull()
+ expect(container.querySelector('a[href="/professional/students/s"]')).not.toBeNull()
+ expect(container.querySelector('.agenda-requests [role="alert"]')).not.toBeNull()
+})
+
+it('keeps pending decisions visible when the summary block fails',async()=>{
+ mocks.repo.dashboardSummary.mockRejectedValueOnce(new Error('offline'))
+ mocks.repo.linkRequests.mockResolvedValueOnce({items:[{id:'request',studentUserId:'student',displayName:'João Silva',createdAt:'2026-11-03'}],total:1})
+ await act(async()=>root.render(<MemoryRouter><ProfessionalDashboard/></MemoryRouter>))
+ expect(container.querySelector('a[href="/professional/requests/request"]')?.textContent).toContain('João Silva')
+ expect(container.querySelector('.coach-agenda [role="alert"]')).not.toBeNull()
+ expect(container.textContent).not.toContain('Nenhum treino previsto hoje.')
+})

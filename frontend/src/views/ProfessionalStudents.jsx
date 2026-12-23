@@ -35,7 +35,21 @@ function StudentRecord({ student, backTo }) {
    navigate(to,{state:{...state,studentsBackTo:backTo,studentsScroll:window.scrollY}})
   },
  })
- const editor = !inactive && (needsSend || !program)
+ // Situation first, then the single next action it asks for. Secondary
+ // shortcuts (history, progress) stay available below the primary action.
+ const reason = (student.attentionReasons || []).find(value => value !== 'draft' && value !== 'without_program')
+ const situation = inactive ? 'Vínculo encerrado; o histórico continua disponível para consulta.'
+   : needsSend ? 'Há alterações do plano ainda não enviadas ao aluno.'
+   : !program ? 'Aluno vinculado, ainda sem plano de treino em uso.'
+   : reason === 'abandoned' ? 'O último treino compartilhado foi interrompido.'
+   : reason === 'stale_in_progress' ? 'Há um treino aberto há mais de 24 horas.'
+   : reason === 'inactive_7_days' ? 'Sem treino compartilhado deste plano nos últimos 7 dias.'
+   : 'Plano em uso e acompanhamento em dia.'
+ const nextAction = inactive ? { label: 'Ver treino', icon: 'clipboard', to: base + '?section=training' }
+   : needsSend ? { label: 'Continuar rascunho', icon: 'pencil', to: base + '/plan' }
+   : !program ? { label: t('Build plan'), icon: 'plus', to: base + '/plan' }
+   : reason ? { label: 'Revisar acompanhamento', icon: 'chart', to: base + '?section=evolution' }
+   : { label: t('Training'), icon: 'clipboard', to: base + '?section=training' }
  return <article className="coach-card roster-card" data-tone={tone}>
   <Link className="professional-student-row" aria-label={'Abrir perfil de ' + student.displayName} {...open(base)}>
    <div className="roster-person">
@@ -49,16 +63,17 @@ function StudentRecord({ student, backTo }) {
    </div>
    <div className="roster-prescription">
     <Icon name="dumbbell"/>
-    <span data-empty={!program || undefined}>{program ? program.title || 'Plano sem título' : 'Sem plano de treino'}</span>
+    <span data-empty={!program || undefined}>{program ? (program.title || 'Plano sem título') + (program.versionNumber ? ' · versão ' + program.versionNumber : '') : 'Sem plano de treino'}</span>
     <Icon name="clock"/>
     <small data-empty={!student.lastActivityAt || undefined}>{student.lastActivityAt ? 'Última atividade em ' + professionalDate(student.lastActivityAt) : 'Sem atividade registrada'}</small>
    </div>
    <ManagementStatus tone={tone}>{status}</ManagementStatus>
   </Link>
+  <p className="roster-situation"><span>Situação</span>{situation}</p>
   <div className="roster-shortcuts" role="group" aria-label={student.displayName}>
-   <Link {...(editor ? open(base + '/plan') : open(base + '?section=training'))}>
-    <Icon name={editor ? needsSend ? 'pencil' : 'plus' : 'clipboard'}/>
-    {editor ? needsSend ? 'Rascunho' : t('Build plan') : t('Training')}
+   <Link className="roster-next-action" aria-label={'Próxima ação: ' + nextAction.label} {...open(nextAction.to)}>
+    <Icon name={nextAction.icon}/>
+    {nextAction.label}
    </Link>
    <Link {...open(base + '?section=history')}><Icon name="history"/>{t('History')}</Link>
    <Link {...open(base + '?section=evolution')} aria-label={t('Training progress')} title={t('Training progress')}><Icon name="chart"/></Link>

@@ -41,7 +41,7 @@ afterEach(() => {
 })
 
 describe('TabBar folding navigation', () => {
-  it.each([['/professional','/professional/invites'],['/professional/invites','/professional/templates'],['/professional/students/ana','/professional/students']])('keeps the extra mobile action in the professional workspace at %s',(path,destination)=>{
+  it.each([['/professional','/professional/insights'],['/professional/invites','/professional/insights'],['/professional/students/ana','/professional/students']])('keeps the extra mobile action in the professional workspace at %s',(path,destination)=>{
     render(path)
     click(container.querySelector('.corner-nav-more-tab'))
     expect(container.querySelector('output').textContent).toBe(destination)
@@ -387,11 +387,11 @@ describe('TabBar folding navigation', () => {
 
     // 7. Professional context
     renderAndOpen('/professional')
-    expect(Array.from(container.querySelectorAll('.corner-nav-tab')).map(el => el.getAttribute('data-tab-key'))).toEqual(['prof-overview', 'prof-students', 'prof-insights', 'prof-programs'])
+    expect(Array.from(container.querySelectorAll('.corner-nav-tab')).map(el => el.getAttribute('data-tab-key'))).toEqual(['prof-overview', 'prof-students', 'prof-invites', 'prof-programs'])
 
     // 8. Professional profile context
     renderAndOpen('/professional/profile')
-    expect(Array.from(container.querySelectorAll('.corner-nav-tab')).map(el => el.getAttribute('data-tab-key'))).toEqual(['prof-overview', 'prof-students', 'prof-insights', 'prof-profile'])
+    expect(Array.from(container.querySelectorAll('.corner-nav-tab')).map(el => el.getAttribute('data-tab-key'))).toEqual(['prof-overview', 'prof-students', 'prof-invites', 'prof-profile'])
   })
 
   it('keeps the same dock slot button elements mounted while transitioning content from Home to Plan', () => {
