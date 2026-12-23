@@ -10,6 +10,7 @@ import { t } from '../lib/i18n.js'
 import { exerciseDetailSheet } from '../sheets.jsx'
 import AnimatedDetails from './AnimatedDetails.jsx'
 import Media from './Media.jsx'
+import { preloadExercise3d } from '../features/exercise-3d/ExerciseMedia3D.jsx'
 import WorkSetOverlay from './WorkSetOverlay.jsx'
 import Icon from './Icon.jsx'
 import { Button, Check, NumberField } from './ui.jsx'
@@ -65,6 +66,22 @@ export default function WorkoutExercisePlayer({ entryIdx, compact = undefined, l
     previouslyDone.current = allDone
   }, [allDone])
   useEffect(() => { setSetsOpen(false) }, [entryIdx, entry?.id])
+  const nextExerciseId = S.active?.entries[entryIdx + 1]?.id
+  const avatarSex = ['male', 'female'].includes(S.profile?.sex) ? S.profile.sex : S.body === 'female' ? 'female' : 'male'
+  useEffect(() => {
+    if (!nextExerciseId) return undefined
+    let cancelled = false
+    const preload = () => { if (!cancelled) void preloadExercise3d(nextExerciseId, avatarSex) }
+    const idleId = typeof window.requestIdleCallback === 'function'
+      ? window.requestIdleCallback(preload, { timeout: 2500 })
+      : null
+    const timeoutId = idleId == null ? window.setTimeout(preload, 1200) : null
+    return () => {
+      cancelled = true
+      if (idleId != null) window.cancelIdleCallback?.(idleId)
+      if (timeoutId != null) window.clearTimeout(timeoutId)
+    }
+  }, [avatarSex, nextExerciseId])
   if (!entry) return null
 
   const ex = exOr(entry.id)

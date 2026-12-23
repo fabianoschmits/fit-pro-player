@@ -13,14 +13,20 @@ Scope of this rollout:
 - Catalogue, detail, picker, configuration, plans, editor, history, sharing,
   professional screens and periodization keep the current sprite/BodyMap.
 - The rest of the execution screen and its controls are unchanged. The only
-  added control is the side-corner rotation lock button.
+  added control is a discreet icon-only rotation lock button at the very
+  bottom-left of the media, beside the existing muscles button.
 - Manual rotation starts locked, so dragging scrolls the page as before. The
   camera performs a gentle automatic orbit while the exercise is playing;
   unlocking pauses that orbit and enables drag/pinch, and locking resumes the
   automatic orbit from the current angle. `prefers-reduced-motion` disables
   the automatic orbit.
-- Loading, network, asset or WebGL failure falls back to the current guide
-  animation/sprite without blocking the workout.
+- Normal loading keeps the media stage continuous black with a discreet
+  spinner; the legacy sprite never flashes before the avatar. Only a real
+  network/asset error, load timeout or unavailable WebGL falls back to the
+  current guide animation/sprite, without blocking the workout.
+- While an exercise is executing, only the next mapped exercise's clip and
+  the lazy player chunk may be warmed during idle time. No other exercise or
+  library subset is preloaded, and nothing preloads outside execution.
 
 Player patches:
 

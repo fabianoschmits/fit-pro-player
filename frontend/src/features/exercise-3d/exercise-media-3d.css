@@ -32,7 +32,11 @@
      player switches this to none only while manual rotation is unlocked. */
   touch-action: pan-y;
   cursor: default;
+  opacity: 0;
+  transition: opacity 140ms ease;
 }
+
+.exercise-media-3d[data-exercise-3d-status="ready"] .exercise-media-3d-canvas { opacity: 1; }
 
 .exercise-media-3d.is-rotation-unlocked .exercise-media-3d-canvas {
   touch-action: none;
@@ -52,40 +56,67 @@
 
 .exercise-media-3d-poster > * { width: 100%; height: 100%; }
 
-/* Side-corner control requested for manual rotation. It sits beside the
-   existing muscles button, leaving play/pause, previous/next and details in
-   their current places. */
+/* Normal loading is a continuous black stage with one discreet indicator.
+   The legacy sprite is not rendered until a real fallback state. */
+.exercise-media-3d-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  background: var(--exercise-3d-bg, #000000);
+  pointer-events: none;
+}
+
+.exercise-media-3d-loading > span {
+  width: 22px;
+  height: 22px;
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  border-top-color: rgba(20, 184, 166, 0.85);
+  border-radius: 50%;
+  animation: exercise-media-3d-spin 800ms linear infinite;
+}
+
+@keyframes exercise-media-3d-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .exercise-media-3d-canvas { transition: none; }
+  .exercise-media-3d-loading > span { animation: none; }
+}
+
+/* Discreet icon-only rotation control at the very bottom-left of the media,
+   immediately beside the existing muscles button. The 44px target remains
+   comfortable on a phone without a visible text pill over the avatar. */
 .exercise-media-3d-rotation {
   position: absolute;
-  left: 56px;
-  bottom: 8px;
+  left: 48px;
+  bottom: 0;
   z-index: 4;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  width: 44px;
   min-width: 44px;
+  height: 44px;
   min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 999px;
-  background: rgba(21, 26, 32, 0.92);
-  color: #f5f7fa;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.38);
+  color: rgba(245, 247, 250, 0.82);
   font: inherit;
-  font-size: 13px;
-  font-weight: 750;
   line-height: 1;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
-.exercise-media-3d-rotation .icn { font-size: 18px; }
+.exercise-media-3d-rotation .icn { font-size: 16px; }
 .exercise-media-3d-rotation[aria-pressed="true"] {
-  border-color: rgba(20, 184, 166, 0.75);
-  background: rgba(15, 118, 110, 0.94);
+  border-color: rgba(20, 184, 166, 0.55);
+  background: rgba(15, 118, 110, 0.72);
   color: #ffffff;
 }
-.exercise-media-3d-rotation:active { transform: scale(0.98); }
+.exercise-media-3d-rotation:active { transform: scale(0.97); }
 .exercise-media-3d-rotation:focus-visible {
   outline: 2px solid #14b8a6;
   outline-offset: 2px;
