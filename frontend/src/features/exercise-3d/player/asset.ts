@@ -86,10 +86,29 @@ export function readClip(bytes: ArrayBuffer): Asset<ClipHeader> {
   return new Asset(header, bytes, start)
 }
 
-async function get(url: string, signal?: AbortSignal) {
-  const response = await fetch(url, { signal })
-  if (!response.ok) throw new Error(`${response.status} for ${url}`)
-  return response
+const ASSET_TIMEOUT_MS = 7000
+
+async function get<T>(url: string, read: (response: Response) => Promise<T>, signal?: AbortSignal) {
+  const controller = new AbortController()
+  const abort = () => controller.abort(signal?.reason)
+  if (signal?.aborted) abort()
+  else signal?.addEventListener('abort', abort, { once: true })
+  const timer = setTimeout(() => {
+    controller.abort(new Error(`Asset timed out: ${url}`))
+  }, ASSET_TIMEOUT_MS)
+  try {
+    const response = await fetch(url, { signal: controller.signal })
+    if (!response.ok) throw new Error(`${response.status} for ${url}`)
+    return await read(response)
+  } catch (error) {
+    if (controller.signal.aborted && !signal?.aborted) {
+      throw new Error(`Asset timed out: ${url}`)
+    }
+    throw error
+  } finally {
+    clearTimeout(timer)
+    signal?.removeEventListener('abort', abort)
+  }
 }
 
 /** Fetches clips, and keeps the rigs and equipment that many clips share. */
@@ -101,7 +120,7 @@ export class Library {
   constructor(readonly base: string) {}
 
   async clip(id: string, sex: Sex, signal?: AbortSignal) {
-    return readClip(await (await get(`${this.base}/clips/${id}-${sex}.bin`, signal)).arrayBuffer())
+    return readClip(await get(`${this.base}/clips/${id}-${sex}.bin`, (r) => r.arrayBuffer(), signal))
   }
 
   rig(name: string) {
@@ -121,11 +140,15 @@ export class Library {
     let asset = Library.shared.get(path)
     if (!asset) {
       asset = Promise.all([
-        get(`${path}.json`).then((r) => r.json() as Promise<Header>),
-        get(`${path}.bin`).then((r) => r.arrayBuffer()),
+        get(`${path}.json`, (r) => r.json() as Promise<Header>),
+        get(`${path}.bin`, (r) => r.arrayBuffer()),
       ]).then(([header, bytes]) => new Asset(header, bytes))
-      // A failed download may be tried again.
-      asset.catch(() => Library.shared.delete(path))
+      // A failed or timed-out download may be tried again. Never leave a
+      // stalled shared promise cached: every later exercise using this rig
+      // or equipment would otherwise wait on the same dead request forever.
+      asset.catch(() => {
+        if (Library.shared.get(path) === asset) Library.shared.delete(path)
+      })
       Library.shared.set(path, asset)
     }
     return asset

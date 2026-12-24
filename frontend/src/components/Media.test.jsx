@@ -33,6 +33,14 @@ beforeEach(() => {
       removeEventListener: vi.fn(),
     })),
   })
+  Object.defineProperty(window, 'IntersectionObserver', {
+    configurable: true,
+    value: class IntersectionObserver {
+      constructor(callback) { this.callback = callback }
+      observe(target) { this.callback([{ target, intersectionRatio: 1 }]) }
+      disconnect() {}
+    },
+  })
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)

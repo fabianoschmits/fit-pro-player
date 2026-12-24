@@ -39,7 +39,10 @@ Scope of this rollout:
 - Normal loading keeps the media stage continuous black with a discreet
   spinner; the legacy sprite never flashes before the avatar. Transient
   network/service-worker failures, load timeouts, lost WebGL contexts and
-  first black renders retry on a fresh canvas with backoff. Only a failure
+  first black renders retry with backoff, reusing a healthy pooled context
+  and replacing only a lost/black one. Clip, rig, equipment and texture
+  downloads have bounded timeouts; a stalled shared rig/equipment promise is
+  evicted instead of poisoning every later exercise that needs it. Only a failure
   that survives the attempt budget shows the current guide animation/sprite,
   and even that state recovers automatically on revisit/visibility, focus,
   pageshow, coming back online, or a bounded periodic retry. A failed WebGL
@@ -49,9 +52,14 @@ Scope of this rollout:
   Player/three.js and clips load lazily only for principal/expanded mapped
   media; at most 4 simultaneous players on coarse-pointer/narrow devices and
   6 on desktop, and the newest expanded media preempts older equal-priority
-  media behind sheets. Queued loads are cancellable, animation pauses
-  off-screen or when the document is hidden, and shared rigs/equipment are
-  parsed once per page session. Expanded media is an explicit request to see
+  media behind sheets. Sequential exercises reuse a pool of at most 2
+  retained players/contexts on coarse-pointer/narrow devices (3 on desktop)
+  instead of creating and force-losing a WebGL context for every opened
+  exercise, which left later exercises spinning on iOS. Queued loads are
+  cancellable and newest-visible-first, off-screen surfaces release their
+  slot/context, animation pauses when the document is hidden, and shared
+  rigs/equipment are parsed once per page session. The service worker returns
+  3D assets without waiting for Cache Storage LRU writes/pruning. Expanded media is an explicit request to see
   the movement, so it keeps executing under `prefers-reduced-motion` (only
   the execution camera orbit is disabled). While an exercise is executing,
   only the next mapped exercise's clip and the lazy player chunk may

@@ -23,6 +23,11 @@
   background: var(--exercise-3d-bg, #000000);
 }
 
+.exercise-media-3d-canvas-host {
+  position: absolute;
+  inset: 0;
+}
+
 .exercise-media-3d-canvas {
   display: block;
   width: 100%;

@@ -39,6 +39,16 @@ export interface PlayerOptions {
 }
 
 const FOV = 6
+const TEXTURE_TIMEOUT_MS = 7000
+function withTextureTimeout<T>(promise: Promise<T>, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  return Promise.race([
+    promise,
+    new Promise<T>((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`Texture timed out: ${label}`)), TEXTURE_TIMEOUT_MS)
+    }),
+  ]).finally(() => clearTimeout(timer))
+}
 const STEEL = [0xd4dcde, 0xbac1c2]
 const AVATAR_WHITE = 0xf2f5f7
 const EQUIPMENT_TEAL = 0x0f766e
@@ -155,6 +165,8 @@ export class ExercisePlayer {
   }
 
   async load(id: string, sex: Sex) {
+    if (this.disposed) throw new Error('Player disposed')
+    this.running = true
     this.request?.abort()
     const request = (this.request = new AbortController())
     const clip = await this.library.clip(id, sex, request.signal)
@@ -306,6 +318,52 @@ export class ExercisePlayer {
     this.wake()
   }
 
+  /**
+   * Rebind a pooled player to the surface that currently owns it. Sequential
+   * exercises on iOS must reuse a small number of WebGL contexts: creating
+   * and force-losing a fresh context for every opened exercise eventually
+   * leaves later exercises stuck on the loading spinner.
+   */
+  configure(options: Pick<PlayerOptions, 'autoOrbit' | 'fixedCamera' | 'onFrame' | 'onContextLost'>) {
+    if (this.disposed) return
+    this.options.autoOrbit = options.autoOrbit
+    this.options.fixedCamera = options.fixedCamera
+    this.options.onFrame = options.onFrame
+    this.options.onContextLost = options.onContextLost
+    this.autoOrbitEnabled = Boolean(options.autoOrbit)
+    this.rotationLocked = true
+    this.controls.enableRotate = !options.fixedCamera
+    this.controls.enableZoom = !options.fixedCamera
+    this.controls.enabled = false
+    this.controls.autoRotate = false
+    this.canvas.style.touchAction = 'pan-y'
+  }
+
+  /** Clear the loaded exercise while keeping the renderer/context reusable. */
+  resetForReuse() {
+    if (this.disposed) return
+    this.request?.abort()
+    this.request = null
+    cancelAnimationFrame(this.raf)
+    this.raf = 0
+    this.running = false
+    this.last = 0
+    this.clock = 0
+    this.change = null
+    this.move = null
+    this.mistake = null
+    this.wrong = false
+    this.home = null
+    this.rotationLocked = true
+    this.controls.enabled = false
+    this.controls.autoRotate = false
+    this.canvas.style.touchAction = 'pan-y'
+    this.options.onFrame = undefined
+    this.options.onContextLost = undefined
+    this.clear()
+    this.renderer.render(this.scene, this.camera)
+  }
+
   dispose() {
     if (this.disposed) return
     this.disposed = true
@@ -388,7 +446,10 @@ export class ExercisePlayer {
   private texture(sex: Sex) {
     let skin = this.skins.get(sex)
     if (!skin) {
-      skin = new THREE.TextureLoader().loadAsync(this.library.skin(sex)).then((texture) => {
+      skin = withTextureTimeout<THREE.Texture>(
+        new THREE.TextureLoader().loadAsync(this.library.skin(sex)),
+        this.library.skin(sex),
+      ).then((texture) => {
         texture.colorSpace = THREE.SRGBColorSpace
         // The rigs count v from the top of the picture.
         texture.flipY = false
@@ -396,7 +457,9 @@ export class ExercisePlayer {
         texture.anisotropy = 4
         return texture
       })
-      skin.catch(() => this.skins.delete(sex))
+      skin.catch(() => {
+        if (this.skins.get(sex) === skin) this.skins.delete(sex)
+      })
       this.skins.set(sex, skin)
     }
     return skin
@@ -404,14 +467,22 @@ export class ExercisePlayer {
 
   private tattoo() {
     if (!this.options.tattoo) return Promise.resolve(null)
-    this.tattooTexture ??= new THREE.TextureLoader()
-      .loadAsync(this.options.tattoo)
-      .then((texture) => {
-        texture.colorSpace = THREE.SRGBColorSpace
-        texture.anisotropy = 8
-        return texture
-      })
-      .catch(() => null)
+    if (!this.tattooTexture) {
+      const tattoo = withTextureTimeout<THREE.Texture>(
+        new THREE.TextureLoader().loadAsync(this.options.tattoo),
+        'tattoo',
+      )
+        .then((texture) => {
+          texture.colorSpace = THREE.SRGBColorSpace
+          texture.anisotropy = 8
+          return texture
+        })
+        .catch(() => {
+          if (this.tattooTexture === tattoo) this.tattooTexture = null
+          return null
+        })
+      this.tattooTexture = tattoo
+    }
     return this.tattooTexture
   }
 
