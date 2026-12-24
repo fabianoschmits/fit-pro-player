@@ -32,6 +32,8 @@ export interface PlayerOptions {
   /** Cap device-pixel ratio for small list/preview canvases. */
   pixelRatio?: number
   onFrame?: (frame: number) => void
+  /** The browser dropped the WebGL context (not a deliberate dispose). */
+  onContextLost?: () => void
   /** A click on the body: 1 is the first muscle, 0 is none. */
   onMuscle?: (muscle: number) => void
 }
@@ -90,6 +92,10 @@ export class ExercisePlayer {
   private readonly onPointerUp = (e: PointerEvent) => {
     if (Math.hypot(e.clientX - this.down[0], e.clientY - this.down[1]) < 5) this.pick(e)
   }
+  private readonly onContextLost = (event: Event) => {
+    event.preventDefault()
+    if (!this.disposed) this.options.onContextLost?.()
+  }
   private mistake: Mistake | null = null
   private wrong = false
   speed = 1
@@ -129,6 +135,7 @@ export class ExercisePlayer {
     this.size.observe(canvas)
     canvas.addEventListener('pointerdown', this.onPointerDown)
     canvas.addEventListener('pointerup', this.onPointerUp)
+    canvas.addEventListener('webglcontextlost', this.onContextLost)
   }
 
   get playing() {
@@ -210,6 +217,10 @@ export class ExercisePlayer {
     this.controls.autoRotate = false
     this.canvas.style.touchAction = 'pan-y'
     this.look(this.home)
+    // The canvas may have been mounted inside an expanding sheet whose first
+    // ResizeObserver callback has not run yet. Measure it now so framing is
+    // based on the real expanded box, not the renderer's default size.
+    this.resize()
     this.orbitBase = this.controls.getAzimuthalAngle()
     this.orbitTime = 0
     this.draw()
@@ -304,12 +315,60 @@ export class ExercisePlayer {
     this.size.disconnect()
     this.canvas.removeEventListener('pointerdown', this.onPointerDown)
     this.canvas.removeEventListener('pointerup', this.onPointerUp)
+    this.canvas.removeEventListener('webglcontextlost', this.onContextLost)
     this.controls.dispose()
     this.clear()
     for (const skin of this.skins.values()) void skin.then((t) => t.dispose())
     void this.tattooTexture?.then((t) => t?.dispose())
     this.renderer.dispose()
     this.renderer.forceContextLoss()
+  }
+
+  resize() {
+    const { clientWidth, clientHeight } = this.canvas
+    if (!clientWidth || !clientHeight) return
+    this.renderer.setSize(clientWidth, clientHeight, false)
+    this.camera.aspect = clientWidth / clientHeight
+    this.camera.updateProjectionMatrix()
+    const header = this.loaded?.skin.clip.header
+    if (header) {
+      this.home = this.view(header.camera)
+      const guide = this.mistake && header.guides?.[this.mistake.region]
+      this.move = null
+      this.look(guide ? this.view(guide) : this.home)
+      if (this.rotationLocked) {
+        this.orbitBase = this.controls.getAzimuthalAngle()
+        this.orbitTime = 0
+      }
+    }
+    this.wake()
+  }
+
+  /**
+   * Render once and confirm the avatar/equipment actually produced lit
+   * pixels. A dead/lost WebGL context or a camera framed outside the stage
+   * otherwise reports "ready" while the user sees a permanent black box.
+   */
+  hasVisiblePixels() {
+    if (!this.loaded || !this.canvas.clientWidth || !this.canvas.clientHeight) return false
+    this.draw()
+    this.renderer.render(this.scene, this.camera)
+    const gl = this.renderer.getContext()
+    const width = gl.drawingBufferWidth
+    const height = gl.drawingBufferHeight
+    if (!width || !height) return false
+    const row = new Uint8Array(width * 4)
+    const rowStep = Math.max(1, Math.floor(height / 28))
+    const columnStep = Math.max(1, Math.floor(width / 72))
+    let lit = 0
+    for (let y = 0; y < height; y += rowStep) {
+      gl.readPixels(0, y, width, 1, gl.RGBA, gl.UNSIGNED_BYTE, row)
+      for (let x = 0; x < width; x += columnStep) {
+        const offset = x * 4
+        if (Math.max(row[offset], row[offset + 1], row[offset + 2]) > 24) lit += 1
+      }
+    }
+    return lit >= 12
   }
 
   private clear() {
@@ -512,26 +571,6 @@ export class ExercisePlayer {
     const from = this.camera.position.clone().sub(this.controls.target)
     const distance = from.length()
     this.move = { from: { target: this.controls.target.clone(), from: from.normalize(), distance }, to, time: 0 }
-  }
-
-  private resize() {
-    const { clientWidth, clientHeight } = this.canvas
-    if (!clientWidth || !clientHeight) return
-    this.renderer.setSize(clientWidth, clientHeight, false)
-    this.camera.aspect = clientWidth / clientHeight
-    this.camera.updateProjectionMatrix()
-    const header = this.loaded?.skin.clip.header
-    if (header) {
-      this.home = this.view(header.camera)
-      const guide = this.mistake && header.guides?.[this.mistake.region]
-      this.move = null
-      this.look(guide ? this.view(guide) : this.home)
-      if (this.rotationLocked) {
-        this.orbitBase = this.controls.getAzimuthalAngle()
-        this.orbitTime = 0
-      }
-    }
-    this.wake()
   }
 
   private pick(event: PointerEvent) {

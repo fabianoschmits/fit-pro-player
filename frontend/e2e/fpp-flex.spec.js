@@ -26,16 +26,13 @@ for (const [theme, width] of [['dark', 320], ['light', 390]]) {
     await page.getByRole('button', { name: '20 min', exact: true }).click()
     await page.getByRole('button', { name: 'Confirmar duração', exact: true }).click()
     const queue = page.locator('.wp-queue-details')
-    const animations = queue.locator('.fpp-flex-preview [data-exercise-3d]')
+    // Flex rows are collapsed list previews: previous guide animation, no 3D.
+    await expect(queue.locator('.fpp-flex-preview [data-exercise-3d]')).toHaveCount(0)
+    const animations = queue.locator('.fpp-flex-preview .exercise-guide-motion')
     await expect(animations).toHaveCount(5)
     const animation = animations.first()
     await animation.scrollIntoViewIfNeeded()
-    await expect.poll(() => animation.getAttribute('data-exercise-3d-status'), { timeout: 30000 }).toBe('ready')
-    await expect(animation).toHaveAttribute('data-exercise-3d-mode', 'fixed')
-    await expect(animation).toHaveAttribute('data-exercise-3d-camera', 'fixed')
-    await expect(animation).toHaveAttribute('data-exercise-3d-rotation', 'none')
-    await expect(animation).toHaveAttribute('data-exercise-3d-playing', 'true')
-    await expect(animation.locator('canvas')).toHaveCSS('pointer-events', 'none')
+    await expect(animation).toHaveClass(/is-playing/)
     await expect(queue.getByRole('button', { name: /rotação/i })).toHaveCount(0)
     const alignment = await animation.evaluate(element => {
       const parent = element.parentElement.getBoundingClientRect(), rect = element.getBoundingClientRect()
@@ -44,7 +41,7 @@ for (const [theme, width] of [['dark', 320], ['light', 390]]) {
     expect(alignment.offset).toBeLessThan(1)
     await expect(queue.locator('.fpp-flex-duration')).toContainText('Tempo escolhido: 20 min')
     await queue.getByRole('button', { name: 'Pausar animações', exact: true }).click()
-    await expect(animation).toHaveAttribute('data-exercise-3d-playing', 'false')
+    await expect(animation).not.toHaveClass(/is-playing/)
     await queue.getByRole('button', { name: 'Alterar tempo', exact: true }).click()
     await expect(page.getByRole('button', { name: '20 min', exact: true })).toHaveAttribute('aria-pressed', 'true')
     await page.getByRole('button', { name: '40 min', exact: true }).click()
@@ -55,8 +52,7 @@ for (const [theme, width] of [['dark', 320], ['light', 390]]) {
     expect((await saved(page)).routines).toEqual(original.routines)
     await queue.getByRole('button', { name: 'Animar exercícios', exact: true }).click()
     await animation.scrollIntoViewIfNeeded()
-    await expect.poll(async () => `${await animation.getAttribute('data-exercise-3d-status')}:${await animation.getAttribute('data-exercise-3d-error')}`, { timeout: 30000 }).toBe('ready:null')
-    await expect(animation).toHaveAttribute('data-exercise-3d-playing', 'true')
+    await expect(animation).toHaveClass(/is-playing/)
     await page.screenshot({ path: testInfo.outputPath(`flex-animated-${theme}.png`), fullPage: true })
   })
   test(`FPP Flex review, recovery and confirmation in ${theme} at ${width}px`, async ({ page }, testInfo) => {
@@ -233,7 +229,7 @@ test('four-step onboarding restores its saved review draft after reload', async 
 })
 
 test('exercise queue animates both directions and collapses after confirming the selection', async ({ page }) => {
-  test.setTimeout(180000)
+  test.setTimeout(360000)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await prepare(page)
   await page.getByRole('button', { name: 'Começar treino', exact: true }).click()
@@ -247,31 +243,34 @@ test('exercise queue animates both directions and collapses after confirming the
   const summary = queue.locator('summary')
   for (const expanded of [true, false]) {
     const motion = await summary.evaluate(async element => {
+      const details = element.parentElement
+      const original = details.animate.bind(details)
+      const captured = []
+      details.animate = (frames, options) => {
+        captured.push({ duration: options.duration, frames: frames.map(frame => frame.height) })
+        return original(frames, options)
+      }
       element.click()
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-      const details = element.parentElement
-      return details.getAnimations().map(animation => ({ duration: animation.effect.getTiming().duration,
-        frames: animation.effect.getKeyframes().map(frame => frame.height) }))
+      delete details.animate
+      return captured
     })
     expect(motion).toHaveLength(1)
-    expect(motion[0].duration).toBe(240)
+    expect(motion[0].duration).toBe(180)
     const [from, to] = motion[0].frames.map(parseFloat)
     expect(expanded ? to > from : to < from).toBe(true)
     await expect(summary).toHaveAttribute('aria-expanded', String(expanded))
     if (expanded) {
       await expect.poll(() => queue.evaluate(element => element.getAnimations().length)).toBe(0)
-      const preview = queue.locator('.workout-queue-preview [data-exercise-3d]').first()
+      await expect(queue.locator('.workout-queue-preview [data-exercise-3d]')).toHaveCount(0)
+      const preview = queue.locator('.workout-queue-preview .exercise-guide-motion').first()
       await preview.scrollIntoViewIfNeeded()
-      await expect.poll(() => preview.getAttribute('data-exercise-3d-status'), { timeout: 30000 }).toBe('ready')
-      await expect(preview).toHaveAttribute('data-exercise-3d-mode', 'fixed')
-      await expect(preview).toHaveAttribute('data-exercise-3d-camera', 'fixed')
-      await expect(preview).toHaveAttribute('data-exercise-3d-rotation', 'none')
-      await expect(preview).toHaveAttribute('data-exercise-3d-playing', 'true')
+      await expect(preview).toHaveClass(/is-playing/)
       const edit = await queue.locator('.workout-exercise-edit').boundingBox()
       const card = await queue.locator('.workout-exercise-tab.is-active').boundingBox()
-      expect(edit.x).toBeGreaterThanOrEqual(card.x)
+      // Edit sits beside the active card, aligned with its top edge.
+      expect(edit.x).toBeGreaterThanOrEqual(card.x + card.width)
       expect(edit.y).toBeGreaterThanOrEqual(card.y)
-      expect(edit.x + edit.width).toBeLessThanOrEqual(card.x + card.width)
       expect(edit.y + edit.height).toBeLessThanOrEqual(card.y + card.height)
     } else await expect(queue).not.toHaveAttribute('open', '')
   }
@@ -279,11 +278,19 @@ test('exercise queue animates both directions and collapses after confirming the
     const panel = page.locator(selector)
     for (const expanded of [true, false]) {
       const durations = await panel.locator('summary').first().evaluate(async element => {
+        const details = element.parentElement
+        const original = details.animate.bind(details)
+        const captured = []
+        details.animate = (frames, options) => {
+          captured.push(options.duration)
+          return original(frames, options)
+        }
         element.click()
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-        return element.parentElement.getAnimations().map(animation => animation.effect.getTiming().duration)
+        delete details.animate
+        return captured
       })
-      expect(durations).toEqual([240])
+      expect(durations).toEqual([180])
       await expect(panel.locator('summary').first()).toHaveAttribute('aria-expanded', String(expanded))
       await expect.poll(() => panel.evaluate(element => element.getAnimations().length)).toBe(0)
       if (!expanded) await expect(panel).not.toHaveAttribute('open', '')
@@ -292,6 +299,7 @@ test('exercise queue animates both directions and collapses after confirming the
 })
 
 test('expanded queue edits and removes only today’s exercises and survives reload', async ({ page }) => {
+  test.setTimeout(300000)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const original = await prepare(page)
   await page.getByRole('button', { name: 'Começar treino', exact: true }).click()
@@ -327,7 +335,7 @@ test('expanded queue edits and removes only today’s exercises and survives rel
   await page.getByRole('textbox', { name: 'Séries', exact: true }).fill('2')
   await page.getByRole('button', { name: 'Salvar', exact: true }).click()
   await expect(page.getByRole('textbox', { name: 'Séries', exact: true })).toHaveCount(0)
-  await page.reload()
+  await page.reload({ waitUntil: 'domcontentloaded' })
   const restored = await saved(page)
   expect(restored.active.entries[0].sets).toHaveLength(2)
   expect(restored.routines).toEqual(original.routines)

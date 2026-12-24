@@ -182,38 +182,11 @@
   border-radius: 6px;
   overflow: hidden;
 }
-.fpp-flex-preview > .exercise-media-3d,
-.workout-queue-preview > .exercise-media-3d {
-  width: 100%;
-  height: 100%;
-}
 .wpl-exercise-demo .exercise-media-3d {
   width: 100%;
   height: 100%;
 }
 
-/* List thumbnails keep the exact .thumb footprint from their context. */
-.thumb.exercise-3d-thumb {
-  display: block;
-  overflow: hidden;
-  background: #000000;
-}
-.thumb.exercise-3d-thumb > .exercise-media-3d {
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-}
-.workout-entry-toggle .thumb.exercise-3d-thumb {
-  width: 64px;
-  height: 92px;
-  min-width: 64px;
-  border-radius: 0;
-}
-.exercise-media-3d.is-thumb .exercise-media-3d-loading > span {
-  width: 12px;
-  height: 12px;
-  border-width: 1px;
-}
 .exercise-media-3d-poster > .thumb,
 .exercise-media-3d-poster > .exercise-guide-motion,
 .exercise-media-3d-poster > .exercise-muscle-thumb {

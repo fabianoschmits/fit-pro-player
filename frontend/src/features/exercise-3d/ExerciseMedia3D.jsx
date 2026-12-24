@@ -13,11 +13,12 @@ const AVATAR_BACKGROUND = 0x000000
 const LOAD_TIMEOUT_MS = 15000
 const preloadedClips = new Set()
 
-// Lists can contain dozens of mapped exercises. Creating a WebGL context for
-// every row would exhaust mobile browsers and download clips nobody can see,
-// so only near-viewport media may hold one of a small number of player slots.
-// Main media preempts thumbnails; queued/off-screen rows stay on the same
-// black stage and start when a slot is released by scrolling.
+// Collapsed rows/cards keep their previous BodyMap/sprite thumbnails and do
+// not create WebGL contexts. This component is reserved for principal or
+// expanded exercise media (plus workout execution), but several expanded
+// surfaces can still coexist behind sheets, so player slots remain bounded.
+// The newest principal/expanded media preempts older equal-priority media;
+// a revoked surface reacquires a slot when the expanded one closes.
 export const EXERCISE_3D_MAX_ACTIVE_PLAYERS = (() => {
   if (typeof window === 'undefined') return 6
   const coarse = window.matchMedia?.('(pointer: coarse)')?.matches
@@ -25,7 +26,7 @@ export const EXERCISE_3D_MAX_ACTIVE_PLAYERS = (() => {
   return coarse || narrow ? 6 : 8
 })()
 
-const SLOT_PRIORITY = { execution: 100, media: 80, preview: 60, thumb: 20 }
+const SLOT_PRIORITY = { execution: 100, media: 80, preview: 80, thumb: 20 }
 const activeSlots = new Set()
 const waitingSlots = []
 let slotSequence = 0
@@ -56,7 +57,7 @@ function requestPlayerSlot(priority, onGrant, onRevoke) {
     onGrant()
   } else {
     const lowest = [...activeSlots].sort((a, b) => a.priority - b.priority || b.sequence - a.sequence)[0]
-    if (lowest && priority >= lowest.priority + 40) {
+    if (lowest && (priority > lowest.priority || (priority >= SLOT_PRIORITY.media && priority === lowest.priority))) {
       activeSlots.delete(lowest)
       lowest.active = false
       waitingSlots.push(lowest)
@@ -81,18 +82,27 @@ function requestPlayerSlot(priority, onGrant, onRevoke) {
 }
 
 // Parsing several clips at once can starve a phone (and time every player
-// out together), so at most three loads run concurrently; the rest wait on
-// their black stage holding only a player slot, not CPU.
+// out together), so at most three loads run concurrently. Queued loads are
+// cancellable: a collapsed/revoked surface must never keep the expanded
+// exercise waiting behind work nobody can see.
 const MAX_CONCURRENT_LOADS = 3
 let activeLoads = 0
 const waitingLoads = []
 function requestLoadSlot(priority) {
-  return new Promise(resolve => {
-    const token = { priority, sequence: slotSequence++, resolve, cancelled: false }
-    waitingLoads.push(token)
-    waitingLoads.sort((a, b) => b.priority - a.priority || a.sequence - b.sequence)
-    grantLoadSlots()
-  })
+  const token = { priority, sequence: slotSequence++, cancelled: false, release: null, resolve: null }
+  const promise = new Promise(resolve => { token.resolve = resolve })
+  waitingLoads.push(token)
+  waitingLoads.sort((a, b) => b.priority - a.priority || a.sequence - b.sequence)
+  grantLoadSlots()
+  return {
+    promise,
+    cancel() {
+      token.cancelled = true
+      const waitingIndex = waitingLoads.indexOf(token)
+      if (waitingIndex >= 0) waitingLoads.splice(waitingIndex, 1)
+      token.release?.()
+    },
+  }
 }
 function grantLoadSlots() {
   while (activeLoads < MAX_CONCURRENT_LOADS && waitingLoads.length) {
@@ -100,12 +110,13 @@ function grantLoadSlots() {
     if (token.cancelled) continue
     activeLoads += 1
     let released = false
-    token.resolve(() => {
+    token.release = () => {
       if (released) return
       released = true
       activeLoads -= 1
       grantLoadSlots()
-    })
+    }
+    token.resolve(token.release)
   }
 }
 
@@ -187,8 +198,7 @@ export default function ExerciseMedia3D({
   const pointerRef = useRef(null)
   const draggedRef = useRef(false)
   const [status, setStatus] = useState('idle')
-  const [nearViewport, setNearViewport] = useState(execution)
-  const [visible, setVisible] = useState(execution)
+  const [visible, setVisible] = useState(true)
   const [slotGranted, setSlotGranted] = useState(false)
   const [failedKey, setFailedKey] = useState(null)
   const [loadRetry, setLoadRetry] = useState(0)
@@ -200,12 +210,11 @@ export default function ExerciseMedia3D({
   const loadKey = entry ? `${entry.exerciseId}-${sex}-${mode}-${variant}` : null
   const attemptKey = loadKey ? `${loadKey}-${loadRetry}` : null
   const failed = Boolean(loadKey && failedKey === loadKey)
-  const effectivePlaying = Boolean(
-    playing
-    && visible
-    && documentVisible
-    && (execution || !reducedMotion),
-  )
+  // Expanded/principal media is an explicit request to see the exercise
+  // executing, matching the previous guide animation. Reduced-motion still
+  // disables the execution camera orbit below, but must not freeze the
+  // expanded avatar on one frame.
+  const effectivePlaying = Boolean(playing && visible && documentVisible)
 
   useEffect(() => {
     setRotationUnlocked(false)
@@ -215,20 +224,25 @@ export default function ExerciseMedia3D({
   useEffect(() => {
     const root = rootRef.current
     if (!root || !('IntersectionObserver' in window)) {
-      setNearViewport(true)
       setVisible(true)
       return undefined
     }
-    const rootMargin = execution || variant === 'media'
-      ? '240px'
-      : variant === 'preview' ? '120px' : '48px'
+    // Visibility only pauses playback. It never gates loading: an expanded
+    // exercise inside a sheet/scroll container must start even if the
+    // observer's first callback races the sheet's opening animation.
     const observer = new IntersectionObserver(([item]) => {
-      setNearViewport(item.isIntersecting)
       setVisible(item.intersectionRatio > 0)
-    }, { rootMargin, threshold: [0, 0.01] })
+    }, { rootMargin: '240px', threshold: [0, 0.01] })
     observer.observe(root)
     return () => observer.disconnect()
-  }, [execution, variant])
+  }, [execution])
+
+  useEffect(() => {
+    // The player updates this DOM attribute directly per frame; keeping it
+    // out of JSX prevents unrelated parent rerenders (landing clock, sheet
+    // state) from resetting the QA frame counter to zero.
+    rootRef.current?.setAttribute('data-exercise-3d-frame', '0')
+  }, [loadKey])
 
   useEffect(() => {
     const update = () => setDocumentVisible(!document.hidden)
@@ -237,7 +251,7 @@ export default function ExerciseMedia3D({
   }, [])
 
   useEffect(() => {
-    if (!entry || !nearViewport || failed) {
+    if (!entry || failed) {
       setSlotGranted(false)
       if (!failed) setStatus(current => current === 'error' ? current : 'idle')
       return undefined
@@ -251,7 +265,7 @@ export default function ExerciseMedia3D({
         setStatus('idle')
       },
     )
-  }, [entry, failed, nearViewport, priority])
+  }, [entry, failed, priority])
 
   useEffect(() => {
     if (!entry || !slotGranted || failed) return undefined
@@ -259,7 +273,19 @@ export default function ExerciseMedia3D({
     let expired = false
     let player = null
     let timeout = null
+    let retryTimer = null
+    let loadRequest = null
     let releaseLoad = null
+    const scheduleRetry = reason => {
+      if (!alive || expired) return false
+      if (loadRetry >= 3) return false
+      setErrorReason(reason)
+      setStatus('loading')
+      retryTimer = window.setTimeout(() => {
+        if (alive) setLoadRetry(value => value + 1)
+      }, 350)
+      return true
+    }
     // A disposed player force-loses its WebGL context; reusing that canvas
     // for the next player yields a dead context, so each load gets a fresh
     // canvas element.
@@ -272,11 +298,12 @@ export default function ExerciseMedia3D({
       return () => { alive = false }
     }
     // three.js and the player stay in a lazy chunk, requested only for a
-    // near-viewport mapped exercise that owns a player slot. While loading,
+    // principal/expanded mapped exercise that owns a player slot. While loading,
     // the stage stays black; the old sprite is reserved for a real error,
     // timeout or unavailable WebGL, so it never flashes first. The timeout
     // starts only once this load actually runs (see load queue above).
-    requestLoadSlot(priority)
+    loadRequest = requestLoadSlot(priority)
+    loadRequest.promise
       .then(async release => {
         releaseLoad = release
         if (!alive) { release(); return }
@@ -299,7 +326,17 @@ export default function ExerciseMedia3D({
           tattoo: tattooFfp,
           autoOrbit: execution,
           fixedCamera: !execution,
-          pixelRatio: variant === 'thumb' ? 1 : variant === 'preview' ? 1.25 : 2,
+          pixelRatio: 2,
+          onFrame: frame => rootRef.current?.setAttribute('data-exercise-3d-frame', String(frame)),
+          onContextLost: () => {
+            if (!alive || expired) return
+            if (playerRef.current === player) playerRef.current = null
+            if (!scheduleRetry('webgl-context-lost')) {
+              setErrorReason('webgl-context-lost')
+              setFailedKey(loadKey)
+              setStatus('error')
+            }
+          },
         })
         playerRef.current = player
         // No worked-muscle paint on the avatar: Media's existing muscles
@@ -311,6 +348,8 @@ export default function ExerciseMedia3D({
           return
         }
         if (!loaded) throw new Error('Carregamento substituído.')
+        player.resize()
+        if (!player.hasVisiblePixels()) throw new Error('render-black')
         window.clearTimeout(timeout)
         player.setRotationLocked(true)
         setStatus('ready')
@@ -320,13 +359,12 @@ export default function ExerciseMedia3D({
         if (timeout) window.clearTimeout(timeout)
         releaseLoad?.()
         if (!alive || expired) return
-        // A load superseded by a remount/queue animation is transient, not a
-        // broken clip: retry instead of falling back to the sprite for good.
-        if (String(error?.message || '').includes('substituído') && loadRetry < 3) {
-          setStatus('idle')
-          setLoadRetry(value => value + 1)
-          return
-        }
+        // A superseded load, a lost WebGL context, or a first render that
+        // produced only black pixels is transient (common when an expanded
+        // sheet replaces other canvases on iOS): retry on a fresh canvas
+        // instead of leaving a permanent black stage or falling back early.
+        const message = String(error?.message || '')
+        if ((message.includes('substituído') || message.includes('render-black') || message.includes('context')) && scheduleRetry(message.slice(0, 120))) return
         setErrorReason(String(error?.message || error || 'load-error').slice(0, 120))
         setFailedKey(loadKey)
         setStatus('error')
@@ -334,6 +372,8 @@ export default function ExerciseMedia3D({
     return () => {
       alive = false
       if (timeout) window.clearTimeout(timeout)
+      if (retryTimer) window.clearTimeout(retryTimer)
+      loadRequest?.cancel()
       if (playerRef.current === player) playerRef.current = null
       player?.dispose()
       releaseLoad?.()
