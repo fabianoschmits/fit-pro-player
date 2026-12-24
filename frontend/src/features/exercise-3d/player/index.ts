@@ -4,6 +4,7 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { Library, type Asset, type Framing, type Header, type Sex } from './asset'
+import { GYM_SHORTS } from './shorts'
 import { Skin, type Weights } from './skin'
 
 export { Library, readClip } from './asset'
@@ -50,6 +51,7 @@ interface Loaded {
   group: THREE.Group
   body: THREE.BufferGeometry
   shorts: THREE.BufferGeometry
+  shortsVertices: Uint32Array
   props: [joint: number | null, object: THREE.Object3D][]
   parts: THREE.Mesh[]
 }
@@ -189,7 +191,7 @@ export class ExercisePlayer {
     }
     // No floor tint: the stage must remain the project's exact #000000 black.
     this.scene.add(group)
-    this.loaded = { skin, group, body, shorts: shorts.geometry, props, parts }
+    this.loaded = { skin, group, body, shorts: shorts.geometry, shortsVertices: shorts.vertices, props, parts }
 
     this.clock = 0
     this.last = 0
@@ -225,7 +227,6 @@ export class ExercisePlayer {
     this.draw()
     this.wake()
   }
-
 
   /** Move to a mistake form. `wrong` picks the mistake or the good form. */
   compare(mistake: Mistake | null, wrong = true) {
@@ -367,7 +368,10 @@ export class ExercisePlayer {
         .replace('#include <common>', '#include <common>\nattribute vec3 tattoo;\nvarying vec3 vTattoo;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTattoo = tattoo;')
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vTattoo;\nuniform sampler2D tattoo_map;')
+        .replace(
+          '#include <common>',
+          '#include <common>\nvarying vec3 vTattoo;\nuniform sampler2D tattoo_map;',
+        )
         .replace(
           '#include <map_fragment>',
           `#include <map_fragment>
@@ -385,7 +389,7 @@ export class ExercisePlayer {
 
   private draw() {
     if (!this.loaded) return
-    const { skin, body, shorts, props, parts } = this.loaded
+    const { skin, body, shorts, shortsVertices, props, parts } = this.loaded
     skin.pose(this.frame, this.weights)
     const position = body.getAttribute('position').array as Float32Array
     const normal = body.getAttribute('normal').array as Float32Array
@@ -398,6 +402,16 @@ export class ExercisePlayer {
     }
     body.getAttribute('position').needsUpdate = true
     body.getAttribute('normal').needsUpdate = true
+    const shortsPosition = shorts.getAttribute('position').array as Float32Array
+    const shortsNormal = shorts.getAttribute('normal').array as Float32Array
+    shortsVertices.forEach((id, i) => {
+      const k = 3 * id
+      const offset = skin.shorts[k + 2]
+      for (let c = 0; c < 3; c++) {
+        shortsPosition[3 * i + c] = skin.points[k + c] + skin.normals[k + c] * offset
+        shortsNormal[3 * i + c] = skin.normals[k + c]
+      }
+    })
     shorts.getAttribute('position').needsUpdate = true
     shorts.getAttribute('normal').needsUpdate = true
     for (const [joint, object] of props) {
@@ -563,32 +577,50 @@ function equipmentColor(source: number) {
 
 
 /**
- * Smooth lofted gym shorts built in shorts.ts and skinned in Skin. The hip
- * section and two tubular legs have exact horizontal waist/hem loops and a
- * flattened front, avoiding the jagged skirt/pouch read of a body-triangle
- * shell. Vertex colour is only a subtle waistband/hem/seam shade; the grey
- * itself stays uniform under the scene lights.
+ * A deformable clothing shell derived from the body's own pelvis/thigh
+ * triangles. It is offset along the posed normals, so the waistband and leg
+ * hems move with the avatar instead of looking like paint. The female shell
+ * stays tight; the male shell has a little more room at the leg opening.
  */
 function shortsMesh(skin: Skin, sex: Sex) {
+  const compact = new Map<number, number>()
+  const vertices: number[] = []
+  const indices: number[] = []
+  const vertex = (id: number) => {
+    let index = compact.get(id)
+    if (index === undefined) {
+      index = vertices.length
+      compact.set(id, index)
+      vertices.push(id)
+    }
+    return index
+  }
+  for (let i = 0; i < skin.triangles.length; i += 3) {
+    const a = skin.triangles[i]
+    const b = skin.triangles[i + 1]
+    const c = skin.triangles[i + 2]
+    if (skin.shorts[3 * a] > 0.5 && skin.shorts[3 * b] > 0.5 && skin.shorts[3 * c] > 0.5) {
+      indices.push(vertex(a), vertex(b), vertex(c))
+    }
+  }
   const geometry = new THREE.BufferGeometry()
-  // Share Skin's arrays: pose() rewrites them in place every frame.
-  geometry.setAttribute('position', new THREE.BufferAttribute(skin.shortsPoints, 3))
-  geometry.setAttribute('normal', new THREE.BufferAttribute(skin.shortsNormals, 3))
-  const colors = new Float32Array(skin.shortsShade.length * 3)
-  const base = new THREE.Color(sex === 'female' ? 0x858d96 : 0x7d858e)
-  const band = new THREE.Color(0x59616a)
+  geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(vertices.length * 3), 3))
+  geometry.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(vertices.length * 3), 3))
+  const colors = new Float32Array(vertices.length * 3)
+  const base = new THREE.Color(sex === 'female' ? GYM_SHORTS.female : GYM_SHORTS.male)
+  const band = new THREE.Color(GYM_SHORTS.band)
   const color = new THREE.Color()
-  skin.shortsShade.forEach((shade, i) => {
-    color.copy(base).lerp(band, shade * 0.55)
+  vertices.forEach((id, i) => {
+    color.copy(base).lerp(band, skin.shorts[3 * id + 1] * GYM_SHORTS.bandStrength)
     colors.set([color.r, color.g, color.b], 3 * i)
   })
   geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3))
-  geometry.setIndex(new THREE.BufferAttribute(skin.shortsIndices, 1))
+  geometry.setIndex(indices)
   const mesh = new THREE.Mesh(
     geometry,
     new THREE.MeshStandardMaterial({
       vertexColors: true,
-      roughness: 0.94,
+      roughness: GYM_SHORTS.roughness,
       metalness: 0,
       side: THREE.DoubleSide,
     }),
@@ -596,7 +628,7 @@ function shortsMesh(skin: Skin, sex: Sex) {
   mesh.frustumCulled = false
   mesh.renderOrder = 1
   mesh.name = sex === 'female' ? 'grey-tight-gym-shorts' : 'grey-short-gym-shorts'
-  return { mesh, geometry }
+  return { mesh, geometry, vertices: new Uint32Array(vertices) }
 }
 
 function equipment(asset: Asset<Header>) {
