@@ -43,6 +43,14 @@ const vb = new Vector3()
  * around the axilla is pulled gently toward the ribcage as that arm rises.
  * The correction is procedural and side-specific, so it follows every clip
  * and both bodies without modifying the licensed binary assets.
+ *
+ * Arm elevation alone is not enough to identify an overhead pose: in an
+ * incline bench press the humerus also points partly toward the head in
+ * torso-local coordinates, but the source deformation is already natural
+ * there and applying this correction spreads the upper arm/lat into broad
+ * "wings". The correction therefore fades in only as the torso itself is
+ * upright, preserving seated/standing overhead work while leaving lying
+ * and reclined presses on the original skinning.
  */
 export const ARMPIT_CORRECTION = Object.freeze({
   torsoBlend: 0.42,
@@ -51,6 +59,12 @@ export const ARMPIT_CORRECTION = Object.freeze({
   depth: 0.05,
   elevationStart: 0.02,
   elevationFull: 0.72,
+  // World-space Y of the torso's local up axis. Incline presses measure
+  // about 0.53-0.68 here; the most reclined true overhead control (cable
+  // overhead extension) measures about 0.83, and seated/standing overhead
+  // work is close to 1.
+  torsoUprightStart: 0.7,
+  torsoUprightFull: 0.86,
 })
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value))
@@ -67,6 +81,14 @@ const band = (value: number, outerFrom: number, innerFrom: number, innerTo: numb
  */
 export const armpitElevationFactor = (localY: number) =>
   smoothstep(ARMPIT_CORRECTION.elevationStart, ARMPIT_CORRECTION.elevationFull, localY)
+
+/**
+ * Correction amount for torso orientation: 0 lying/reclined, 1 upright.
+ * This distinguishes a reclined press from a true overhead pose even when
+ * both have a similar humerus direction relative to the torso.
+ */
+export const armpitTorsoFactor = (torsoUpY: number) =>
+  smoothstep(ARMPIT_CORRECTION.torsoUprightStart, ARMPIT_CORRECTION.torsoUprightFull, torsoUpY)
 
 function rotation(m: ArrayLike<number>, k: number, out: Quaternion) {
   matrix.set(m[k], m[k + 1], m[k + 2], 0, m[k + 4], m[k + 5], m[k + 6], 0, m[k + 8], m[k + 9], m[k + 10], 0, 0, 0, 0, 1)
@@ -574,6 +596,9 @@ export class Skin {
     const r10 = now[k + 4], r11 = now[k + 5], r12 = now[k + 6], ty = now[k + 7]
     const r20 = now[k + 8], r21 = now[k + 9], r22 = now[k + 10], tz = now[k + 11]
 
+    const torsoFactor = armpitTorsoFactor(r11 / (Math.hypot(r01, r11, r21) || 1))
+    if (!torsoFactor) return
+
     const elevation = [0, 0]
     for (let sideIndex = 0; sideIndex < 2; sideIndex++) {
       const upper = this.upperJoints[sideIndex]
@@ -584,11 +609,13 @@ export class Skin {
       apply(now, 12 * upper, shoulderPivot, va)
       apply(now, 12 * upper, elbowPivot, vb).sub(va)
       // Upper-arm direction in torso-local coordinates: about -1 with the
-      // arm hanging, 0 at shoulder height and +1 overhead, regardless of
-      // whether the whole body is standing, seated, bent or lying down.
+      // arm hanging, 0 at shoulder height and +1 overhead. Torso uprightness
+      // is applied separately above so a reclined press, whose humerus can
+      // also point partly toward the head locally, is not mistaken for a
+      // standing/seated overhead pose.
       const localY = r01 * vb.x + r11 * vb.y + r21 * vb.z
       const length = vb.length() || 1
-      elevation[sideIndex] = armpitElevationFactor(localY / length)
+      elevation[sideIndex] = torsoFactor * armpitElevationFactor(localY / length)
     }
     if (!elevation[0] && !elevation[1]) return
 
