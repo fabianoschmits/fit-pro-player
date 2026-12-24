@@ -9,7 +9,12 @@ This feature vendors the four web player files from
 Scope of this rollout:
 
 - The 3D avatar replaces only the animation inside workout execution, and
-  only for the seven FPP exercises mapped in `catalog.js`.
+  only for the 126 current sprite exercises mapped in `catalog.js`
+  (101 exact, 22 close and 3 ambiguous-but-accepted after checking the FPP
+  sprite/instructions against the clip). The other 30 current sprite
+  exercises stay on the sprite for now; `EXERCISE_3D_SPRITE_ONLY` records why
+  each candidate would change equipment, grip, position, load or movement, or
+  has no equivalent. No new catalogue exercises were added in this rollout.
 - Catalogue, detail, picker, configuration, plans, editor, history, sharing,
   professional screens and periodization keep the current sprite/BodyMap.
 - The rest of the execution screen and its controls are unchanged. The only
