@@ -39,14 +39,17 @@ Player patches:
 - playback speed clamped to 0.25–2 in the render tick;
 - wake guard after dispose;
 - white avatar material on an absolute-black scene/media block in both app
-  themes, with graphite/teal equipment and visible muscle highlights;
+  themes, with graphite/teal equipment and no worked-muscle paint or
+  highlight on the body (worked muscles stay in Media's existing popup);
 - black “FFP” lettering, derived from the letterforms in the project's real
   brand logo, projected in rest-pose coordinates onto the avatar's anatomical
   left chest for both bodies so it follows chest deformation;
-- a deformable grey gym-shorts shell derived from the pelvis/thigh triangles
-  and offset along the posed normals, with waistband, side-seam and leg-hem
-  shading. The female shell is tight; the male shell opens a little more at
-  the leg.
+- smooth lofted grey gym shorts (continuous hip section plus two tubular
+  legs) skinned to the pelvis/thigh joints, with exact horizontal waist/hem
+  loops, a flattened front and subtle waistband/seam/hem shading. This
+  replaced a body-triangle shell whose jagged edges, flared sides and central
+  pouch read as a skirt. The female pair is tight; the male pair is very
+  short with only a slightly roomier leg opening.
 
 Binary clips, rigs, equipment and skins are not committed. The root
 `scripts/fetch-exercise-3d.mjs` downloads only the mapped subset from the

@@ -20,7 +20,7 @@ async function openExecution(page, state) {
 }
 
 test('mapped exercises use 3D only in workout execution, locked by default', async ({ page }) => {
-  test.setTimeout(240000)
+  test.setTimeout(360000)
   await page.setViewportSize({ width: 390, height: 844 })
   const state = stateFixture()
   state.mediaSize = 'full'
@@ -51,6 +51,8 @@ test('mapped exercises use 3D only in workout execution, locked by default', asy
     await expect(rotationButton).toHaveText('')
     await expect(rotationButton).toHaveAttribute('aria-pressed', 'false')
     await expect(media).toHaveAttribute('data-exercise-3d-shorts', 'grey-short')
+    await expect(media).toHaveAttribute('data-exercise-3d-shorts-style', 'smooth-lofted')
+  await expect(media).toHaveAttribute('data-exercise-3d-muscle-highlight', 'none')
     await expect(rotationButton).toHaveCSS('border-top-width', '0px')
     await expect(rotationButton).toHaveCSS('border-right-width', '0px')
     await expect(rotationButton).toHaveCSS('border-bottom-width', '0px')
@@ -66,6 +68,10 @@ test('mapped exercises use 3D only in workout execution, locked by default', asy
     if (index === 0) {
       // Existing execution options remain in place.
       await expect(page.locator('.wp-media-card .media-muscles')).toBeVisible()
+      await page.locator('.wp-media-card .media-muscles').click()
+      await expect(page.locator('.media-muscles-pop')).toBeVisible()
+      await page.locator('.media-muscles-close').click()
+      await expect(page.locator('.media-muscles-pop')).toHaveCount(0)
       await expect(page.locator('.wp-media-card .media-playback')).toBeVisible()
       await expect(page.locator('.wp-current-controls')).toBeVisible()
     }
@@ -93,6 +99,8 @@ test('female light execution unlocks rotation and falls back when the clip fails
   const media = page.locator('[data-exercise-3d="0334"]')
   await expect(media).toHaveAttribute('data-exercise-3d-sex', 'female')
   await expect(media).toHaveAttribute('data-exercise-3d-shorts', 'grey-tight-short')
+  await expect(media).toHaveAttribute('data-exercise-3d-shorts-style', 'smooth-lofted')
+  await expect(media).toHaveAttribute('data-exercise-3d-muscle-highlight', 'none')
   await expect.poll(() => media.getAttribute('data-exercise-3d-status'), { timeout: 30000 }).toBe('ready')
   await expect(media).toHaveCSS('background-color', 'rgb(0, 0, 0)')
 

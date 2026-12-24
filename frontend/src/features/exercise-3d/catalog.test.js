@@ -20,6 +20,12 @@ describe('exercise 3D execution catalogue', () => {
     })
   })
 
+  it('carries no worked-muscle paint metadata for the avatar', () => {
+    for (const entry of Object.values(EXERCISE_3D_EXECUTION)) {
+      expect(entry).not.toHaveProperty('muscles')
+    }
+  })
+
   it('does not enable 3D for unmapped or pilot-only exercises', () => {
     expect(hasExercise3d({ id: '0025' })).toBe(true)
     expect(hasExercise3d({ id: '0043' })).toBe(false) // squat was pilot-only
