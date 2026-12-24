@@ -118,7 +118,9 @@ test('mapped exercises use auto-orbit 3D in workout execution, locked by default
     { id: '0006', sets: 1, reps: 10, weight: 20 },
   ]
   await page.route('**/exercise-3d/**/clips/barbell-bench-press-male.bin', async route => {
-    await new Promise(resolve => setTimeout(resolve, 10000))
+    // Long enough to observe the black loading state, but below the 7s
+    // per-asset timeout that intentionally aborts and retries stalled loads.
+    await new Promise(resolve => setTimeout(resolve, 5000))
     await route.continue()
   })
   await openExecution(page, state)

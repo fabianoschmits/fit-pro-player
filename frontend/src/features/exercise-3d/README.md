@@ -88,8 +88,13 @@ Player patches:
   the humerus and form a round ball under raised arms. A mesh-smoothed
   rest-pose axilla mask is therefore blended back toward the ribcage in
   proportion to each arm's elevation above shoulder height, preserving the
-  front pectoral/tattoo and leaving low-arm poses unchanged. This covers
-  every rig variant and both bodies without editing the binary assets.
+  front pectoral/tattoo and leaving low-arm poses unchanged. The correction
+  also fades by torso uprightness: an incline bench press has a similar
+  torso-local humerus direction to an overhead pose, but its original
+  deformation is natural and the correction would spread the upper arm/lat
+  into broad wings, so lying/reclined presses keep the original skinning
+  while seated/standing overhead work keeps the armpit correction. This
+  covers every rig variant and both bodies without editing binary assets.
 
 Binary clips, rigs, equipment and skins are not committed. The root
 `scripts/fetch-exercise-3d.mjs` downloads only the mapped subset from the
