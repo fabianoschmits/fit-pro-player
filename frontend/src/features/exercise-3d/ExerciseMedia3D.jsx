@@ -11,6 +11,8 @@ import './exercise-media-3d.css'
 // block, regardless of the surrounding app theme.
 const AVATAR_BACKGROUND = 0x000000
 const LOAD_TIMEOUT_MS = 15000
+const MAX_LOAD_ATTEMPTS = 5
+const RECOVERY_DELAYS_MS = [4000, 10000, 20000, 30000]
 const preloadedClips = new Set()
 
 // Collapsed rows/cards keep their previous BodyMap/sprite thumbnails and do
@@ -20,10 +22,14 @@ const preloadedClips = new Set()
 // The newest principal/expanded media preempts older equal-priority media;
 // a revoked surface reacquires a slot when the expanded one closes.
 export const EXERCISE_3D_MAX_ACTIVE_PLAYERS = (() => {
-  if (typeof window === 'undefined') return 6
+  if (typeof window === 'undefined') return 4
   const coarse = window.matchMedia?.('(pointer: coarse)')?.matches
   const narrow = Math.min(window.innerWidth || 0, window.innerHeight || 0) < 760
-  return coarse || narrow ? 6 : 8
+  // iOS can drop WebGL contexts well before the desktop limit when several
+  // expanded sheets remain mounted behind the current one. Four principal
+  // players are enough for execution plus stacked expanded surfaces and
+  // materially reduce context-loss fallbacks on phones.
+  return coarse || narrow ? 4 : 6
 })()
 
 const SLOT_PRIORITY = { execution: 100, media: 80, preview: 80, thumb: 20 }
@@ -144,17 +150,20 @@ export function preloadExercise3d(exercise, sex) {
 let webglSupport
 function webglAvailable() {
   if (!window.WebGLRenderingContext) return false
-  if (webglSupport !== undefined) return webglSupport
+  if (webglSupport) return true
   try {
     const canvas = document.createElement('canvas')
     const context = window.WebGLRenderingContext && (canvas.getContext('webgl2') || canvas.getContext('webgl'))
-    webglSupport = Boolean(context)
+    // Only cache success. A failed probe can simply mean the phone had too
+    // many live contexts at that instant; caching false would trap every
+    // later expanded exercise on the old sprite for the whole session.
+    webglSupport = Boolean(context) || undefined
     // The probe must not consume one of the scarce live contexts.
     context?.getExtension?.('WEBGL_lose_context')?.loseContext()
   } catch {
-    webglSupport = false
+    webglSupport = undefined
   }
-  return webglSupport
+  return Boolean(webglSupport)
 }
 
 function useReducedMotion() {
@@ -202,6 +211,10 @@ export default function ExerciseMedia3D({
   const [slotGranted, setSlotGranted] = useState(false)
   const [failedKey, setFailedKey] = useState(null)
   const [loadRetry, setLoadRetry] = useState(0)
+  const [recoveryCycle, setRecoveryCycle] = useState(0)
+  const attemptsRef = useRef(0)
+  const lastRecoveryAtRef = useRef(0)
+  const previousVisibleRef = useRef(true)
   const [errorReason, setErrorReason] = useState(null)
   const [canvasGeneration, setCanvasGeneration] = useState(0)
   const [documentVisible, setDocumentVisible] = useState(() => !document.hidden)
@@ -251,6 +264,59 @@ export default function ExerciseMedia3D({
   }, [])
 
   useEffect(() => {
+    attemptsRef.current = 0
+    setRecoveryCycle(0)
+    setFailedKey(current => current === loadKey ? current : null)
+  }, [loadKey])
+
+  useEffect(() => {
+    if (!failed) return undefined
+    let recovered = false
+    const recover = () => {
+      if (recovered || document.hidden) return
+      const now = Date.now()
+      if (now - lastRecoveryAtRef.current < 1500) return
+      recovered = true
+      lastRecoveryAtRef.current = now
+      attemptsRef.current = 0
+      setErrorReason(null)
+      setFailedKey(null)
+      setStatus('idle')
+      setLoadRetry(value => value + 1)
+    }
+    const delay = RECOVERY_DELAYS_MS[Math.min(recoveryCycle, RECOVERY_DELAYS_MS.length - 1)]
+    const timer = window.setTimeout(() => {
+      setRecoveryCycle(value => value + 1)
+      recover()
+    }, delay)
+    window.addEventListener('online', recover)
+    window.addEventListener('focus', recover)
+    window.addEventListener('pageshow', recover)
+    document.addEventListener('visibilitychange', recover)
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('online', recover)
+      window.removeEventListener('focus', recover)
+      window.removeEventListener('pageshow', recover)
+      document.removeEventListener('visibilitychange', recover)
+    }
+  }, [failed, recoveryCycle])
+
+  useEffect(() => {
+    const wasVisible = previousVisibleRef.current
+    previousVisibleRef.current = visible
+    if (!failed || wasVisible || !visible || document.hidden) return
+    const now = Date.now()
+    if (now - lastRecoveryAtRef.current < 1500) return
+    lastRecoveryAtRef.current = now
+    attemptsRef.current = 0
+    setErrorReason(null)
+    setFailedKey(null)
+    setStatus('idle')
+    setLoadRetry(value => value + 1)
+  }, [failed, visible])
+
+  useEffect(() => {
     if (!entry || failed) {
       setSlotGranted(false)
       if (!failed) setStatus(current => current === 'error' ? current : 'idle')
@@ -276,14 +342,22 @@ export default function ExerciseMedia3D({
     let retryTimer = null
     let loadRequest = null
     let releaseLoad = null
-    const scheduleRetry = reason => {
-      if (!alive || expired) return false
-      if (loadRetry >= 3) return false
-      setErrorReason(reason)
+    const fail = reason => {
+      if (!alive) return
+      setErrorReason(String(reason || 'load-error').slice(0, 120))
+      setFailedKey(loadKey)
+      setStatus('error')
+    }
+    const scheduleRetry = (reason, allowExpired = false) => {
+      if (!alive || (expired && !allowExpired)) return false
+      if (attemptsRef.current >= MAX_LOAD_ATTEMPTS) return false
+      attemptsRef.current += 1
+      const delay = Math.min(4000, 350 * (2 ** (attemptsRef.current - 1)))
+      setErrorReason(String(reason || 'load-error').slice(0, 120))
       setStatus('loading')
       retryTimer = window.setTimeout(() => {
         if (alive) setLoadRetry(value => value + 1)
-      }, 350)
+      }, delay)
       return true
     }
     // A disposed player force-loses its WebGL context; reusing that canvas
@@ -312,11 +386,7 @@ export default function ExerciseMedia3D({
           if (playerRef.current === player) playerRef.current = null
           player?.dispose()
           release()
-          if (alive) {
-            setErrorReason('load-timeout')
-            setFailedKey(loadKey)
-            setStatus('error')
-          }
+          if (alive && !scheduleRetry('load-timeout', true)) fail('load-timeout')
         }, LOAD_TIMEOUT_MS)
         const { ExercisePlayer } = await import('./player/index.ts')
         if (!alive || expired || !canvasRef.current) { release(); return }
@@ -331,11 +401,7 @@ export default function ExerciseMedia3D({
           onContextLost: () => {
             if (!alive || expired) return
             if (playerRef.current === player) playerRef.current = null
-            if (!scheduleRetry('webgl-context-lost')) {
-              setErrorReason('webgl-context-lost')
-              setFailedKey(loadKey)
-              setStatus('error')
-            }
+            if (!scheduleRetry('webgl-context-lost')) fail('webgl-context-lost')
           },
         })
         playerRef.current = player
@@ -348,9 +414,28 @@ export default function ExerciseMedia3D({
           return
         }
         if (!loaded) throw new Error('Carregamento substituído.')
-        player.resize()
-        if (!player.hasVisiblePixels()) throw new Error('render-black')
+        // An expanding sheet can report a zero-sized canvas for a few frames.
+        // Wait for the real box and a lit render before declaring the load
+        // black; otherwise a timing race consumes retries and falls back to
+        // the sprite even though the clip itself loaded correctly.
+        let visiblePixels = false
+        const pixelDeadline = Date.now() + 3000
+        while (alive && !expired && Date.now() <= pixelDeadline) {
+          player.resize()
+          visiblePixels = player.hasVisiblePixels()
+          if (visiblePixels) break
+          await new Promise(resolve => window.setTimeout(resolve, 120))
+        }
+        if (!alive || expired) {
+          player.dispose()
+          release()
+          return
+        }
+        if (!visiblePixels) throw new Error('render-black')
         window.clearTimeout(timeout)
+        attemptsRef.current = 0
+        setRecoveryCycle(0)
+        setErrorReason(null)
         player.setRotationLocked(true)
         setStatus('ready')
         release()
@@ -359,15 +444,16 @@ export default function ExerciseMedia3D({
         if (timeout) window.clearTimeout(timeout)
         releaseLoad?.()
         if (!alive || expired) return
-        // A superseded load, a lost WebGL context, or a first render that
-        // produced only black pixels is transient (common when an expanded
-        // sheet replaces other canvases on iOS): retry on a fresh canvas
-        // instead of leaving a permanent black stage or falling back early.
-        const message = String(error?.message || '')
-        if ((message.includes('substituído') || message.includes('render-black') || message.includes('context')) && scheduleRetry(message.slice(0, 120))) return
-        setErrorReason(String(error?.message || error || 'load-error').slice(0, 120))
-        setFailedKey(loadKey)
-        setStatus('error')
+        // Network/SW hiccups, superseded loads, lost WebGL contexts and a
+        // first black render are all transient in the reported flow: the
+        // avatar appears once, then the old sprite returns on revisit.
+        // Retry every load failure on a fresh canvas with backoff. Only a
+        // failure that survives the whole attempt budget may show fallback,
+        // and the recovery effect above retries that state again instead of
+        // trapping this mounted surface on the sprite.
+        const message = String(error?.message || error || 'load-error')
+        if (scheduleRetry(message)) return
+        fail(message)
       })
     return () => {
       alive = false
