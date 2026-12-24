@@ -22,11 +22,51 @@ interface Path {
   parts: Float32Array | null
 }
 
+interface ArmpitMask {
+  vertices: Uint32Array
+  strength: Float32Array
+  upper: Float32Array
+  lift: Float32Array
+  side: Int8Array
+}
+
 const matrix = new Matrix4()
 const qa = new Quaternion()
 const qb = new Quaternion()
 const va = new Vector3()
 const vb = new Vector3()
+
+/**
+ * Corrective armpit deformation. The source skin weights tie the lateral
+ * ribcage/lat insertion too strongly to the humerus, so overhead poses form
+ * a round ball under each arm instead of a concave armpit. A rest-pose mask
+ * around the axilla is pulled gently toward the ribcage as that arm rises.
+ * The correction is procedural and side-specific, so it follows every clip
+ * and both bodies without modifying the licensed binary assets.
+ */
+export const ARMPIT_CORRECTION = Object.freeze({
+  torsoBlend: 0.42,
+  inward: 0.03,
+  lift: 0.01,
+  depth: 0.05,
+  elevationStart: 0.02,
+  elevationFull: 0.72,
+})
+
+const clamp01 = (value: number) => Math.min(1, Math.max(0, value))
+const smoothstep = (from: number, to: number, value: number) => {
+  const t = clamp01((value - from) / (to - from))
+  return t * t * (3 - 2 * t)
+}
+const band = (value: number, outerFrom: number, innerFrom: number, innerTo: number, outerTo: number) =>
+  smoothstep(outerFrom, innerFrom, value) * (1 - smoothstep(innerTo, outerTo, value))
+
+/**
+ * Correction amount for an upper-arm direction in torso-local coordinates:
+ * -1 hanging, 0 at shoulder height and +1 overhead.
+ */
+export const armpitElevationFactor = (localY: number) =>
+  smoothstep(ARMPIT_CORRECTION.elevationStart, ARMPIT_CORRECTION.elevationFull, localY)
 
 function rotation(m: ArrayLike<number>, k: number, out: Quaternion) {
   matrix.set(m[k], m[k + 1], m[k + 2], 0, m[k + 4], m[k + 5], m[k + 6], 0, m[k + 8], m[k + 9], m[k + 10], 0, 0, 0, 0, 1)
@@ -91,6 +131,8 @@ function makeJoint(name: string, rig: string, torso: boolean): Joint {
  * It knows nothing about the scene, so it also runs in tests and workers.
  */
 export class Skin {
+  private static readonly armpitCache = new Map<string, ArmpitMask>()
+
   readonly frames: number
   /** Vertices of the seamless skin, three numbers each. */
   readonly points: Float32Array
@@ -124,6 +166,15 @@ export class Skin {
   private readonly rest: Float32Array
   private readonly real: Float64Array
   private readonly dual: Float64Array
+  private readonly armpitVertices: Uint32Array
+  private readonly armpitStrength: Float32Array
+  private readonly armpitUpper: Float32Array
+  private readonly armpitLift: Float32Array
+  private readonly armpitSide: Int8Array
+  private readonly torsoJoint: number
+  private readonly upperJoints: [number, number]
+  private readonly elbowJoints: [number, number]
+  private readonly bodyScale: number
 
   constructor(
     readonly clip: Asset<ClipHeader>,
@@ -133,6 +184,10 @@ export class Skin {
     const names = rig.header.joints
     const n = names.length
     this.joints = names.map((name) => makeJoint(name, h.rig, names.includes('spine')))
+    this.torsoJoint = names.indexOf('chest') >= 0 ? names.indexOf('chest') : names.indexOf('spine')
+    this.upperJoints = [names.indexOf('upperL'), names.indexOf('upperR')]
+    this.elbowJoints = [names.indexOf('fore0L'), names.indexOf('fore0R')]
+    this.bodyScale = (h.rig.endsWith('-female') ? 1.71 : 1.82) / 1.82
     this.propJoints = (h.propJoints ?? []).map((name) => {
       const index = names.indexOf(name)
       if (index < 0) throw new Error(`Unknown joint "${name}"`)
@@ -209,16 +264,29 @@ export class Skin {
     const centerY = female ? 1.325 : 1.39
     const width = female ? 0.102 : 0.116
     const height = width * 160 / 512
+    const cachedArmpit = Skin.armpitCache.get(h.rig)
+    const armpitVertices: number[] = []
+    const armpitStrength: number[] = []
+    const armpitUpper: number[] = []
+    const armpitLift: number[] = []
     for (let i = 0, c = 0; i < this.spans.length; i++) {
       let chest = 0
       let lower = 0
       let arm = 0
+      let upperLeft = 0
+      let upperRight = 0
+      let torso = 0
+      let distal = 0
       for (let j = 0; j < this.spans[i]; j++, c++) {
         const name = names[this.bones[c]]
         const weight = this.bind[4 * c + 3]
         if (name === 'chest' || name === 'spine') chest += weight
         if (name === 'pelvis' || name === 'thighL' || name === 'thighR') lower += weight
         if (/^(upper|fore|grip)/.test(name)) arm += weight
+        if (name === 'upperL' || name === 'upperSideL') upperLeft += weight
+        if (name === 'upperR' || name === 'upperSideR') upperRight += weight
+        if (name === 'chest' || name === 'spine' || name === 'pelvis' || name.startsWith('ribs')) torso += weight
+        if (/^(fore|grip)/.test(name)) distal += weight
       }
       const x = this.rest[3 * i]
       const y = this.rest[3 * i + 1]
@@ -240,7 +308,39 @@ export class Skin {
       this.shorts[3 * i] = inShorts ? 1 : 0
       this.shorts[3 * i + 1] = shade
       this.shorts[3 * i + 2] = female ? 0.0055 + down * 0.0015 : 0.008 + down * 0.008
+
+      // Rest-pose axilla mask. Coordinates are measured from the shoulder
+      // pivot and scaled to the male reference height. The strongest region
+      // is the posterior/lateral lat-serratus transition below the deltoid;
+      // the front chest fades out so the pectoral volume and tattoo remain.
+      const side = x < 0 ? -1 : 1
+      const upperJoint = this.joints[side < 0 ? this.upperJoints[0] : this.upperJoints[1]]
+      const pivot = upperJoint?.pivot
+      if (!cachedArmpit && pivot) {
+        const dx = (Math.abs(x) - Math.abs(pivot.x)) / this.bodyScale
+        const dy = (y - pivot.y) / this.bodyScale
+        const dz = (z - pivot.z) / this.bodyScale
+        const lateral = band(dx, -0.085, -0.04, 0.035, 0.09)
+        const vertical = band(dy, -0.42, -0.3, -0.18, 0.05)
+        // Posterior/lateral axilla is the deforming region. Fade strongly
+        // across the front pectoral so its volume and the FFP tattoo, which
+        // sits on the front chest, are not pulled sideways.
+        let depth = 1 - 0.86 * smoothstep(0.02, 0.13, dz)
+        if (z > 0.032 * this.bodyScale && Math.abs(x) < 0.175 * this.bodyScale) depth *= 0.05
+        const upper = side < 0 ? upperLeft : upperRight
+        const transition = clamp01(upper + torso - distal * 1.6)
+        const strength = lateral * vertical * depth * transition
+        if (strength > 0.015) {
+          armpitVertices.push(i)
+          armpitStrength.push(strength)
+          armpitUpper.push(clamp01(upper))
+          // Lower lat/serratus vertices also travel a little upward, making
+          // a diagonal stretch instead of a pinched horizontal dent.
+          armpitLift.push(band(dy, -0.45, -0.32, -0.13, -0.035))
+        }
+      }
     }
+    // The armpit mask is smoothed over the mesh below, once triangles exist.
 
     const source = rig.array('indices', Uint16Array)
     const faces = clip.array('faces', Uint16Array)
@@ -251,6 +351,80 @@ export class Skin {
     this.indices = new Uint16Array(source.length)
     order.forEach((f, i) => this.indices.set(source.subarray(3 * f, 3 * f + 3), 3 * i))
     this.triangles = this.indices.map((i) => this.weld[i])
+
+    const armpitMask = cachedArmpit ?? (() => {
+      // Smooth the corrective mask along the skin. A purely spatial mask has
+      // a visible step where it ends at the deltoid/lat boundary; spreading it
+      // over neighbouring triangles turns that step into a gradual anatomical
+      // transition. Upper-arm weight and lift are smoothed with it.
+      const maskStrength = new Float32Array(this.spans.length)
+      const maskUpper = new Float32Array(this.spans.length)
+      const maskLift = new Float32Array(this.spans.length)
+      armpitVertices.forEach((vertex, index) => {
+        maskStrength[vertex] = armpitStrength[index]
+        maskUpper[vertex] = armpitUpper[index]
+        maskLift[vertex] = armpitLift[index]
+      })
+      const neighbours: number[][] = Array.from({ length: this.spans.length }, () => [])
+      for (let i = 0; i < this.triangles.length; i += 3) {
+        const a = this.triangles[i]
+        const b = this.triangles[i + 1]
+        const c = this.triangles[i + 2]
+        neighbours[a].push(b, c)
+        neighbours[b].push(a, c)
+        neighbours[c].push(a, b)
+      }
+      for (let iteration = 0; iteration < 3; iteration++) {
+        const nextStrength = new Float32Array(maskStrength)
+        const nextUpper = new Float32Array(maskUpper)
+        const nextLift = new Float32Array(maskLift)
+        for (let vertex = 0; vertex < neighbours.length; vertex++) {
+          if (!maskStrength[vertex] && !neighbours[vertex].some((near) => maskStrength[near] > 0)) continue
+          let strength = maskStrength[vertex]
+          let upper = maskUpper[vertex]
+          let lift = maskLift[vertex]
+          for (const near of neighbours[vertex]) {
+            strength += maskStrength[near]
+            upper += maskUpper[near]
+            lift += maskLift[near]
+          }
+          const count = neighbours[vertex].length + 1
+          nextStrength[vertex] = maskStrength[vertex] * 0.55 + (strength / count) * 0.45
+          nextUpper[vertex] = maskUpper[vertex] * 0.55 + (upper / count) * 0.45
+          nextLift[vertex] = maskLift[vertex] * 0.55 + (lift / count) * 0.45
+        }
+        maskStrength.set(nextStrength)
+        maskUpper.set(nextUpper)
+        maskLift.set(nextLift)
+      }
+      const smoothedVertices: number[] = []
+      const smoothedStrength: number[] = []
+      const smoothedUpper: number[] = []
+      const smoothedLift: number[] = []
+      const smoothedSide: number[] = []
+      for (let vertex = 0; vertex < maskStrength.length; vertex++) {
+        const strength = Math.pow(maskStrength[vertex], 1.18)
+        if (strength <= 0.01) continue
+        smoothedVertices.push(vertex)
+        smoothedStrength.push(strength)
+        smoothedUpper.push(clamp01(maskUpper[vertex]))
+        smoothedLift.push(clamp01(maskLift[vertex]))
+        smoothedSide.push(this.rest[3 * vertex] < 0 ? -1 : 1)
+      }
+      return {
+        vertices: new Uint32Array(smoothedVertices),
+        strength: new Float32Array(smoothedStrength),
+        upper: new Float32Array(smoothedUpper),
+        lift: new Float32Array(smoothedLift),
+        side: new Int8Array(smoothedSide),
+      }
+    })()
+    if (!cachedArmpit) Skin.armpitCache.set(h.rig, armpitMask)
+    this.armpitVertices = armpitMask.vertices
+    this.armpitStrength = armpitMask.strength
+    this.armpitUpper = armpitMask.upper
+    this.armpitLift = armpitMask.lift
+    this.armpitSide = armpitMask.side
   }
 
   /** Forms this clip can show besides "good". */
@@ -388,6 +562,63 @@ export class Skin {
       points[3 * i] = x
       points[3 * i + 1] = y
       points[3 * i + 2] = z
+    }
+    this.correctArmpits()
+  }
+
+  private correctArmpits() {
+    const { joints, now, points, rest, armpitVertices, armpitStrength, armpitUpper, armpitLift, armpitSide } = this
+    if (this.torsoJoint < 0 || !armpitVertices.length) return
+    const k = 12 * this.torsoJoint
+    const r00 = now[k], r01 = now[k + 1], r02 = now[k + 2], tx = now[k + 3]
+    const r10 = now[k + 4], r11 = now[k + 5], r12 = now[k + 6], ty = now[k + 7]
+    const r20 = now[k + 8], r21 = now[k + 9], r22 = now[k + 10], tz = now[k + 11]
+
+    const elevation = [0, 0]
+    for (let sideIndex = 0; sideIndex < 2; sideIndex++) {
+      const upper = this.upperJoints[sideIndex]
+      const elbow = this.elbowJoints[sideIndex]
+      const shoulderPivot = joints[upper]?.pivot
+      const elbowPivot = joints[elbow]?.pivot
+      if (upper < 0 || elbow < 0 || !shoulderPivot || !elbowPivot) continue
+      apply(now, 12 * upper, shoulderPivot, va)
+      apply(now, 12 * upper, elbowPivot, vb).sub(va)
+      // Upper-arm direction in torso-local coordinates: about -1 with the
+      // arm hanging, 0 at shoulder height and +1 overhead, regardless of
+      // whether the whole body is standing, seated, bent or lying down.
+      const localY = r01 * vb.x + r11 * vb.y + r21 * vb.z
+      const length = vb.length() || 1
+      elevation[sideIndex] = armpitElevationFactor(localY / length)
+    }
+    if (!elevation[0] && !elevation[1]) return
+
+    for (let n = 0; n < armpitVertices.length; n++) {
+      const side = armpitSide[n]
+      const amount = armpitStrength[n] * elevation[side < 0 ? 0 : 1]
+      if (amount <= 0) continue
+      const i = 3 * armpitVertices[n]
+      const dx = points[i] - tx
+      const dy = points[i + 1] - ty
+      const dz = points[i + 2] - tz
+      let localX = r00 * dx + r10 * dy + r20 * dz
+      let localY = r01 * dx + r11 * dy + r21 * dz
+      let localZ = r02 * dx + r12 * dy + r22 * dz
+      const pivot = joints[side < 0 ? this.upperJoints[0] : this.upperJoints[1]].pivot!
+      // Blend the part of the deformation that followed the humerus back
+      // toward its ribcage anchor. This is the runtime equivalent of
+      // reducing the upper-arm skin weight only in the axilla and only as
+      // the arm rises; it preserves the sculpted surface better than a
+      // uniform inward push, which pinches the arm into a narrow neck.
+      const blend = amount * armpitUpper[n] * ARMPIT_CORRECTION.torsoBlend
+      localX += (rest[i] - localX) * blend
+      localY += (rest[i + 1] - localY) * blend
+      localZ += (rest[i + 2] - localZ) * blend
+      localX -= side * ARMPIT_CORRECTION.inward * this.bodyScale * amount
+      localY += ARMPIT_CORRECTION.lift * this.bodyScale * amount * armpitLift[n]
+      localZ += (pivot.z - localZ) * ARMPIT_CORRECTION.depth * amount
+      points[i] = r00 * localX + r01 * localY + r02 * localZ + tx
+      points[i + 1] = r10 * localX + r11 * localY + r12 * localZ + ty
+      points[i + 2] = r20 * localX + r21 * localY + r22 * localZ + tz
     }
   }
 
