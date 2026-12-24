@@ -193,7 +193,7 @@ export default function ExerciseMedia3D({ ex, playing = true, fallback = null })
       data-exercise-3d-status={status}
       data-exercise-3d-rotation={rotationUnlocked ? 'unlocked' : 'locked'}
       data-exercise-3d-shorts={sex === 'female' ? 'grey-tight-short' : 'grey-short'}
-      data-exercise-3d-shorts-style="smooth-lofted"
+      data-exercise-3d-shorts-style="body-shell"
       data-exercise-3d-muscle-highlight="none"
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}

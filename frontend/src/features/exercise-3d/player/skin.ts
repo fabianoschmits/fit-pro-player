@@ -3,7 +3,6 @@
  * documented in ../README.md. */
 import { Matrix4, Quaternion, Vector3 } from 'three'
 import type { Asset, ClipHeader, RigHeader } from './asset'
-import { buildShortsGeometry } from './shorts'
 
 /** Share of each form ("good" or a mistake) in the pose. They add up to 1. */
 export type Weights = Record<string, number>
@@ -104,11 +103,8 @@ export class Skin {
   readonly triangles: Uint16Array
   /** Left-chest tattoo coordinates per seamless vertex: u, v and mask. */
   readonly tattoo: Float32Array
-  /** Smooth lofted gym shorts, deformed with the pose. */
-  readonly shortsPoints: Float32Array
-  readonly shortsNormals: Float32Array
-  readonly shortsIndices: Uint32Array
-  readonly shortsShade: Float32Array
+  /** Gym-shorts shell data per seamless vertex: mask, band shading and offset. */
+  readonly shorts: Float32Array
   /** Position of the bar, for clips with one bar. */
   readonly bar = new Vector3()
   /** Both ends of every moving part, six numbers each. */
@@ -126,8 +122,6 @@ export class Skin {
   private readonly bind: Float32Array
   private readonly arm: Uint8Array
   private readonly rest: Float32Array
-  private readonly shortsRest: Float32Array
-  private readonly shortsInfluences: [number, number][][]
   private readonly real: Float64Array
   private readonly dual: Float64Array
 
@@ -200,7 +194,14 @@ export class Skin {
     // the avatar faces +z, so its anatomical left chest is the +x side
     // (screen-right in a front view) and u grows with +x, never mirrored.
     this.tattoo = new Float32Array(this.spans.length * 3)
+    this.shorts = new Float32Array(this.spans.length * 3)
     const female = h.rig.endsWith('-female')
+    // Very short grey gym shorts. The female pair is a tight training short
+    // that follows the body closely; the male pair opens a little more at
+    // the leg. Both hems sit around mid-thigh, well above the knee, and the
+    // waistband stays at the hip rather than covering the abdomen.
+    const shortsTop = female ? 1.032 : 1.108
+    const shortsHem = female ? 0.762 : 0.802
     // Keep the lettering a little smaller than the first pass. The
     // female mark also sits slightly closer to the sternum, on the flatter
     // part of the left chest, so the final P does not fade around the curve.
@@ -210,10 +211,14 @@ export class Skin {
     const height = width * 160 / 512
     for (let i = 0, c = 0; i < this.spans.length; i++) {
       let chest = 0
+      let lower = 0
+      let arm = 0
       for (let j = 0; j < this.spans[i]; j++, c++) {
         const name = names[this.bones[c]]
         const weight = this.bind[4 * c + 3]
         if (name === 'chest' || name === 'spine') chest += weight
+        if (name === 'pelvis' || name === 'thighL' || name === 'thighR') lower += weight
+        if (/^(upper|fore|grip)/.test(name)) arm += weight
       }
       const x = this.rest[3 * i]
       const y = this.rest[3 * i + 1]
@@ -226,20 +231,16 @@ export class Skin {
       this.tattoo[3 * i + 1] = v
       this.tattoo[3 * i + 2] = inside ? 1 : 0
 
+      const inShorts = lower > 0.28 && arm < 0.2 && y >= shortsHem && y <= shortsTop
+      const down = Math.min(1, Math.max(0, (shortsTop - y) / (shortsTop - shortsHem)))
+      let shade = 0
+      if (y > shortsTop - 0.038) shade = 1 // waistband
+      else if (y < shortsHem + 0.028) shade = 0.82 // leg hem
+      else if (Math.abs(x) > (female ? 0.158 : 0.19) && Math.abs(z) < 0.028) shade = 0.38 // side seam
+      this.shorts[3 * i] = inShorts ? 1 : 0
+      this.shorts[3 * i + 1] = shade
+      this.shorts[3 * i + 2] = female ? 0.0055 + down * 0.0015 : 0.008 + down * 0.008
     }
-
-    const shorts = buildShortsGeometry(female)
-    this.shortsRest = shorts.positions
-    this.shortsPoints = new Float32Array(shorts.positions)
-    this.shortsNormals = new Float32Array(shorts.positions.length)
-    this.shortsIndices = shorts.indices
-    this.shortsShade = shorts.shade
-    this.shortsInfluences = shorts.influences.map((influences) =>
-      influences.map(({ joint, weight }) => {
-        const index = names.indexOf(joint)
-        return [index >= 0 ? index : names.indexOf('pelvis'), weight] as [number, number]
-      }),
-    )
 
     const source = rig.array('indices', Uint16Array)
     const faces = clip.array('faces', Uint16Array)
@@ -317,7 +318,6 @@ export class Skin {
     }
     this.bend()
     this.shade()
-    this.deformShorts()
   }
 
   /** Where a hand holds its dumbbell. */
@@ -388,55 +388,6 @@ export class Skin {
       points[3 * i] = x
       points[3 * i + 1] = y
       points[3 * i + 2] = z
-    }
-  }
-
-  private deformShorts() {
-    const { now, shortsRest, shortsPoints, shortsNormals, shortsIndices, shortsInfluences } = this
-    for (let i = 0; i < shortsInfluences.length; i++) {
-      const px = shortsRest[3 * i]
-      const py = shortsRest[3 * i + 1]
-      const pz = shortsRest[3 * i + 2]
-      let x = 0
-      let y = 0
-      let z = 0
-      for (const [joint, weight] of shortsInfluences[i]) {
-        const k = 12 * joint
-        // Bind coordinates in this format are already weight-scaled, so an
-        // arbitrary rest point is transformed as weight * (matrix * point).
-        x += weight * (now[k] * px + now[k + 1] * py + now[k + 2] * pz + now[k + 3])
-        y += weight * (now[k + 4] * px + now[k + 5] * py + now[k + 6] * pz + now[k + 7])
-        z += weight * (now[k + 8] * px + now[k + 9] * py + now[k + 10] * pz + now[k + 11])
-      }
-      shortsPoints[3 * i] = x
-      shortsPoints[3 * i + 1] = y
-      shortsPoints[3 * i + 2] = z
-    }
-    shortsNormals.fill(0)
-    for (let i = 0; i < shortsIndices.length; i += 3) {
-      const a = 3 * shortsIndices[i]
-      const b = 3 * shortsIndices[i + 1]
-      const c = 3 * shortsIndices[i + 2]
-      const ux = shortsPoints[b] - shortsPoints[a]
-      const uy = shortsPoints[b + 1] - shortsPoints[a + 1]
-      const uz = shortsPoints[b + 2] - shortsPoints[a + 2]
-      const vx = shortsPoints[c] - shortsPoints[a]
-      const vy = shortsPoints[c + 1] - shortsPoints[a + 1]
-      const vz = shortsPoints[c + 2] - shortsPoints[a + 2]
-      const x = uy * vz - uz * vy
-      const y = uz * vx - ux * vz
-      const z = ux * vy - uy * vx
-      for (const k of [a, b, c]) {
-        shortsNormals[k] += x
-        shortsNormals[k + 1] += y
-        shortsNormals[k + 2] += z
-      }
-    }
-    for (let i = 0; i < shortsNormals.length; i += 3) {
-      const length = Math.hypot(shortsNormals[i], shortsNormals[i + 1], shortsNormals[i + 2]) || 1
-      shortsNormals[i] /= length
-      shortsNormals[i + 1] /= length
-      shortsNormals[i + 2] /= length
     }
   }
 
