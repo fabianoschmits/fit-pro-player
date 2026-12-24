@@ -3,11 +3,14 @@ import { seed, stateFixture, openMainNavigation, startWorkoutExecution } from '.
 
 const MAPPED = [
   ['0025', 'barbell-bench-press'],
-  ['0405', 'dumbbell-seated-overhead-press'],
-  ['0047', 'barbell-incline-bench-press'],
+  ['0043', 'barbell-squat'],
+  ['0032', 'barbell-deadlift'],
+  ['0198', 'lat-pulldown'],
   ['0334', 'dumbbell-lateral-raise'],
-  ['0201', 'cable-bar-pushdown'],
-  ['0227', 'cable-pec-fly'],
+  ['1722', 'cable-rope-overhead-tricep-extension'],
+  ['0178', 'cable-low-single-arm-lateral-raise'],
+  ['0431', 'dumbbell-step-up-low'],
+  ['0603', 'selectorized-overhead-press-machine'],
   ['2138', 'indoor-cycling-spin'],
 ]
 
@@ -26,10 +29,10 @@ test('mapped exercises use 3D only in workout execution, locked by default', asy
   state.mediaSize = 'full'
   state.routines[0].ex = [
     ...MAPPED.map(([id]) => ({ id, sets: 1, reps: 10, weight: 20 })),
-    { id: '0043', sets: 1, reps: 10, weight: 20 },
+    { id: '0006', sets: 1, reps: 10, weight: 20 },
   ]
   await page.route('**/exercise-3d/**/clips/barbell-bench-press-male.bin', async route => {
-    await new Promise(resolve => setTimeout(resolve, 1500))
+    await new Promise(resolve => setTimeout(resolve, 10000))
     await route.continue()
   })
   await openExecution(page, state)
