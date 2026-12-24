@@ -304,6 +304,69 @@ test('collapsed thumbnails stay previous and fixed-camera 3D executes only when 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
 })
 
+test('transient 3D failure recovers and revisiting expanded exercise does not stick on sprite', async ({ page }) => {
+  test.setTimeout(240000)
+  await page.setViewportSize({ width: 393, height: 852 })
+  const state = stateFixture()
+  state.workouts = [{
+    id: 'history-revisit-3d',
+    d: '2026-12-04',
+    name: 'Dia de Peito',
+    durationMs: 60000,
+    entries: [{ id: '0025', target: { sets: 3, reps: 10, weight: 40 }, sets: [{ done: true, w: 40, r: 10 }] }],
+  }]
+  await seed(page, { state })
+
+  let clipAvailable = false
+  await page.route('**/exercise-3d/**/clips/barbell-bench-press-male.bin', async route => {
+    if (clipAvailable) await route.continue()
+    else await route.abort()
+  })
+
+  await page.goto('/#/library')
+  await page.getByRole('searchbox').fill('supino com barra')
+  await page.locator('.library-list .picker-item-main').first().click()
+  const detail = page.locator('.ex-detail [data-exercise-3d="0025"]')
+  await expect.poll(() => detail.getAttribute('data-exercise-3d-status'), { timeout: 30000 }).toBe('error')
+  await expect(detail.locator('.exercise-guide-motion')).toBeVisible()
+
+  // The same mounted surface must recover when the transient failure clears;
+  // it cannot remain trapped on the old sprite until a full app reload.
+  clipAvailable = true
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('online'))
+    window.dispatchEvent(new Event('focus'))
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await expect.poll(() => detail.getAttribute('data-exercise-3d-status'), { timeout: 30000 }).toBe('ready')
+  await expect(detail.locator('.exercise-guide-motion')).toHaveCount(0)
+  await expectAvatarAnimating(detail)
+
+  // Leave and return repeatedly through detail and history. Every expanded
+  // visit must be the executing avatar, never the old sprite again.
+  for (let visit = 0; visit < 3; visit += 1) {
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.ex-detail')).toHaveCount(0)
+    await page.locator('.library-list .picker-item-main').first().click()
+    const revisited = page.locator('.ex-detail [data-exercise-3d="0025"]')
+    await expect.poll(() => revisited.getAttribute('data-exercise-3d-status'), { timeout: 30000 }).toBe('ready')
+    await expect(revisited.locator('.exercise-guide-motion')).toHaveCount(0)
+  }
+  await page.keyboard.press('Escape')
+
+  await page.goto('/#/progress/history?workout=history-revisit-3d')
+  const history = page.getByRole('dialog').last()
+  const entry = history.locator('.workout-entry-detail').first()
+  for (let visit = 0; visit < 3; visit += 1) {
+    await entry.locator('.workout-entry-toggle').click()
+    const expanded = history.locator('.workout-entry-motion [data-exercise-3d="0025"]')
+    await expect.poll(() => expanded.getAttribute('data-exercise-3d-status'), { timeout: 30000 }).toBe('ready')
+    await expect(expanded.locator('.exercise-guide-motion')).toHaveCount(0)
+    await entry.locator('.workout-entry-toggle').click()
+    await expect(history.locator('.workout-entry-motion')).toHaveCount(0)
+  }
+})
+
 test('history expanded media wins over competing thumbnails and renders avatar pixels', async ({ page }) => {
   test.setTimeout(240000)
   await page.setViewportSize({ width: 393, height: 852 })

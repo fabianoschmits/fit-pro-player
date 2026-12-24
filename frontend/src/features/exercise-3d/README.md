@@ -37,22 +37,25 @@ Scope of this rollout:
 - Both avatars wear very short grey gym shorts: tight on the female body and
   with a slightly roomier leg opening on the male body.
 - Normal loading keeps the media stage continuous black with a discreet
-  spinner; the legacy sprite never flashes before the avatar. Only a real
-  network/asset error, load timeout or unavailable WebGL falls back to the
-  current guide animation/sprite.
+  spinner; the legacy sprite never flashes before the avatar. Transient
+  network/service-worker failures, load timeouts, lost WebGL contexts and
+  first black renders retry on a fresh canvas with backoff. Only a failure
+  that survives the attempt budget shows the current guide animation/sprite,
+  and even that state recovers automatically on revisit/visibility, focus,
+  pageshow, coming back online, or a bounded periodic retry. A failed WebGL
+  probe is not cached for the session, because it may only mean the phone
+  temporarily had too many live contexts.
 - Performance is bounded because collapsed lists create no 3D players.
   Player/three.js and clips load lazily only for principal/expanded mapped
-  media; at most 6 simultaneous players on coarse-pointer/narrow devices and
-  8 on desktop, and the newest expanded media preempts older equal-priority
+  media; at most 4 simultaneous players on coarse-pointer/narrow devices and
+  6 on desktop, and the newest expanded media preempts older equal-priority
   media behind sheets. Queued loads are cancellable, animation pauses
   off-screen or when the document is hidden, and shared rigs/equipment are
   parsed once per page session. Expanded media is an explicit request to see
   the movement, so it keeps executing under `prefers-reduced-motion` (only
-  the execution camera orbit is disabled). A first render with no lit pixels
-  or a lost WebGL context retries on a fresh canvas instead of leaving a
-  permanent black stage. While an exercise is executing, only the next mapped
-  exercise's clip and the lazy player chunk may additionally be warmed during
-  idle time.
+  the execution camera orbit is disabled). While an exercise is executing,
+  only the next mapped exercise's clip and the lazy player chunk may
+  additionally be warmed during idle time.
 
 Player patches:
 
