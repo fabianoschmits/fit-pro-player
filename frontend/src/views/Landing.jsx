@@ -9,6 +9,7 @@ import { setLabel } from '../lib/history.js'
 import { DAYS, exCount, fmtDate, fmtNum, sentenceCase } from '../lib/format.js'
 import { t, dateLocale } from '../lib/i18n.js'
 import Media from '../components/Media.jsx'
+import { preloadExercise3d } from '../features/exercise-3d/ExerciseMedia3D.jsx'
 import BodyMap from '../components/BodyMap.jsx'
 import LineChart from '../components/LineChart.jsx'
 import Icon from '../components/Icon.jsx'
@@ -286,6 +287,24 @@ function WorkoutPreview({ reduced }) {
     }, WORKOUT_INTERVAL_MS)
     return () => clearInterval(timer)
   }, [manual, reduced, total])
+
+  // Warm only the next showcase clip during idle time so the fixed-camera
+  // avatar does not flash a loading stage every rotation.
+  const avatarSex = useStore(s => (['male', 'female'].includes(s.S.profile?.sex) ? s.S.profile.sex : s.S.body === 'female' ? 'female' : 'male'))
+  useEffect(() => {
+    if (reduced || total < 2) return undefined
+    const next = exercises[(index + 1) % total]
+    let cancelled = false
+    const preload = () => { if (!cancelled) void preloadExercise3d(next, avatarSex) }
+    const idleId = typeof window.requestIdleCallback === 'function'
+      ? window.requestIdleCallback(preload, { timeout: 1500 })
+      : window.setTimeout(preload, 300)
+    return () => {
+      cancelled = true
+      if (typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idleId)
+      window.clearTimeout(idleId)
+    }
+  }, [avatarSex, exercises, index, reduced, total])
 
   const go = direction => {
     setManual(true)

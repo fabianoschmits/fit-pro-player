@@ -1,4 +1,5 @@
-// Execution-only 3D mapping for the current sprite catalogue.
+// 3D mapping for the current sprite catalogue. Execution uses auto-orbit;
+// every other exercise-animation context uses a fixed camera.
 // Every FPP exercise was matched by movement, body position, equipment,
 // grip/attachment and bilateral/unilateral execution, not by name alone.
 // Exercises whose only candidate would change the prescription stay on
@@ -6,7 +7,7 @@
 export const EXERCISE_3D_COMMIT = '80680b74a694138bb78b3e05ccd2ad7b6cb7c073'
 export const EXERCISE_3D_DATA_BASE = `/exercise-3d/${EXERCISE_3D_COMMIT.slice(0, 8)}`
 
-export const EXERCISE_3D_EXECUTION = Object.freeze({
+export const EXERCISE_3D_MAPPED = Object.freeze({
   // 0003 air bike
   '0003': { exerciseId: '0003', clipId: 'bicycle-crunches', className: 'exact' },
   // 0017 assisted pull-up
@@ -295,6 +296,9 @@ export const EXERCISE_3D_SPRITE_ONLY = Object.freeze({
   '3561': "Glute bridge march; candidate is a plain glute bridge without alternating marching.", // glute bridge march
 })
 
-export const EXERCISE_3D_EXECUTION_IDS = Object.freeze(Object.keys(EXERCISE_3D_EXECUTION))
-export const exercise3dFor = exercise => EXERCISE_3D_EXECUTION[String(exercise?.id || exercise || '')] || null
+export const EXERCISE_3D_MAPPED_IDS = Object.freeze(Object.keys(EXERCISE_3D_MAPPED))
+// Backwards-compatible names for the original execution rollout.
+export const EXERCISE_3D_EXECUTION = EXERCISE_3D_MAPPED
+export const EXERCISE_3D_EXECUTION_IDS = EXERCISE_3D_MAPPED_IDS
+export const exercise3dFor = exercise => EXERCISE_3D_MAPPED[String(exercise?.id || exercise || '')] || null
 export const hasExercise3d = exercise => Boolean(exercise3dFor(exercise))

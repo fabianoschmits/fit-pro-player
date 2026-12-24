@@ -4,6 +4,7 @@ import { resolvePeriodizedPlan } from './lib/training-periodization-core.js'
 import { beginPersonalRoutineJourney } from './lib/insights-journeys.js'
 import { appErrorMessage } from './lib/app-errors.js'
 import ExerciseSpriteThumb from './components/ExerciseSpriteThumb.jsx'
+import ExerciseMuscleThumb from './components/ExerciseMuscleThumb.jsx'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { useStore } from './store/useStore.js'
@@ -20,6 +21,8 @@ import { cycleNeighborIndex, neighborIndexOf } from './lib/exercise-neighbors.js
 import { hasExerciseGuideAsset } from './lib/exercise-guide-assets.js'
 import Media, { Thumb } from './components/Media.jsx'
 import ExerciseGuideAnimation from './components/ExerciseGuideAnimation.jsx'
+import ExerciseMedia3D from './features/exercise-3d/ExerciseMedia3D.jsx'
+import { hasExercise3d } from './features/exercise-3d/catalog.js'
 import Stepper from './components/Stepper.jsx'
 import Icon from './components/Icon.jsx'
 import MetricInfoButton from './components/MetricInfoButton.jsx'
@@ -1299,7 +1302,7 @@ function WorkoutDetail({ w, close }) {
             animate={{ height: 'auto', opacity: 1 }}
             exit={reduced ? undefined : { height: 0, opacity: 0 }}
             transition={{ duration: reduced ? 0 : 0.18, ease: [0.2, 0.8, 0.2, 1] }}>
-            <ExerciseGuideAnimation ex={ex} playing />
+            {hasExercise3d(ex) ? <ExerciseMedia3D ex={ex} mode="fixed" variant="media" fallback={<ExerciseGuideAnimation ex={ex} playing fallback={<ExerciseMuscleThumb ex={ex} full />} />} /> : <ExerciseGuideAnimation ex={ex} playing fallback={<ExerciseMuscleThumb ex={ex} full />} />}
           </motion.div>}
         </AnimatePresence>
       </div>

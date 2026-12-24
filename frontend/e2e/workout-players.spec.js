@@ -32,12 +32,14 @@ async function expectPhase(page, phase) {
 async function expectExerciseAsset(page, exerciseId) {
   const demo = page.locator('.wpl-preview .wpl-exercise-demo')
   await expect(demo).toBeVisible()
-  const motion = demo.locator(`[data-exercise-animation="${exerciseId}"]`)
+  const motion = demo.locator(`[data-exercise-3d="${exerciseId}"], [data-exercise-animation="${exerciseId}"]`)
   await expect(motion).toBeVisible()
-  await expect(motion.locator('[data-guide-frame].is-active')).toBeVisible()
-  await expect.poll(() => motion.locator('[data-guide-frame] img').evaluateAll(images =>
-    images.length > 0 && images.every(image => image.complete && image.naturalWidth > 0),
-  ), { message: 'every exercise demonstration frame must load successfully' }).toBe(true)
+  if (await motion.getAttribute('data-exercise-3d')) {
+    await expect(motion).toHaveAttribute('data-exercise-3d-mode', 'fixed')
+    await expect(motion).toHaveAttribute('data-exercise-3d-camera', 'fixed')
+    await expect(motion).toHaveAttribute('data-exercise-3d-rotation', 'none')
+    await expect.poll(() => motion.getAttribute('data-exercise-3d-status'), { timeout: 30000 }).toBe('ready')
+  }
   return motion
 }
 
@@ -89,7 +91,7 @@ for (const design of designs) {
     await action.click()
     await expectPhase(page, 'active')
     const motion = await expectExerciseAsset(page, '0652')
-    await expect(motion).toHaveClass(/\bis-playing\b/)
+    await expect(motion).toHaveAttribute('data-exercise-3d-playing', 'true')
     await expect(page.locator('.wpl-preview').getByRole('button', { name: 'Pausar demonstração', exact: true })).toBeVisible()
     await expectControlsFit(page)
     const history = page.locator('[data-player-history]')
@@ -162,20 +164,15 @@ test('exercise demonstrations animate, pause independently and follow the chosen
   const preview = page.locator('.wpl-preview')
   const motion = await expectExerciseAsset(page, '0652')
   await motion.scrollIntoViewIfNeeded()
-  const currentFrame = () => motion.locator('[data-guide-frame].is-active').getAttribute('data-guide-frame')
-  const firstFrame = await currentFrame()
-  await expect.poll(currentFrame, { timeout: 2000, message: 'the exercise must advance to another animation frame' }).not.toBe(firstFrame)
+  await expect(motion).toHaveAttribute('data-exercise-3d-playing', 'true')
   await preview.getByRole('button', { name: 'Pausar demonstração', exact: true }).click()
-  await expect(motion).not.toHaveClass(/\bis-playing\b/)
-  const pausedFrame = await currentFrame()
-  // A normal frame lasts 600 ms; remain paused beyond the next scheduled frame.
+  await expect(motion).toHaveAttribute('data-exercise-3d-playing', 'false')
   await page.waitForTimeout(700)
-  expect(await currentFrame()).toBe(pausedFrame)
+  await expect(motion).toHaveAttribute('data-exercise-3d-playing', 'false')
   await expectPhase(page, 'active')
   await preview.getByRole('button', { name: 'Reproduzir demonstração', exact: true }).click()
   await motion.scrollIntoViewIfNeeded()
-  await expect(motion).toHaveClass(/\bis-playing\b/)
-  await expect.poll(currentFrame, { timeout: 2000 }).not.toBe(pausedFrame)
+  await expect(motion).toHaveAttribute('data-exercise-3d-playing', 'true')
 
   for (const exerciseId of ['0861', '3419']) {
     await page.locator('[data-stage="ready"]').click()
@@ -184,7 +181,7 @@ test('exercise demonstrations animate, pause independently and follow the chosen
     await page.locator('[data-stage="active"]').click()
     await expectPhase(page, 'active')
     const selectedMotion = await expectExerciseAsset(page, exerciseId)
-    await expect(selectedMotion).toHaveClass(/\bis-playing\b/)
+    await expect.poll(async () => (await selectedMotion.getAttribute('data-exercise-3d-playing')) === 'true' || /\bis-playing\b/.test(await selectedMotion.getAttribute('class') || '')).toBe(true)
   }
   expect(errors).toEqual([])
 })

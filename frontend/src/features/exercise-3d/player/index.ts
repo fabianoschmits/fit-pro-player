@@ -27,6 +27,10 @@ export interface PlayerOptions {
   tattoo?: string
   /** Gentle automatic camera orbit while manual rotation is locked. */
   autoOrbit?: boolean
+  /** Fixed home camera: no rotate, zoom or pan controls at all. */
+  fixedCamera?: boolean
+  /** Cap device-pixel ratio for small list/preview canvases. */
+  pixelRatio?: number
   onFrame?: (frame: number) => void
   /** A click on the body: 1 is the first muscle, 0 is none. */
   onMuscle?: (muscle: number) => void
@@ -96,7 +100,7 @@ export class ExercisePlayer {
   ) {
     this.library = new Library(options.data.replace(/\/$/, ''))
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false })
-    this.renderer.setPixelRatio(Math.min(2, devicePixelRatio))
+    this.renderer.setPixelRatio(Math.min(options.pixelRatio ?? 2, devicePixelRatio))
     this.renderer.outputColorSpace = THREE.SRGBColorSpace
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping
     this.renderer.toneMappingExposure = 0.92
@@ -110,6 +114,8 @@ export class ExercisePlayer {
     this.autoOrbitEnabled = Boolean(options.autoOrbit)
     this.controls = new OrbitControls(this.camera, canvas)
     this.controls.enablePan = false
+    this.controls.enableRotate = !options.fixedCamera
+    this.controls.enableZoom = !options.fixedCamera
     this.controls.autoRotate = false
     // Manual rotation starts locked. Keeping touch-action at pan-y means a
     // drag over the animation still scrolls the execution page normally.
@@ -272,9 +278,9 @@ export class ExercisePlayer {
       this.orbitTime = 0
     }
     this.rotationLocked = locked
-    this.controls.enabled = !locked
+    this.controls.enabled = !locked && !this.options.fixedCamera
     this.controls.autoRotate = false
-    this.canvas.style.touchAction = locked ? 'pan-y' : 'none'
+    this.canvas.style.touchAction = locked || this.options.fixedCamera ? 'pan-y' : 'none'
     if (!locked) this.move = null
     this.wake()
   }
@@ -464,7 +470,7 @@ export class ExercisePlayer {
         stale ||= before !== this.frame
       }
       if (stale) this.draw()
-      if (this.autoOrbitEnabled && this.rotationLocked && this.running && !this.move && !still()) {
+      if (!this.options.fixedCamera && this.autoOrbitEnabled && this.rotationLocked && this.running && !this.move && !still()) {
         // Oscillate about 28 degrees either side of the current base angle
         // over 14 seconds: visibly moving, but the exercise stays readable
         // and never turns its back to the user by default.

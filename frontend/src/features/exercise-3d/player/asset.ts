@@ -94,7 +94,9 @@ async function get(url: string, signal?: AbortSignal) {
 
 /** Fetches clips, and keeps the rigs and equipment that many clips share. */
 export class Library {
-  private readonly shared = new Map<string, Promise<Asset>>()
+  // Rigs and equipment are shared by many clips and by every simultaneous
+  // thumbnail/preview player; parse each shared asset once per page session.
+  private static readonly shared = new Map<string, Promise<Asset>>()
 
   constructor(readonly base: string) {}
 
@@ -116,15 +118,15 @@ export class Library {
 
   private pair(folder: string, name: string) {
     const path = `${this.base}/${folder}/${name}`
-    let asset = this.shared.get(path)
+    let asset = Library.shared.get(path)
     if (!asset) {
       asset = Promise.all([
         get(`${path}.json`).then((r) => r.json() as Promise<Header>),
         get(`${path}.bin`).then((r) => r.arrayBuffer()),
       ]).then(([header, bytes]) => new Asset(header, bytes))
       // A failed download may be tried again.
-      asset.catch(() => this.shared.delete(path))
-      this.shared.set(path, asset)
+      asset.catch(() => Library.shared.delete(path))
+      Library.shared.set(path, asset)
     }
     return asset
   }

@@ -4,6 +4,8 @@ import { Button, SearchField } from './ui.jsx'
 import Icon from './Icon.jsx'
 import Thumb from './ExerciseSpriteThumb.jsx'
 import ExerciseGuideAnimation from './ExerciseGuideAnimation.jsx'
+import ExerciseMedia3D from '../features/exercise-3d/ExerciseMedia3D.jsx'
+import { hasExercise3d } from '../features/exercise-3d/catalog.js'
 import { exerciseName, exerciseSearchText, isAvailableExercise } from '../lib/exercises.js'
 import { exerciseGuideAsset } from '../lib/exercise-guide-assets.js'
 import { sentenceCase } from '../lib/format.js'
@@ -42,7 +44,7 @@ export default function ProfessionalExercisePicker({ exercises: sourceExercises,
           <button type="button" className="professional-picker-preview-button" aria-expanded={open} aria-controls={open ? previewId : undefined} aria-label={t('Ver animação de {0}', name)} onClick={() => setExpanded(open ? null : exercise.id)}><Icon name={open ? 'minus' : 'plus'} /></button>
           <Button size="sm" variant={selected ? 'plain' : 'tinted'} activation="immediate" disabled={selected || exerciseCount >= 50} onClick={() => onAdd(exercise)}>{t(selected ? 'Selecionado' : 'Adicionar')}</Button>
         </div>
-        {open && <div id={previewId} className="professional-exercise-animation">{exerciseGuideAsset(exercise) ? <ExerciseGuideAnimation ex={exercise} playing fallback={<p className="muted small">{t('Animação ainda não disponível para este exercício.')}</p>} /> : <p className="muted small">{t('Animação ainda não disponível para este exercício.')}</p>}</div>}
+        {open && <div id={previewId} className="professional-exercise-animation">{hasExercise3d(exercise) ? <ExerciseMedia3D ex={exercise} mode="fixed" variant="preview" fallback={<ExerciseGuideAnimation ex={exercise} playing fallback={<p className="muted small">{t('Animação ainda não disponível para este exercício.')}</p>} />} /> : exerciseGuideAsset(exercise) ? <ExerciseGuideAnimation ex={exercise} playing fallback={<p className="muted small">{t('Animação ainda não disponível para este exercício.')}</p>} /> : <p className="muted small">{t('Animação ainda não disponível para este exercício.')}</p>}</div>}
       </article>
     })}{!available.length && <p className="empty">{t('Nenhum exercício corresponde à pesquisa.')}</p>}{available.length > count && <Button onClick={() => setCount(value => value + 40)}>{t('Carregar mais')}</Button>}</div>
     <footer className="professional-picker-footer"><span className="muted small">{t('{0} exercício(s) no dia', exerciseCount)}</span><Button variant="primary" onClick={onClose}>{t('Done')}</Button></footer>

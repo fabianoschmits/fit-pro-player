@@ -4,6 +4,7 @@ import { useStore } from '../store/useStore.js'
 import { t } from '../lib/i18n.js'
 import Icon from './Icon.jsx'
 import ExerciseMuscleThumb from './ExerciseMuscleThumb.jsx'
+import ExerciseSpriteThumb from './ExerciseSpriteThumb.jsx'
 import ExerciseGuideAnimation from './ExerciseGuideAnimation.jsx'
 import ExerciseMedia3D from '../features/exercise-3d/ExerciseMedia3D.jsx'
 import { hasExercise3d } from '../features/exercise-3d/catalog.js'
@@ -40,9 +41,10 @@ export default function Media({ ex, id = undefined, compact = undefined, minimiz
   useEffect(() => () => window.clearTimeout(musclesCloseTimer.current), [])
   const toggleSize = e => { e.stopPropagation(); update(s => { s.mediaSize = mini ? 'full' : 'mini' }) }
   const hasGuideAnimation = hasExerciseGuideAsset(ex)
-  // 3D is execution-only in this rollout. Every other Media caller keeps the
-  // current guide animation/sprite even for a mapped exercise.
-  const use3d = Boolean(execution3d && hasExercise3d(ex))
+  // Mapped exercises use the 3D avatar in every Media context. Execution
+  // keeps auto-orbit/rotation; detail, picker, configuration, plan, history
+  // and landing previews use the same avatar with a fixed camera.
+  const use3d = hasExercise3d(ex)
   const togglePlayback = e => {
     e.stopPropagation()
     if (musclesOpen || Date.now() < ignoreClickUntil.current) return
@@ -116,7 +118,7 @@ export default function Media({ ex, id = undefined, compact = undefined, minimiz
       onClick={togglePlayback}
     >
       {use3d
-        ? <ExerciseMedia3D ex={ex} playing={playing} fallback={hasGuideAnimation ? <ExerciseGuideAnimation ex={ex} playing={playing} fallback={<ExerciseMuscleThumb ex={ex} full />} /> : <ExerciseMuscleThumb ex={ex} full />} />
+        ? <ExerciseMedia3D ex={ex} playing={playing} mode={execution3d ? 'execution' : 'fixed'} variant="media" fallback={hasGuideAnimation ? <ExerciseGuideAnimation ex={ex} playing={playing} fallback={<ExerciseMuscleThumb ex={ex} full />} /> : <ExerciseMuscleThumb ex={ex} full />} />
         : hasGuideAnimation
           ? <ExerciseGuideAnimation ex={ex} playing={playing} fallback={<ExerciseMuscleThumb ex={ex} full />} />
           : <ExerciseMuscleThumb ex={ex} full />}
@@ -161,5 +163,5 @@ export default function Media({ ex, id = undefined, compact = undefined, minimiz
 }
 
 export function Thumb({ ex }) {
-  return <ExerciseMuscleThumb ex={ex} />
+  return <ExerciseSpriteThumb ex={ex} />
 }
