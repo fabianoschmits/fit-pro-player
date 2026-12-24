@@ -82,7 +82,14 @@ Player patches:
   and offset along the posed normals, with waistband, side-seam and leg-hem
   shading. The female shell is tight; the male shell opens a little more at
   the leg. This restored shell is the fit approved over the later lofted
-  replacement, which deformed badly in execution.
+  replacement, which deformed badly in execution;
+- a procedural, side-specific armpit corrective deformation in `skin.ts`.
+  The source weights tie the lateral ribcage/lat insertion too strongly to
+  the humerus and form a round ball under raised arms. A mesh-smoothed
+  rest-pose axilla mask is therefore blended back toward the ribcage in
+  proportion to each arm's elevation above shoulder height, preserving the
+  front pectoral/tattoo and leaving low-arm poses unchanged. This covers
+  every rig variant and both bodies without editing the binary assets.
 
 Binary clips, rigs, equipment and skins are not committed. The root
 `scripts/fetch-exercise-3d.mjs` downloads only the mapped subset from the
