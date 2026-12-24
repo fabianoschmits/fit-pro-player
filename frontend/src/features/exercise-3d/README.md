@@ -21,14 +21,16 @@ Scope of this rollout:
   Manual rotation starts locked; unlocking pauses the orbit and enables
   drag/pinch, and locking resumes the orbit from the current angle.
   `prefers-reduced-motion` disables the automatic orbit.
-- Every other exercise-animation context uses a fixed home camera with no
-  orbit, drag, pinch, zoom or rotation control: exercise catalogue/library
-  thumbnails and detail, personal and professional picker rows/previews,
-  exercise configuration, routine/plan/model/student/professional exercise
-  cards and expanded media, workout queue and Flex previews, history row
-  thumbnails and expanded history animation, landing workout preview and the
-  workout-player experiment demos. Pointer events pass through fixed media to
-  the surrounding card/row.
+- Collapsed rows/cards keep exactly their previous thumbnails: BodyMap/muscle
+  thumbnails where they existed (including history rows) and sprite/guide
+  thumbnails or previews in catalogue/library, pickers, routine/plan/model/
+  student/professional cards, workout queue and Flex lists. The fixed-camera
+  3D avatar is reserved for principal/expanded exercise media with no orbit,
+  drag, pinch, zoom or rotation control: exercise detail after opening it,
+  personal/professional picker expanded previews, exercise configuration,
+  expanded routine/plan/model/student/professional cards, expanded history
+  animation, landing workout preview and workout-player experiment demos.
+  Pointer events pass through fixed media to the surrounding surface.
 - BodyMap muscle views remain BodyMap. Workout sharing remains a static
   image/poster and is not turned into an animated canvas. The admin sprite
   console remains a sprite-management surface.
@@ -38,15 +40,19 @@ Scope of this rollout:
   spinner; the legacy sprite never flashes before the avatar. Only a real
   network/asset error, load timeout or unavailable WebGL falls back to the
   current guide animation/sprite.
-- Performance in lists is bounded: player/three.js and clips load lazily only
-  for near-viewport mapped media; at most 6 simultaneous players on
-  coarse-pointer/narrow devices and 8 on desktop, with main media preempting
-  thumbnails. Off-screen players are disposed, animation pauses off-screen,
-  when the document is hidden and, outside execution, under
-  `prefers-reduced-motion`. Thumbnail/preview pixel ratios are capped and
-  shared rigs/equipment are parsed once per page session. While an exercise
-  is executing, only the next mapped exercise's clip and the lazy player chunk
-  may additionally be warmed during idle time.
+- Performance is bounded because collapsed lists create no 3D players.
+  Player/three.js and clips load lazily only for principal/expanded mapped
+  media; at most 6 simultaneous players on coarse-pointer/narrow devices and
+  8 on desktop, and the newest expanded media preempts older equal-priority
+  media behind sheets. Queued loads are cancellable, animation pauses
+  off-screen or when the document is hidden, and shared rigs/equipment are
+  parsed once per page session. Expanded media is an explicit request to see
+  the movement, so it keeps executing under `prefers-reduced-motion` (only
+  the execution camera orbit is disabled). A first render with no lit pixels
+  or a lost WebGL context retries on a fresh canvas instead of leaving a
+  permanent black stage. While an exercise is executing, only the next mapped
+  exercise's clip and the lazy player chunk may additionally be warmed during
+  idle time.
 
 Player patches:
 
@@ -72,4 +78,4 @@ Binary clips, rigs, equipment and skins are not committed. The root
 pinned commit, verifies SHA-256 hashes and writes it to
 `frontend/public/exercise-3d/80680b74/` for same-origin serving and immutable
 caching. three.js/player code is lazy-loaded only when a mapped exercise
-animation is near the viewport and is excluded from the PWA shell precache.
+animation is principal/expanded and is excluded from the PWA shell precache.

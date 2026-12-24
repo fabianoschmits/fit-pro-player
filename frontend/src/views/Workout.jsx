@@ -27,8 +27,6 @@ import { createFlexSelection, toggleFlexSelection, confirmFlexSelection, estimat
 import WorkoutDurationSheet from '../components/WorkoutDurationSheet.jsx'
 import ExerciseSpriteThumb from '../components/ExerciseSpriteThumb.jsx'
 import ExerciseGuideAnimation from '../components/ExerciseGuideAnimation.jsx'
-import ExerciseMedia3D from '../features/exercise-3d/ExerciseMedia3D.jsx'
-import { hasExercise3d } from '../features/exercise-3d/catalog.js'
 import { hasExerciseGuideAsset } from '../lib/exercise-guide-assets.js'
 
 /* ---------- start chooser (no active workout) ---------- */
@@ -600,11 +598,9 @@ function ActiveWorkout() {
               const group = units.find(indices => indices.includes(index)) || [index]
               const lastSelectedGroup = selected && selectedCount === group.length
               return <div key={A.flex.outline[index].key} className={'workout-exercise-tab fpp-flex-exercise' + (selected ? ' is-selected' : ' is-omitted')}>
-                <div className="fpp-flex-preview" aria-hidden="true">{hasExercise3d(exOr(entry.id))
-                  ? <ExerciseMedia3D ex={exOr(entry.id)} mode="fixed" variant="preview" decorative playing={animatePreviews && queueOpen} fallback={<ExerciseGuideAnimation ex={exOr(entry.id)} playing={animatePreviews && queueOpen} fallback={<ExerciseSpriteThumb ex={exOr(entry.id)} />} />} />
-                  : !reducedMotion && hasExerciseGuideAsset(exOr(entry.id))
-                    ? <ExerciseGuideAnimation ex={exOr(entry.id)} playing={animatePreviews && queueOpen} fallback={<ExerciseSpriteThumb ex={exOr(entry.id)} />} />
-                    : <ExerciseSpriteThumb ex={exOr(entry.id)} />}</div>
+                <div className="fpp-flex-preview" aria-hidden="true">{!reducedMotion && hasExerciseGuideAsset(exOr(entry.id))
+                  ? <ExerciseGuideAnimation ex={exOr(entry.id)} playing={animatePreviews && queueOpen} fallback={<ExerciseSpriteThumb ex={exOr(entry.id)} />} />
+                  : <ExerciseSpriteThumb ex={exOr(entry.id)} />}</div>
                 <b>{exerciseName(exOr(entry.id))}</b>
                 <small>{entry.sets.length} {t("sets")}{group.length > 1 ? ' · Supersérie' : ''}</small>
                 <button type="button" className="fpp-flex-toggle" aria-pressed={!!selected} disabled={lastSelectedGroup} aria-label={`${selected ? 'Retirar' : 'Incluir'} ${exerciseName(exOr(entry.id))}${group.length > 1 ? ' e supersérie' : ''}`} onClick={() => update(s => { if (s.active?.id === A.id) s.active.flex = toggleFlexSelection(s.active, index, { restSec: s.restSec }) })}>
@@ -620,11 +616,9 @@ function ActiveWorkout() {
                 <button type="button" className={'workout-exercise-tab' + (entryIndex === cur ? ' is-active' : '') + (entryDone ? ' is-done' : '')}
                 disabled={navigationLocked} aria-current={entryIndex === cur ? 'step' : undefined}
                 onClick={() => navigateExercise(entryIndex)}>
-                {queueOpen && hasExercise3d(exOr(entry.id))
-                  ? <span className="thumb workout-queue-preview" aria-hidden="true"><ExerciseMedia3D ex={exOr(entry.id)} mode="fixed" variant="preview" decorative playing={animatePreviews && queueOpen} fallback={<ExerciseGuideAnimation ex={exOr(entry.id)} playing={animatePreviews && queueOpen} fallback={<ExerciseSpriteThumb ex={exOr(entry.id)} />} />} /></span>
-                  : queueOpen && !reducedMotion && hasExerciseGuideAsset(exOr(entry.id))
-                    ? <span className="thumb workout-queue-preview" aria-hidden="true"><ExerciseGuideAnimation ex={exOr(entry.id)} playing={animatePreviews && queueOpen} fallback={<ExerciseSpriteThumb ex={exOr(entry.id)} />} /></span>
-                    : <ExerciseSpriteThumb ex={exOr(entry.id)} />}
+                {queueOpen && !reducedMotion && hasExerciseGuideAsset(exOr(entry.id))
+                  ? <span className="thumb workout-queue-preview" aria-hidden="true"><ExerciseGuideAnimation ex={exOr(entry.id)} playing={animatePreviews && queueOpen} fallback={<ExerciseSpriteThumb ex={exOr(entry.id)} />} /></span>
+                  : <ExerciseSpriteThumb ex={exOr(entry.id)} />}
                 <b>{exerciseName(exOr(entry.id))}</b>
                 <small>{entry.sets.length} séries · {doneSets}/{entry.sets.length}{indices.length > 1 ? ` · Supersérie ${index + 1}` : ''}</small>
               </button></div>

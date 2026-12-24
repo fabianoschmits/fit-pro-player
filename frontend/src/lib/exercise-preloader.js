@@ -12,7 +12,6 @@
  * - Skips silently when offline; will be triggered again when the plan changes.
  */
 import { EXERCISE_SPRITE_BY_EXERCISE_ID } from './exercise-guide-assets.js'
-import { hasExercise3d } from '../features/exercise-3d/catalog.js'
 
 const FRAME_LOADERS = import.meta.glob(
   '../assets/exercise-sprites/*/frames.js',
@@ -33,9 +32,6 @@ export async function preloadExerciseSpritesByIds(exerciseIds) {
   const slugs = [
     ...new Set(
       exerciseIds
-        // Mapped exercises load their 3D clip only when visible; background
-        // sprite preload is now only for the sprite-only exercises.
-        .filter(id => !hasExercise3d(id))
         .map(id => EXERCISE_SPRITE_BY_EXERCISE_ID[id])
         .filter(Boolean),
     ),

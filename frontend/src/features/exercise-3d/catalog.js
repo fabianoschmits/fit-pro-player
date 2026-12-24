@@ -1,5 +1,6 @@
 // 3D mapping for the current sprite catalogue. Execution uses auto-orbit;
-// every other exercise-animation context uses a fixed camera.
+// principal/expanded media outside execution uses a fixed camera. Collapsed
+// rows/cards keep their previous BodyMap/sprite thumbnails.
 // Every FPP exercise was matched by movement, body position, equipment,
 // grip/attachment and bilateral/unilateral execution, not by name alone.
 // Exercises whose only candidate would change the prescription stay on

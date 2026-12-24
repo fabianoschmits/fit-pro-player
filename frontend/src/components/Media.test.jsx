@@ -12,7 +12,7 @@ vi.mock('../lib/exercise-guide-assets.js', async importOriginal => ({
   hasExerciseGuideAsset: () => true,
 }))
 
-import Media from './Media.jsx'
+import Media, { Thumb } from './Media.jsx'
 import Dialog from './Dialog.jsx'
 import { useStore } from '../store/useStore.js'
 
@@ -47,6 +47,8 @@ afterEach(async () => {
 
 describe('Media SVG playback', () => {
   it('uses fixed-camera 3D outside execution and auto-orbit 3D in execution', () => {
+    Object.defineProperty(window, 'WebGLRenderingContext', { configurable: true, value: function WebGLRenderingContext() {} })
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({})
     const mapped = { id: '0334', name: 'Dumbbell lateral raise', name_pt: 'Elevação lateral com halteres' }
     act(() => root.render(<Media ex={mapped} />))
     let media = container.querySelector('[data-exercise-3d="0334"]')
@@ -62,6 +64,13 @@ describe('Media SVG playback', () => {
     expect(media.getAttribute('data-exercise-3d-mode')).toBe('execution')
     expect(media.getAttribute('data-exercise-3d-camera')).toBe('auto-orbit')
     expect(media.getAttribute('data-exercise-3d-rotation')).toBe('locked')
+  })
+
+  it('keeps history thumbnails on the previous BodyMap, never 3D', () => {
+    const mapped = { id: '0025', name: 'Barbell bench press', name_pt: 'Supino com barra' }
+    act(() => root.render(<Thumb ex={mapped} />))
+    expect(container.querySelector('[data-exercise-3d]')).toBeNull()
+    expect(container.querySelector('.exercise-muscle-thumb')).toBeTruthy()
   })
 
   it('keeps sprite animation for a sprite-only exercise outside execution', () => {

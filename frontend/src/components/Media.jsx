@@ -4,7 +4,6 @@ import { useStore } from '../store/useStore.js'
 import { t } from '../lib/i18n.js'
 import Icon from './Icon.jsx'
 import ExerciseMuscleThumb from './ExerciseMuscleThumb.jsx'
-import ExerciseSpriteThumb from './ExerciseSpriteThumb.jsx'
 import ExerciseGuideAnimation from './ExerciseGuideAnimation.jsx'
 import ExerciseMedia3D from '../features/exercise-3d/ExerciseMedia3D.jsx'
 import { hasExercise3d } from '../features/exercise-3d/catalog.js'
@@ -41,9 +40,10 @@ export default function Media({ ex, id = undefined, compact = undefined, minimiz
   useEffect(() => () => window.clearTimeout(musclesCloseTimer.current), [])
   const toggleSize = e => { e.stopPropagation(); update(s => { s.mediaSize = mini ? 'full' : 'mini' }) }
   const hasGuideAnimation = hasExerciseGuideAsset(ex)
-  // Mapped exercises use the 3D avatar in every Media context. Execution
-  // keeps auto-orbit/rotation; detail, picker, configuration, plan, history
-  // and landing previews use the same avatar with a fixed camera.
+  // Media is only mounted for principal/expanded exercise animation (and
+  // execution). Collapsed rows/cards keep their previous BodyMap/sprite
+  // thumbnails; execution keeps auto-orbit/rotation and every expanded
+  // non-execution Media uses the avatar with a fixed camera.
   const use3d = hasExercise3d(ex)
   const togglePlayback = e => {
     e.stopPropagation()
@@ -163,5 +163,7 @@ export default function Media({ ex, id = undefined, compact = undefined, minimiz
 }
 
 export function Thumb({ ex }) {
-  return <ExerciseSpriteThumb ex={ex} />
+  // History rows keep the previous BodyMap/muscle thumbnail. The 3D avatar
+  // appears only after the entry is expanded.
+  return <ExerciseMuscleThumb ex={ex} />
 }
