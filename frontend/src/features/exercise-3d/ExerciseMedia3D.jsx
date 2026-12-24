@@ -10,7 +10,7 @@ import './exercise-media-3d.css'
 // The avatar always reads as a white figure on a continuous black media
 // block, regardless of the surrounding app theme.
 const AVATAR_BACKGROUND = 0x000000
-const LOAD_TIMEOUT_MS = 15000
+const LOAD_TIMEOUT_MS = 12000
 const MAX_LOAD_ATTEMPTS = 5
 const RECOVERY_DELAYS_MS = [4000, 10000, 20000, 30000]
 const preloadedClips = new Set()
@@ -38,7 +38,7 @@ const waitingSlots = []
 let slotSequence = 0
 
 function grantWaitingSlots() {
-  waitingSlots.sort((a, b) => b.priority - a.priority || a.sequence - b.sequence)
+  waitingSlots.sort((a, b) => b.priority - a.priority || b.sequence - a.sequence)
   while (activeSlots.size < EXERCISE_3D_MAX_ACTIVE_PLAYERS && waitingSlots.length) {
     const token = waitingSlots.shift()
     if (token.cancelled) continue
@@ -88,17 +88,18 @@ function requestPlayerSlot(priority, onGrant, onRevoke) {
 }
 
 // Parsing several clips at once can starve a phone (and time every player
-// out together), so at most three loads run concurrently. Queued loads are
-// cancellable: a collapsed/revoked surface must never keep the expanded
-// exercise waiting behind work nobody can see.
-const MAX_CONCURRENT_LOADS = 3
+// out together), so at most two loads run concurrently on touch/narrow
+// screens and three on desktop. Queued loads are cancellable: a
+// collapsed/revoked surface must never keep the expanded exercise waiting
+// behind work nobody can see.
+const MAX_CONCURRENT_LOADS = EXERCISE_3D_MAX_ACTIVE_PLAYERS <= 4 ? 2 : 3
 let activeLoads = 0
 const waitingLoads = []
 function requestLoadSlot(priority) {
   const token = { priority, sequence: slotSequence++, cancelled: false, release: null, resolve: null }
   const promise = new Promise(resolve => { token.resolve = resolve })
   waitingLoads.push(token)
-  waitingLoads.sort((a, b) => b.priority - a.priority || a.sequence - b.sequence)
+  waitingLoads.sort((a, b) => b.priority - a.priority || b.sequence - a.sequence)
   grantLoadSlots()
   return {
     promise,
@@ -135,16 +136,18 @@ export function preloadExercise3d(exercise, sex) {
   const url = `${EXERCISE_3D_DATA_BASE}/clips/${entry.clipId}-${sex}.bin`
   if (preloadedClips.has(url)) return Promise.resolve(true)
   preloadedClips.add(url)
+  const controller = new AbortController()
+  const timer = window.setTimeout(() => controller.abort(), 7000)
   return Promise.all([
-    import('./player/index.ts'),
-    fetch(url, { cache: 'force-cache' }).then(response => {
+    loadPlayerModule(),
+    fetch(url, { cache: 'force-cache', signal: controller.signal }).then(response => {
       if (!response.ok) throw new Error(`${response.status} for ${url}`)
       return response.arrayBuffer()
     }),
   ]).then(() => true).catch(() => {
     preloadedClips.delete(url)
     return false
-  })
+  }).finally(() => window.clearTimeout(timer))
 }
 
 let webglSupport
@@ -164,6 +167,66 @@ function webglAvailable() {
     webglSupport = undefined
   }
   return Boolean(webglSupport)
+}
+
+// Reuse a tiny pool of players/contexts across sequential exercises. The
+// previous lifecycle created a renderer for every opened exercise and
+// force-lost it on close; iOS does not reliably reclaim those contexts fast
+// enough, so after the first exercise later ones could remain on the spinner.
+// Only a genuinely lost/black context is discarded and replaced.
+const MAX_POOLED_PLAYERS = EXERCISE_3D_MAX_ACTIVE_PLAYERS <= 4 ? 2 : 3
+const idlePlayers = []
+let playerModulePromise = null
+
+function loadPlayerModule() {
+  playerModulePromise ||= import('./player/index.ts').catch(error => {
+    playerModulePromise = null
+    throw error
+  })
+  return playerModulePromise
+}
+
+async function acquirePooledPlayer(host, options, ariaLabel, decorative) {
+  const { ExercisePlayer } = await loadPlayerModule()
+  let player = idlePlayers.pop()
+  if (!player) {
+    if (!webglAvailable()) throw new Error('webgl-unavailable')
+    const canvas = document.createElement('canvas')
+    canvas.className = 'exercise-media-3d-canvas'
+    player = new ExercisePlayer(canvas, {
+      data: EXERCISE_3D_DATA_BASE,
+      background: AVATAR_BACKGROUND,
+      tattoo: tattooFfp,
+      pixelRatio: 2,
+      ...options,
+    })
+  } else {
+    player.configure(options)
+  }
+  player.canvas.className = 'exercise-media-3d-canvas'
+  if (decorative) {
+    player.canvas.removeAttribute('role')
+    player.canvas.setAttribute('aria-hidden', 'true')
+    player.canvas.removeAttribute('aria-label')
+  } else {
+    player.canvas.setAttribute('role', 'img')
+    player.canvas.removeAttribute('aria-hidden')
+    player.canvas.setAttribute('aria-label', ariaLabel)
+  }
+  host.replaceChildren(player.canvas)
+  player.resize()
+  return player
+}
+
+function releasePooledPlayer(player, discard = false) {
+  if (!player) return
+  player.canvas.remove()
+  if (discard || idlePlayers.length >= MAX_POOLED_PLAYERS) {
+    player.dispose()
+    return
+  }
+  player.resetForReuse()
+  idlePlayers.push(player)
 }
 
 function useReducedMotion() {
@@ -201,22 +264,21 @@ export default function ExerciseMedia3D({
   const sex = useStore(s => (['male', 'female'].includes(s.S.profile?.sex)
     ? s.S.profile.sex
     : s.S.body === 'female' ? 'female' : 'male'))
-  const canvasRef = useRef(null)
+  const canvasHostRef = useRef(null)
   const playerRef = useRef(null)
   const rootRef = useRef(null)
   const pointerRef = useRef(null)
   const draggedRef = useRef(false)
   const [status, setStatus] = useState('idle')
-  const [visible, setVisible] = useState(true)
+  const [visible, setVisible] = useState(false)
   const [slotGranted, setSlotGranted] = useState(false)
   const [failedKey, setFailedKey] = useState(null)
   const [loadRetry, setLoadRetry] = useState(0)
   const [recoveryCycle, setRecoveryCycle] = useState(0)
   const attemptsRef = useRef(0)
   const lastRecoveryAtRef = useRef(0)
-  const previousVisibleRef = useRef(true)
+  const previousVisibleRef = useRef(false)
   const [errorReason, setErrorReason] = useState(null)
-  const [canvasGeneration, setCanvasGeneration] = useState(0)
   const [documentVisible, setDocumentVisible] = useState(() => !document.hidden)
   const [rotationUnlocked, setRotationUnlocked] = useState(false)
   const reducedMotion = useReducedMotion()
@@ -240,14 +302,35 @@ export default function ExerciseMedia3D({
       setVisible(true)
       return undefined
     }
-    // Visibility only pauses playback. It never gates loading: an expanded
-    // exercise inside a sheet/scroll container must start even if the
-    // observer's first callback races the sheet's opening animation.
+    // Visibility gates both playback and player-slot ownership. Expanded
+    // surfaces left mounted off-screen or behind a closing sheet must release
+    // their pooled context instead of starving the exercise the user just
+    // opened. The 240px margin starts the visible sheet/card promptly.
+    const checkRect = () => {
+      const rect = root.getBoundingClientRect()
+      const nearViewport = rect.width > 0 && rect.height > 0
+        && rect.bottom >= -240 && rect.top <= window.innerHeight + 240
+        && rect.right >= -240 && rect.left <= window.innerWidth + 240
+      if (nearViewport) setVisible(true)
+      return nearViewport
+    }
     const observer = new IntersectionObserver(([item]) => {
-      setVisible(item.intersectionRatio > 0)
+      setVisible(item.intersectionRatio > 0 || checkRect())
     }, { rootMargin: '240px', threshold: [0, 0.01] })
     observer.observe(root)
-    return () => observer.disconnect()
+    // Expanding inside a clipped, scrolling sheet can race the observer's
+    // first callback. A bounded geometry check prevents a visibly expanded
+    // exercise from remaining idle/spinning even if that callback is lost.
+    checkRect()
+    const timers = [250, 1000].map(delay => window.setTimeout(checkRect, delay))
+    window.addEventListener('scroll', checkRect, true)
+    window.addEventListener('resize', checkRect)
+    return () => {
+      observer.disconnect()
+      timers.forEach(timer => window.clearTimeout(timer))
+      window.removeEventListener('scroll', checkRect, true)
+      window.removeEventListener('resize', checkRect)
+    }
   }, [execution])
 
   useEffect(() => {
@@ -317,9 +400,9 @@ export default function ExerciseMedia3D({
   }, [failed, visible])
 
   useEffect(() => {
-    if (!entry || failed) {
+    if (!entry || failed || !visible) {
       setSlotGranted(false)
-      if (!failed) setStatus(current => current === 'error' ? current : 'idle')
+      if (!failed) setStatus('idle')
       return undefined
     }
     setStatus(current => current === 'ready' ? current : 'idle')
@@ -331,7 +414,7 @@ export default function ExerciseMedia3D({
         setStatus('idle')
       },
     )
-  }, [entry, failed, priority])
+  }, [entry, failed, priority, visible])
 
   useEffect(() => {
     if (!entry || !slotGranted || failed) return undefined
@@ -342,6 +425,14 @@ export default function ExerciseMedia3D({
     let retryTimer = null
     let loadRequest = null
     let releaseLoad = null
+    let leaseReleased = false
+    let discardPlayer = false
+    const releaseLease = (discard = false) => {
+      if (!player || leaseReleased) return
+      leaseReleased = true
+      if (playerRef.current === player) playerRef.current = null
+      releasePooledPlayer(player, discard || discardPlayer)
+    }
     const fail = reason => {
       if (!alive) return
       setErrorReason(String(reason || 'load-error').slice(0, 120))
@@ -360,12 +451,8 @@ export default function ExerciseMedia3D({
       }, delay)
       return true
     }
-    // A disposed player force-loses its WebGL context; reusing that canvas
-    // for the next player yields a dead context, so each load gets a fresh
-    // canvas element.
-    setCanvasGeneration(value => value + 1)
     setStatus('loading')
-    if (!webglAvailable()) {
+    if (!idlePlayers.length && !webglAvailable()) {
       setErrorReason('webgl-unavailable')
       setFailedKey(loadKey)
       setStatus('error')
@@ -383,33 +470,33 @@ export default function ExerciseMedia3D({
         if (!alive) { release(); return }
         timeout = window.setTimeout(() => {
           expired = true
-          if (playerRef.current === player) playerRef.current = null
-          player?.dispose()
+          releaseLease()
           release()
           if (alive && !scheduleRetry('load-timeout', true)) fail('load-timeout')
         }, LOAD_TIMEOUT_MS)
-        const { ExercisePlayer } = await import('./player/index.ts')
-        if (!alive || expired || !canvasRef.current) { release(); return }
-        player = new ExercisePlayer(canvasRef.current, {
-          data: EXERCISE_3D_DATA_BASE,
-          background: AVATAR_BACKGROUND,
-          tattoo: tattooFfp,
+        if (!canvasHostRef.current) { release(); return }
+        player = await acquirePooledPlayer(canvasHostRef.current, {
           autoOrbit: execution,
           fixedCamera: !execution,
-          pixelRatio: 2,
           onFrame: frame => rootRef.current?.setAttribute('data-exercise-3d-frame', String(frame)),
           onContextLost: () => {
             if (!alive || expired) return
-            if (playerRef.current === player) playerRef.current = null
+            discardPlayer = true
+            releaseLease(true)
             if (!scheduleRetry('webgl-context-lost')) fail('webgl-context-lost')
           },
-        })
+        }, `${exerciseName(ex)} em 3D`, decorative)
+        if (!alive || expired) {
+          releaseLease()
+          release()
+          return
+        }
         playerRef.current = player
         // No worked-muscle paint on the avatar: Media's existing muscles
         // button/popup remains the place to inspect worked muscles.
         const loaded = await player.load(entry.clipId, sex)
         if (!alive || expired) {
-          player.dispose()
+          releaseLease()
           release()
           return
         }
@@ -427,11 +514,14 @@ export default function ExerciseMedia3D({
           await new Promise(resolve => window.setTimeout(resolve, 120))
         }
         if (!alive || expired) {
-          player.dispose()
+          releaseLease()
           release()
           return
         }
-        if (!visiblePixels) throw new Error('render-black')
+        if (!visiblePixels) {
+          discardPlayer = true
+          throw new Error('render-black')
+        }
         window.clearTimeout(timeout)
         attemptsRef.current = 0
         setRecoveryCycle(0)
@@ -447,11 +537,13 @@ export default function ExerciseMedia3D({
         // Network/SW hiccups, superseded loads, lost WebGL contexts and a
         // first black render are all transient in the reported flow: the
         // avatar appears once, then the old sprite returns on revisit.
-        // Retry every load failure on a fresh canvas with backoff. Only a
+        // Retry every load failure with backoff, reusing a healthy pooled
+        // context and replacing only a lost/black one. Only a
         // failure that survives the whole attempt budget may show fallback,
         // and the recovery effect above retries that state again instead of
         // trapping this mounted surface on the sprite.
         const message = String(error?.message || error || 'load-error')
+        releaseLease()
         if (scheduleRetry(message)) return
         fail(message)
       })
@@ -460,11 +552,10 @@ export default function ExerciseMedia3D({
       if (timeout) window.clearTimeout(timeout)
       if (retryTimer) window.clearTimeout(retryTimer)
       loadRequest?.cancel()
-      if (playerRef.current === player) playerRef.current = null
-      player?.dispose()
+      releaseLease()
       releaseLoad?.()
     }
-  }, [attemptKey, entry, execution, failed, loadKey, loadRetry, priority, sex, slotGranted, variant])
+  }, [attemptKey, decorative, entry, ex, execution, failed, loadKey, loadRetry, priority, sex, slotGranted, variant])
 
   useEffect(() => {
     const player = playerRef.current
@@ -476,7 +567,13 @@ export default function ExerciseMedia3D({
   useEffect(() => {
     const player = playerRef.current
     if (player && status === 'ready') player.setRotationLocked(!execution || !rotationUnlocked)
-  }, [execution, rotationUnlocked, status])
+    if (player && !decorative) {
+      player.canvas.setAttribute(
+        'aria-label',
+        `${exerciseName(ex)} em 3D${execution && rotationUnlocked ? '. Arraste para girar.' : ''}`,
+      )
+    }
+  }, [decorative, ex, execution, rotationUnlocked, status])
 
   if (!entry) return fallback
 
@@ -512,6 +609,8 @@ export default function ExerciseMedia3D({
       data-exercise-3d-clip={entry.clipId}
       data-exercise-3d-sex={sex}
       data-exercise-3d-status={failed ? 'error' : status}
+      data-exercise-3d-visible={visible ? 'true' : 'false'}
+      data-exercise-3d-slot={slotGranted ? 'granted' : 'waiting'}
       data-exercise-3d-mode={execution ? 'execution' : 'fixed'}
       data-exercise-3d-camera={execution ? 'auto-orbit' : 'fixed'}
       data-exercise-3d-rotation={execution ? (rotationUnlocked ? 'unlocked' : 'locked') : 'none'}
@@ -537,14 +636,7 @@ export default function ExerciseMedia3D({
           </div>
         )}
         {failed && <div className="exercise-media-3d-poster">{fallback}</div>}
-        <canvas
-          key={`${entry.exerciseId}-${sex}-${canvasGeneration}`}
-          ref={canvasRef}
-          className="exercise-media-3d-canvas"
-          role={decorative ? undefined : 'img'}
-          aria-hidden={decorative || undefined}
-          aria-label={decorative ? undefined : `${exerciseName(ex)} em 3D${execution && rotationUnlocked ? '. Arraste para girar.' : ''}`}
-        />
+        <div ref={canvasHostRef} className="exercise-media-3d-canvas-host" />
         {execution && status === 'ready' && (
           <button
             type="button"

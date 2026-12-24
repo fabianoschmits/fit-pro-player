@@ -14,7 +14,7 @@ const SHELL_PRECACHE = self.__WB_MANIFEST || []
 // Build a Set of shell URLs for fast lookup
 const SHELL_URL_SET = new Set(SHELL_PRECACHE.map(entry => typeof entry === 'string' ? entry : entry.url))
 
-const CACHE_LIMITS = { [RUNTIME_CACHE]: 160, [STATIC_MEDIA_CACHE]: 120, [EXERCISE_CACHE]: 600, [EXERCISE_3D_CACHE]: 80 }
+const CACHE_LIMITS = { [RUNTIME_CACHE]: 160, [STATIC_MEDIA_CACHE]: 120, [EXERCISE_CACHE]: 600, [EXERCISE_3D_CACHE]: 160 }
 const cacheWrites = new Map()
 async function prune(cache, limit) {
  const keys = await cache.keys()
@@ -37,10 +37,13 @@ function boundedPut(name, request, response) {
  cacheWrites.set(name, task)
  return task
 }
-async function cached(name, request, options = {}) {
+async function cached(name, request, options = {}, keepAlive = () => {}) {
  const cache = await caches.open(name)
  const hit = await cache.match(request, options)
- if (hit) await boundedPut(name, request, hit.clone())
+ // LRU bookkeeping must never block delivering the asset. On iOS a slow or
+ // stalled Cache Storage write otherwise serializes every later exercise
+ // behind the first one and leaves it on the loading spinner.
+ if (hit) keepAlive(boundedPut(name, request, hit.clone()))
  return hit
 }
 
@@ -239,17 +242,17 @@ self.addEventListener('notificationclick', event => {
   }))
 })
 
-async function exerciseCacheFirst(request, cacheName = EXERCISE_CACHE) {
+async function exerciseCacheFirst(request, cacheName = EXERCISE_CACHE, keepAlive = () => {}) {
   const url = new URL(request.url)
   const cache = await caches.open(cacheName)
-  const hit = await cached(cacheName, url.href, { ignoreVary: true, ignoreSearch: true })
+  const hit = await cached(cacheName, url.href, { ignoreVary: true, ignoreSearch: true }, keepAlive)
     || await cache.match(request, { ignoreVary: true })
     || await caches.match(url.href, { ignoreVary: true })
   if (hit) return hit
   try {
     const res = await fetch(request)
     if (res.ok || res.type === 'opaque') {
-      await boundedPut(cacheName, url.href, res.clone())
+      keepAlive(boundedPut(cacheName, url.href, res.clone()))
     }
     return res
   } catch {
@@ -260,13 +263,13 @@ async function exerciseCacheFirst(request, cacheName = EXERCISE_CACHE) {
   }
 }
 
-async function staticMediaCacheFirst(request) {
-  const hit = await cached(STATIC_MEDIA_CACHE, request, { ignoreVary: true })
+async function staticMediaCacheFirst(request, keepAlive = () => {}) {
+  const hit = await cached(STATIC_MEDIA_CACHE, request, { ignoreVary: true }, keepAlive)
   if (hit) return hit
   try {
     const res = await fetch(request)
     if (res.ok || res.type === 'opaque') {
-      await boundedPut(STATIC_MEDIA_CACHE, request, res.clone())
+      keepAlive(boundedPut(STATIC_MEDIA_CACHE, request, res.clone()))
     }
     return res
   } catch {
@@ -274,13 +277,13 @@ async function staticMediaCacheFirst(request) {
   }
 }
 
-async function shellCacheFirst(request) {
+async function shellCacheFirst(request, keepAlive = () => {}) {
   const hit = await caches.match(request, { ignoreVary: true, cacheName: SHELL_CACHE })
   if (hit) return hit
   try {
     const res = await fetch(request)
     if (res.ok) {
-      await boundedPut(RUNTIME_CACHE, request, res.clone())
+      keepAlive(boundedPut(RUNTIME_CACHE, request, res.clone()))
     }
     return res
   } catch {
@@ -300,13 +303,13 @@ async function navigateFetch(request) {
   return caches.match(request, { ignoreVary: true }).then(h => h || Response.error())
 }
 
-async function runtimeFetch(request) {
-  const hit = await cached(RUNTIME_CACHE, request, { ignoreVary: true })
+async function runtimeFetch(request, keepAlive = () => {}) {
+  const hit = await cached(RUNTIME_CACHE, request, { ignoreVary: true }, keepAlive)
   if (hit) return hit
   try {
     const res = await fetch(request)
     if (res.ok) {
-      await boundedPut(RUNTIME_CACHE, request, res.clone())
+      keepAlive(boundedPut(RUNTIME_CACHE, request, res.clone()))
     }
     return res
   } catch {
@@ -322,7 +325,7 @@ self.addEventListener('fetch', event => {
 
   // Exercise frames and frame loader chunks → cache-first, bounded LRU
   if (/\/assets\/(frame-[^/]+\.(webp|png)|frames-[^/]+\.js)$/.test(url.pathname)) {
-    event.respondWith(exerciseCacheFirst(event.request))
+    event.respondWith(exerciseCacheFirst(event.request, EXERCISE_CACHE, promise => event.waitUntil(promise)))
     return
   }
 
@@ -330,7 +333,7 @@ self.addEventListener('fetch', event => {
   // Keeping them out of the sprite cache prevents sprite catalogue cleanup
   // from evicting them on service-worker activation.
   if (url.pathname.startsWith('/exercise-3d/')) {
-    event.respondWith(exerciseCacheFirst(event.request, EXERCISE_3D_CACHE))
+    event.respondWith(exerciseCacheFirst(event.request, EXERCISE_3D_CACHE, promise => event.waitUntil(promise)))
     return
   }
 
@@ -352,7 +355,7 @@ self.addEventListener('fetch', event => {
   const isStaticImage = /\.(webp|png|jpg|jpeg|avif|gif|svg)$/.test(url.pathname)
     && !url.pathname.includes('/assets/frame-')
   if (isStaticImage) {
-    event.respondWith(staticMediaCacheFirst(event.request))
+    event.respondWith(staticMediaCacheFirst(event.request, promise => event.waitUntil(promise)))
     return
   }
 
@@ -364,10 +367,10 @@ self.addEventListener('fetch', event => {
 
   // Shell precached JS/CSS → cache-first from SHELL_CACHE
   if (SHELL_URL_SET.has(url.pathname) || SHELL_URL_SET.has(url.href)) {
-    event.respondWith(shellCacheFirst(event.request))
+    event.respondWith(shellCacheFirst(event.request, promise => event.waitUntil(promise)))
     return
   }
 
   // Other JS/CSS/fonts → runtime cache with network fallback
-  if (/\.(js|css|woff2?|ttf|otf)$/.test(url.pathname)) event.respondWith(runtimeFetch(event.request))
+  if (/\.(js|css|woff2?|ttf|otf)$/.test(url.pathname)) event.respondWith(runtimeFetch(event.request, promise => event.waitUntil(promise)))
 })

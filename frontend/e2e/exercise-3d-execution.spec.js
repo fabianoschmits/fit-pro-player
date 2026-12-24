@@ -461,3 +461,74 @@ test('configure exercise sheet executes fixed-camera 3D with visible pixels', as
   await expect(media).toHaveAttribute('data-exercise-3d-rotation', 'none')
   await expectAvatarAnimating(media)
 })
+
+
+test('sequential expanded exercises reuse WebGL contexts instead of exhausting them', async ({ page }) => {
+  test.setTimeout(300000)
+  await page.setViewportSize({ width: 393, height: 852 })
+  const ids = [...MAPPED.map(([id]) => id), '0027', '0294']
+  const state = stateFixture()
+  state.workouts = [{
+    id: 'history-sequential-3d',
+    d: '2026-12-04',
+    name: 'Sequência 3D',
+    durationMs: 60000,
+    entries: ids.map(id => ({ id, target: { sets: 3, reps: 10, weight: 40 }, sets: [{ done: true, w: 40, r: 10 }] })),
+  }]
+  await seed(page, { state })
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext
+    const canvases = new WeakSet()
+    window.__fppWebglContexts = 0
+    HTMLCanvasElement.prototype.getContext = function getContext(type, ...args) {
+      const context = original.call(this, type, ...args)
+      if (context && (type === 'webgl2' || type === 'webgl') && !canvases.has(this)) {
+        canvases.add(this)
+        window.__fppWebglContexts += 1
+      }
+      return context
+    }
+  })
+  await page.goto('/#/progress/history?workout=history-sequential-3d')
+  const history = page.getByRole('dialog').last()
+  const entries = history.locator('.workout-entry-detail')
+  await expect(entries).toHaveCount(ids.length)
+
+  for (const [index, id] of ids.entries()) {
+    const toggle = entries.nth(index).locator('.workout-entry-toggle')
+    await toggle.scrollIntoViewIfNeeded()
+    await toggle.click()
+    const media = history.locator(`.workout-entry-motion [data-exercise-3d="${id}"]`)
+    await expect.poll(() => media.getAttribute('data-exercise-3d-status'), { timeout: 30000 }).toBe('ready')
+    await expect(media.locator('.exercise-media-3d-loading')).toHaveCount(0)
+    await toggle.click()
+    await expect(history.locator('.workout-entry-motion')).toHaveCount(0)
+  }
+
+  // One probe plus a small reusable pool is enough for a phone. Creating a
+  // fresh context for every exercise is what leaves later exercises spinning
+  // on iOS after the first few have loaded.
+  expect(await page.evaluate(() => window.__fppWebglContexts)).toBeLessThanOrEqual(5)
+})
+
+test('a stalled shared 3D asset does not poison later exercises', async ({ page }) => {
+  test.setTimeout(180000)
+  await page.setViewportSize({ width: 393, height: 852 })
+  await seed(page, { state: stateFixture() })
+  let stalled = true
+  await page.route('**/exercise-3d/**/rigs/exercise-human-v2-grip-male.bin', async route => {
+    if (stalled) {
+      stalled = false
+      await new Promise(resolve => setTimeout(resolve, 60000))
+    }
+    await route.continue().catch(() => {})
+  })
+
+  await page.goto('/#/library')
+  await page.getByRole('searchbox').fill('levantamento terra com barra')
+  await page.locator('.library-list .picker-item-main').first().click()
+  const media = page.locator('.ex-detail [data-exercise-3d="0032"]')
+  await expect.poll(() => media.getAttribute('data-exercise-3d-status'), { timeout: 45000 }).toBe('ready')
+  await expect(media.locator('.exercise-media-3d-loading')).toHaveCount(0)
+  await expectAvatarAnimating(media)
+})
