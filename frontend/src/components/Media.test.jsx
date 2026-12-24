@@ -46,14 +46,29 @@ afterEach(async () => {
 })
 
 describe('Media SVG playback', () => {
-  it('uses 3D for a mapped exercise only when execution explicitly enables it', () => {
+  it('uses fixed-camera 3D outside execution and auto-orbit 3D in execution', () => {
     const mapped = { id: '0334', name: 'Dumbbell lateral raise', name_pt: 'Elevação lateral com halteres' }
     act(() => root.render(<Media ex={mapped} />))
-    expect(container.querySelector('[data-exercise-3d]')).toBeNull()
-    expect(container.querySelector('[data-testid="sprite"]')).toBeTruthy()
+    let media = container.querySelector('[data-exercise-3d="0334"]')
+    expect(media).toBeTruthy()
+    expect(media.getAttribute('data-exercise-3d-mode')).toBe('fixed')
+    expect(media.getAttribute('data-exercise-3d-camera')).toBe('fixed')
+    expect(media.getAttribute('data-exercise-3d-rotation')).toBe('none')
+    expect(media.querySelector('.exercise-media-3d-rotation')).toBeNull()
+    expect(container.querySelector('[data-testid="sprite"]')).toBeNull()
 
     act(() => root.render(<Media ex={mapped} execution3d />))
-    expect(container.querySelector('[data-exercise-3d="0334"]')).toBeTruthy()
+    media = container.querySelector('[data-exercise-3d="0334"]')
+    expect(media.getAttribute('data-exercise-3d-mode')).toBe('execution')
+    expect(media.getAttribute('data-exercise-3d-camera')).toBe('auto-orbit')
+    expect(media.getAttribute('data-exercise-3d-rotation')).toBe('locked')
+  })
+
+  it('keeps sprite animation for a sprite-only exercise outside execution', () => {
+    const spriteOnly = { id: '0006', name: 'Alternate heel touchers', name_pt: 'Toque alternado nos calcanhares' }
+    act(() => root.render(<Media ex={spriteOnly} />))
+    expect(container.querySelector('[data-exercise-3d]')).toBeNull()
+    expect(container.querySelector('[data-testid="sprite"]')).toBeTruthy()
   })
 
   it('keeps the old sprite hidden while mapped 3D is loading', () => {
