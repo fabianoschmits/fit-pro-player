@@ -4,7 +4,6 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { Library, type Asset, type Framing, type Header, type Sex } from './asset'
-import { paintMuscles, paintSpot } from './paint'
 import { Skin, type Weights } from './skin'
 
 export { Library, readClip } from './asset'
@@ -22,8 +21,6 @@ export interface Mistake {
 export interface PlayerOptions {
   /** Address of the data folder. */
   data: string
-  /** Colour of the working muscles. */
-  accent?: THREE.ColorRepresentation
   background?: THREE.ColorRepresentation | null
   /** Black lettering projected onto the avatar's left chest. */
   tattoo?: string
@@ -35,8 +32,6 @@ export interface PlayerOptions {
 }
 
 const FOV = 6
-const GOOD = 0x03d173
-const BAD = 0xff2417
 const STEEL = [0xd4dcde, 0xbac1c2]
 const AVATAR_WHITE = 0xf2f5f7
 const EQUIPMENT_TEAL = 0x0f766e
@@ -55,7 +50,6 @@ interface Loaded {
   group: THREE.Group
   body: THREE.BufferGeometry
   shorts: THREE.BufferGeometry
-  shortsVertices: Uint32Array
   props: [joint: number | null, object: THREE.Object3D][]
   parts: THREE.Mesh[]
 }
@@ -68,13 +62,6 @@ export class ExercisePlayer {
   private readonly camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 200)
   private readonly controls: OrbitControls
   private readonly size: ResizeObserver
-  private readonly paint = {
-    tint: { value: new THREE.Color() },
-    bias: { value: 0 },
-    gain: { value: 0 },
-    most: { value: 0 },
-  }
-  private readonly accent = new THREE.Color()
   private readonly skins = new Map<Sex, Promise<THREE.Texture>>()
   private tattooTexture: Promise<THREE.Texture | null> | null = null
   private loaded: Loaded | null = null
@@ -87,7 +74,6 @@ export class ExercisePlayer {
   private change: { from: Weights; to: string; time: number } | null = null
   private move: { from: View; to: View; time: number } | null = null
   private home: View | null = null
-  private opacity: number[] = []
   private rotationLocked = true
   private autoOrbitEnabled = false
   private orbitBase = 0
@@ -98,7 +84,6 @@ export class ExercisePlayer {
   private readonly onPointerUp = (e: PointerEvent) => {
     if (Math.hypot(e.clientX - this.down[0], e.clientY - this.down[1]) < 5) this.pick(e)
   }
-  private muscle = 0
   private mistake: Mistake | null = null
   private wrong = false
   speed = 1
@@ -113,7 +98,7 @@ export class ExercisePlayer {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping
     this.renderer.toneMappingExposure = 0.92
-    this.setColors(options.accent ?? 0x14b8a6, options.background ?? 0x000000)
+    this.setColors(options.background ?? 0x000000)
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0x2b333b, 1.15))
     for (const [strength, ...at] of [[1.65, -2.5, 5, 3.5], [0.75, 2, 2, -3], [0.42, 1, 0, 2]]) {
       const light = new THREE.DirectionalLight(0xffffff, strength)
@@ -154,8 +139,7 @@ export class ExercisePlayer {
     return this.loaded?.skin.clip.header.fps ?? 30
   }
 
-  /** `opacity` is the strength of each muscle of the clip, from 0 to 1. */
-  async load(id: string, sex: Sex, opacity: number[] = []) {
+  async load(id: string, sex: Sex) {
     this.request?.abort()
     const request = (this.request = new AbortController())
     const clip = await this.library.clip(id, sex, request.signal)
@@ -174,7 +158,7 @@ export class ExercisePlayer {
     const group = new THREE.Group()
     const body = new THREE.BufferGeometry()
     const count = skin.weld.length
-    for (const [name, size] of [['position', 3], ['normal', 3], ['paint', 1]] as const) {
+    for (const [name, size] of [['position', 3], ['normal', 3]] as const) {
       body.setAttribute(name, new THREE.BufferAttribute(new Float32Array(count * size), size))
     }
     body.setAttribute('uv', new THREE.BufferAttribute(bones.array('uv', Uint16Array), 2, true))
@@ -205,15 +189,13 @@ export class ExercisePlayer {
     }
     // No floor tint: the stage must remain the project's exact #000000 black.
     this.scene.add(group)
-    this.loaded = { skin, group, body, shorts: shorts.geometry, shortsVertices: shorts.vertices, props, parts }
+    this.loaded = { skin, group, body, shorts: shorts.geometry, props, parts }
 
     this.clock = 0
     this.last = 0
     this.weights = { good: 1 }
     this.change = this.move = this.mistake = null
     this.wrong = false
-    this.muscle = 0
-    this.opacity = opacity.map((o) => 0.8 * o)
     this.home = this.view(clip.header.camera)
     this.rotationLocked = true
     this.controls.enabled = false
@@ -223,7 +205,6 @@ export class ExercisePlayer {
     this.orbitBase = this.controls.getAzimuthalAngle()
     this.orbitTime = 0
     this.draw()
-    this.repaint()
     this.wake()
     return true
   }
@@ -245,14 +226,8 @@ export class ExercisePlayer {
     this.wake()
   }
 
-  /** Show one muscle, or all of them with 0. */
-  select(muscle: number) {
-    this.muscle = muscle
-    this.repaint()
-    this.wake()
-  }
 
-  /** Move to a mistake and mark its place. `wrong` picks the mistake or the good form. */
+  /** Move to a mistake form. `wrong` picks the mistake or the good form. */
   compare(mistake: Mistake | null, wrong = true) {
     if (!this.loaded) return
     const place = mistake?.region !== this.mistake?.region
@@ -273,7 +248,6 @@ export class ExercisePlayer {
       const view = guide ? this.view(guide) : this.home
       if (view) this.go(view)
     }
-    this.repaint()
     this.wake()
   }
 
@@ -309,10 +283,8 @@ export class ExercisePlayer {
     this.wake()
   }
 
-  setColors(accent: THREE.ColorRepresentation, background: THREE.ColorRepresentation | null) {
-    this.accent.set(accent)
+  setColors(background: THREE.ColorRepresentation | null) {
     this.scene.background = background === null ? null : new THREE.Color(background)
-    this.repaint()
     this.wake()
   }
 
@@ -390,24 +362,17 @@ export class ExercisePlayer {
       side: THREE.DoubleSide,
     })
     material.onBeforeCompile = (shader) => {
-      for (const [name, uniform] of Object.entries(this.paint)) shader.uniforms['paint_' + name] = uniform
       shader.uniforms.tattoo_map = { value: tattoo }
       shader.vertexShader = shader.vertexShader
-        .replace(
-          '#include <common>',
-          '#include <common>\nattribute float paint;\nattribute vec3 tattoo;\nvarying float vPaint;\nvarying vec3 vTattoo;',
-        )
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPaint = paint;\nvTattoo = tattoo;')
+        .replace('#include <common>', '#include <common>\nattribute vec3 tattoo;\nvarying vec3 vTattoo;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTattoo = tattoo;')
       shader.fragmentShader = shader.fragmentShader
-        .replace(
-          '#include <common>',
-          '#include <common>\nvarying float vPaint;\nvarying vec3 vTattoo;\nuniform vec3 paint_tint;\nuniform float paint_bias, paint_gain, paint_most;\nuniform sampler2D tattoo_map;',
-        )
+        .replace('#include <common>', '#include <common>\nvarying vec3 vTattoo;\nuniform sampler2D tattoo_map;')
         .replace(
           '#include <map_fragment>',
           `#include <map_fragment>
-          float mark = smoothstep(0.0, 1.0, clamp(paint_bias + vPaint * paint_gain, 0.0, 1.0));
-          diffuseColor.rgb = mix(diffuseColor.rgb, paint_tint, paint_most * mark);
+          // Uniform white avatar: no worked-muscle paint/highlight. Only the
+          // black FFP tattoo is composited over the body material.
           if (vTattoo.z > 0.001 && all(greaterThanEqual(vTattoo.xy, vec2(0.0))) && all(lessThanEqual(vTattoo.xy, vec2(1.0)))) {
             float ink = smoothstep(0.06, 0.5, texture2D(tattoo_map, vTattoo.xy).a) * clamp(vTattoo.z, 0.0, 1.0);
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.0), ink);
@@ -418,32 +383,9 @@ export class ExercisePlayer {
     return material
   }
 
-  private repaint() {
-    if (!this.loaded) return
-    const { skin, body } = this.loaded
-    const radius = this.mistake && skin.clip.header.guides?.[this.mistake.region]?.radius
-    const spot = this.mistake && radius ? paintSpot(skin, this.mistake.region, radius) : null
-    const weights = spot ?? paintMuscles(skin, this.opacity, this.muscle)
-    const { tint, bias, gain, most } = this.paint
-    if (spot) {
-      tint.value.set(this.wrong ? BAD : GOOD)
-      most.value = 0.9
-      bias.value = 0
-      gain.value = 1.2
-    } else {
-      tint.value.copy(this.accent)
-      most.value = 0.8
-      bias.value = 0
-      gain.value = 1
-    }
-    const paint = body.getAttribute('paint') as THREE.BufferAttribute
-    skin.weld.forEach((id, i) => paint.setX(i, weights[id]))
-    paint.needsUpdate = true
-  }
-
   private draw() {
     if (!this.loaded) return
-    const { skin, body, shorts, shortsVertices, props, parts } = this.loaded
+    const { skin, body, shorts, props, parts } = this.loaded
     skin.pose(this.frame, this.weights)
     const position = body.getAttribute('position').array as Float32Array
     const normal = body.getAttribute('normal').array as Float32Array
@@ -456,16 +398,6 @@ export class ExercisePlayer {
     }
     body.getAttribute('position').needsUpdate = true
     body.getAttribute('normal').needsUpdate = true
-    const shortsPosition = shorts.getAttribute('position').array as Float32Array
-    const shortsNormal = shorts.getAttribute('normal').array as Float32Array
-    shortsVertices.forEach((id, i) => {
-      const k = 3 * id
-      const offset = skin.shorts[k + 2]
-      for (let c = 0; c < 3; c++) {
-        shortsPosition[3 * i + c] = skin.points[k + c] + skin.normals[k + c] * offset
-        shortsNormal[3 * i + c] = skin.normals[k + c]
-      }
-    })
     shorts.getAttribute('position').needsUpdate = true
     shorts.getAttribute('normal').needsUpdate = true
     for (const [joint, object] of props) {
@@ -631,50 +563,32 @@ function equipmentColor(source: number) {
 
 
 /**
- * A deformable clothing shell derived from the body's own pelvis/thigh
- * triangles. It is offset along the posed normals, so the waistband and leg
- * hems move with the avatar instead of looking like paint. The female shell
- * stays tight; the male shell has a little more room at the leg opening.
+ * Smooth lofted gym shorts built in shorts.ts and skinned in Skin. The hip
+ * section and two tubular legs have exact horizontal waist/hem loops and a
+ * flattened front, avoiding the jagged skirt/pouch read of a body-triangle
+ * shell. Vertex colour is only a subtle waistband/hem/seam shade; the grey
+ * itself stays uniform under the scene lights.
  */
 function shortsMesh(skin: Skin, sex: Sex) {
-  const compact = new Map<number, number>()
-  const vertices: number[] = []
-  const indices: number[] = []
-  const vertex = (id: number) => {
-    let index = compact.get(id)
-    if (index === undefined) {
-      index = vertices.length
-      compact.set(id, index)
-      vertices.push(id)
-    }
-    return index
-  }
-  for (let i = 0; i < skin.triangles.length; i += 3) {
-    const a = skin.triangles[i]
-    const b = skin.triangles[i + 1]
-    const c = skin.triangles[i + 2]
-    if (skin.shorts[3 * a] > 0.5 && skin.shorts[3 * b] > 0.5 && skin.shorts[3 * c] > 0.5) {
-      indices.push(vertex(a), vertex(b), vertex(c))
-    }
-  }
   const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(vertices.length * 3), 3))
-  geometry.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(vertices.length * 3), 3))
-  const colors = new Float32Array(vertices.length * 3)
-  const base = new THREE.Color(sex === 'female' ? 0x7d848d : 0x767e87)
-  const band = new THREE.Color(0x4b5158)
+  // Share Skin's arrays: pose() rewrites them in place every frame.
+  geometry.setAttribute('position', new THREE.BufferAttribute(skin.shortsPoints, 3))
+  geometry.setAttribute('normal', new THREE.BufferAttribute(skin.shortsNormals, 3))
+  const colors = new Float32Array(skin.shortsShade.length * 3)
+  const base = new THREE.Color(sex === 'female' ? 0x858d96 : 0x7d858e)
+  const band = new THREE.Color(0x59616a)
   const color = new THREE.Color()
-  vertices.forEach((id, i) => {
-    color.copy(base).lerp(band, skin.shorts[3 * id + 1] * 0.72)
+  skin.shortsShade.forEach((shade, i) => {
+    color.copy(base).lerp(band, shade * 0.55)
     colors.set([color.r, color.g, color.b], 3 * i)
   })
   geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3))
-  geometry.setIndex(indices)
+  geometry.setIndex(new THREE.BufferAttribute(skin.shortsIndices, 1))
   const mesh = new THREE.Mesh(
     geometry,
     new THREE.MeshStandardMaterial({
       vertexColors: true,
-      roughness: 0.9,
+      roughness: 0.94,
       metalness: 0,
       side: THREE.DoubleSide,
     }),
@@ -682,7 +596,7 @@ function shortsMesh(skin: Skin, sex: Sex) {
   mesh.frustumCulled = false
   mesh.renderOrder = 1
   mesh.name = sex === 'female' ? 'grey-tight-gym-shorts' : 'grey-short-gym-shorts'
-  return { mesh, geometry, vertices: new Uint32Array(vertices) }
+  return { mesh, geometry }
 }
 
 function equipment(asset: Asset<Header>) {

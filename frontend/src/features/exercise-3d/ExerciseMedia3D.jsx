@@ -9,7 +9,7 @@ import './exercise-media-3d.css'
 
 // The execution avatar always reads as a white figure on a continuous black
 // media block, regardless of the surrounding app theme.
-const AVATAR_COLORS = { accent: 0x14b8a6, background: 0x000000 }
+const AVATAR_BACKGROUND = 0x000000
 const LOAD_TIMEOUT_MS = 15000
 const preloadedClips = new Set()
 
@@ -118,14 +118,14 @@ export default function ExerciseMedia3D({ ex, playing = true, fallback = null })
         if (!alive || expired || !canvasRef.current) return
         player = new ExercisePlayer(canvasRef.current, {
           data: EXERCISE_3D_DATA_BASE,
-          accent: AVATAR_COLORS.accent,
-          background: AVATAR_COLORS.background,
+          background: AVATAR_BACKGROUND,
           tattoo: tattooFfp,
           autoOrbit: true,
         })
         playerRef.current = player
-        const opacity = entry.muscles.map(item => Math.max(0.22, item.share))
-        const loaded = await player.load(entry.clipId, sex, opacity)
+        // No worked-muscle paint on the avatar: Media's existing muscles
+        // button/popup remains the place to inspect worked muscles.
+        const loaded = await player.load(entry.clipId, sex)
         if (!alive || expired) {
           player.dispose()
           return
@@ -193,6 +193,8 @@ export default function ExerciseMedia3D({ ex, playing = true, fallback = null })
       data-exercise-3d-status={status}
       data-exercise-3d-rotation={rotationUnlocked ? 'unlocked' : 'locked'}
       data-exercise-3d-shorts={sex === 'female' ? 'grey-tight-short' : 'grey-short'}
+      data-exercise-3d-shorts-style="smooth-lofted"
+      data-exercise-3d-muscle-highlight="none"
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
       onClick={onClick}
