@@ -26,7 +26,7 @@ export default function ProfessionalPlanReview({ student, title, workspace, prev
    const days=dayOrder.filter(day=>workspace.week[day]===routine.id)
    return <details key={routine.id} className="professional-review-routine"><summary>
     <span className="professional-review-routine-copy"><strong>{routine.name}</strong><span className="professional-review-days">{days.map(day=><span key={day}>{t(DAYN[day])}</span>)}</span><small>{exCount(routine.ex.length)} · {routine.ex.reduce((n,e)=>n+Number(e.sets||0),0)} {t('Sets')} · ~{Math.ceil(estimateWorkoutDuration(routine.ex,durationContext)/60)} min</small></span>
-   </summary><div className="professional-review-prescription"><ProfessionalPrescription entries={routine.ex} unit={workspace.displayUnit||'kg'}/></div></details>
+   </summary><div className="professional-review-prescription"><ProfessionalPrescription entries={routine.ex} unit={workspace.displayUnit||'kg'} avatarSex={student.profile?.sex}/></div></details>
   })}</div>
   {workspace.routines.length>assigned.length&&<p className="professional-review-draft-note">{t('Unassigned routines are kept in the draft and are not sent.')}</p>}
   {diff?<p className="professional-review-diff">{t('Changed days')}: {diff.affectedDays.length}</p>:previousVersion?<p className="professional-review-draft-note">{t('Detailed differences are unavailable. Review the full plan.')}</p>:null}

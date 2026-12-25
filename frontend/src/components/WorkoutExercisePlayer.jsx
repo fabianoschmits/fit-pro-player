@@ -11,6 +11,7 @@ import { exerciseDetailSheet } from '../sheets.jsx'
 import AnimatedDetails from './AnimatedDetails.jsx'
 import Media from './Media.jsx'
 import { preloadExercise3d } from '../features/exercise-3d/ExerciseMedia3D.jsx'
+import { avatarSexForState } from '../features/exercise-3d/avatar-sex.js'
 import WorkSetOverlay from './WorkSetOverlay.jsx'
 import Icon from './Icon.jsx'
 import { Button, Check, NumberField } from './ui.jsx'
@@ -67,7 +68,7 @@ export default function WorkoutExercisePlayer({ entryIdx, compact = undefined, l
   }, [allDone])
   useEffect(() => { setSetsOpen(false) }, [entryIdx, entry?.id])
   const nextExerciseId = S.active?.entries[entryIdx + 1]?.id
-  const avatarSex = ['male', 'female'].includes(S.profile?.sex) ? S.profile.sex : S.body === 'female' ? 'female' : 'male'
+  const avatarSex = avatarSexForState(S)
   useEffect(() => {
     if (!nextExerciseId) return undefined
     let cancelled = false

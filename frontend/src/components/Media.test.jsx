@@ -74,6 +74,33 @@ describe('Media SVG playback', () => {
     expect(media.getAttribute('data-exercise-3d-rotation')).toBe('locked')
   })
 
+  it('matches the avatar to the configured sex, reacts to changes, and lets a student override', () => {
+    Object.defineProperty(window, 'WebGLRenderingContext', { configurable: true, value: function WebGLRenderingContext() {} })
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({})
+    const mapped = { id: '0334', name: 'Dumbbell lateral raise', name_pt: 'Elevação lateral com halteres' }
+    const previous = useStore.getState().S.profile?.sex
+    try {
+      act(() => useStore.getState().update(state => { state.profile.sex = 'female' }))
+      act(() => root.render(<Media ex={mapped} execution3d />))
+      let media = container.querySelector('[data-exercise-3d="0334"]')
+      expect(media.getAttribute('data-exercise-3d-sex')).toBe('female')
+      expect(media.getAttribute('data-exercise-3d-shorts')).toBe('grey-tight-short')
+
+      // Changing the configuration swaps the model in the same session.
+      act(() => useStore.getState().update(state => { state.profile.sex = 'male' }))
+      media = container.querySelector('[data-exercise-3d="0334"]')
+      expect(media.getAttribute('data-exercise-3d-sex')).toBe('male')
+
+      // A professional viewing a female student sees the female avatar
+      // even though the logged-in profile is male.
+      act(() => root.render(<Media ex={mapped} avatarSex="female" />))
+      media = container.querySelector('[data-exercise-3d="0334"]')
+      expect(media.getAttribute('data-exercise-3d-sex')).toBe('female')
+    } finally {
+      act(() => useStore.getState().update(state => { state.profile.sex = previous }))
+    }
+  })
+
   it('keeps history thumbnails on the previous BodyMap, never 3D', () => {
     const mapped = { id: '0025', name: 'Barbell bench press', name_pt: 'Supino com barra' }
     act(() => root.render(<Thumb ex={mapped} />))

@@ -4,6 +4,7 @@ import { exerciseName } from '../../lib/exercises.js'
 import { t } from '../../lib/i18n.js'
 import Icon from '../../components/Icon.jsx'
 import { EXERCISE_3D_CDN_FALLBACK_BASE, EXERCISE_3D_DATA_BASE, EXERCISE_3D_FALLBACK_BASE, exercise3dFor } from './catalog.js'
+import { avatarSexForState } from './avatar-sex.js'
 import { tattooFfp } from './assets/tattoo-ffp.js'
 import './exercise-media-3d.css'
 
@@ -257,15 +258,17 @@ export default function ExerciseMedia3D({
   mode = 'fixed',
   variant = 'media',
   decorative = false,
+  avatarSex = undefined,
 }) {
   const entry = exercise3dFor(ex)
   const execution = mode === 'execution'
   const priority = execution ? SLOT_PRIORITY.execution : (SLOT_PRIORITY[variant] ?? SLOT_PRIORITY.media)
-  // Same body selection as the rest of the app: explicit profile sex first,
-  // then the body-map preference.
-  const sex = useStore(s => (['male', 'female'].includes(s.S.profile?.sex)
-    ? s.S.profile.sex
-    : s.S.body === 'female' ? 'female' : 'male'))
+  // The avatar matches the configured sex of the person the exercise is
+  // for: an explicit person (a student a professional is viewing) wins,
+  // otherwise the logged-in user's profile sex, then the body-map
+  // preference. Changing the configuration reloads the correct model
+  // because `sex` is part of loadKey and the load effect dependencies.
+  const sex = useStore(s => avatarSexForState(s.S, avatarSex))
   const canvasHostRef = useRef(null)
   const playerRef = useRef(null)
   const rootRef = useRef(null)
