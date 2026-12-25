@@ -520,7 +520,7 @@ function OneRM({ ex }) {
   </>
 }
 
-function ExerciseDetail({ ex: initial, neighbors, close }) {
+function ExerciseDetail({ ex: initial, neighbors, close, avatarSex = undefined }) {
   const list = neighbors?.length ? neighbors : [initial]
   const [idx, setIdx] = useState(() => neighborIndexOf(list, initial.id))
   const ex = list[idx] || initial
@@ -608,7 +608,7 @@ function ExerciseDetail({ ex: initial, neighbors, close }) {
       >
         <h3 className="capitalize">{exerciseName(ex)}</h3>
         <div className="ex-detail-stage">
-          <Media ex={ex} key={ex.id} />
+          <Media ex={ex} key={ex.id} avatarSex={avatarSex} />
           {canSwipe && (
             <button
               type="button"
@@ -651,7 +651,7 @@ function ExerciseDetail({ ex: initial, neighbors, close }) {
     </div>
   )
 }
-export const exerciseDetailSheet = (ex, neighbors) => ui().openSheet(close => <ExerciseDetail ex={ex} neighbors={neighbors} close={close} />)
+export const exerciseDetailSheet = (ex, neighbors, opts = {}) => ui().openSheet(close => <ExerciseDetail ex={ex} neighbors={neighbors} close={close} avatarSex={opts.avatarSex} />)
 
 /* ============================ add to routine ============================ */
 function AddToRoutine({ ex, close }) {
@@ -779,7 +779,7 @@ function usageMap(st) {
   return u
 }
 
-function ExercisePickerPreview({ exercise, selected = undefined, quickAdd = undefined, onChoose, onConfigure }) {
+function ExercisePickerPreview({ exercise, selected = undefined, quickAdd = undefined, onChoose, onConfigure, avatarSex = undefined }) {
   const root = useRef(null)
   useEffect(() => {
     const reveal = () => {
@@ -794,7 +794,7 @@ function ExercisePickerPreview({ exercise, selected = undefined, quickAdd = unde
   }, [exercise.id])
 
   return <div className="exercise-picker-preview" ref={root}>
-    <Media ex={exercise} compact />
+    <Media ex={exercise} compact avatarSex={avatarSex} />
     <div className="exercise-picker-preview-actions">
       {selected ? <span className="tag acc"><Icon name="check" />{t('already in')}</span> : <>
         {quickAdd && <button type="button" className="iconbtn picker-cfg" aria-label={t('Configure before adding')} title={t('Configure before adding')} onClick={onConfigure}><Icon name="gear" /></button>}
@@ -804,7 +804,7 @@ function ExercisePickerPreview({ exercise, selected = undefined, quickAdd = unde
   </div>
 }
 
-function ExercisePicker({ onPick, close, routineId = undefined, quickAdd = undefined, closeOnPick = false, title = undefined, excludeIds = [], catalogOnly = false }) {
+function ExercisePicker({ onPick, close, routineId = undefined, quickAdd = undefined, closeOnPick = false, title = undefined, excludeIds = [], catalogOnly = false, avatarSex = undefined }) {
   const st = useStore(s => s.S)
   const usage = usageMap(st)
   const selectedIds = new Set((st.routines.find(r => r.id === routineId)?.ex || []).map(e => e.id))
@@ -875,6 +875,7 @@ function ExercisePicker({ onPick, close, routineId = undefined, quickAdd = undef
               quickAdd={quickAdd}
               onChoose={() => choose(e, quickAdd ? {} : undefined)}
               onConfigure={() => { setPreviewId(null); onPick(e, { configure: true }) }}
+              avatarSex={avatarSex}
             />
           </div>}
         </div>
@@ -970,7 +971,7 @@ function ExConfig({ ex, existing, onSave = undefined, onDelete, close, routine, 
   return <>
     <fieldset disabled={localSavePending} style={{ display: 'contents' }}>
     <h3 className="capitalize">{exerciseName(ex)}</h3>
-    <Media ex={ex} compact />
+    <Media ex={ex} compact avatarSex={context?.profile?.sex} />
     <div className="row" style={{ gap: 6, flexWrap: 'wrap', margin: '10px 0 14px' }}>
       {cardio && <span className="tag acc"><Icon name="figureRun" />{t('Cardio')}</span>}
       <span className="tag">{sentenceCase(t(ex.tg || ex.bp))}</span><span className="tag">{sentenceCase(t(ex.eq))}</span>

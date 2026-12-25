@@ -15,7 +15,7 @@ const MUSCLES_EXIT_MS = 140
 // Opening an exercise is an explicit request to see the movement, so playback starts on
 // mount even when the OS asks to reduce motion (common on Windows). The leftover desktop
 // click that opens the sheet is ignored so it cannot pause the animation immediately.
-export default function Media({ ex, id = undefined, compact = undefined, minimizable = undefined, execution3d = false }) {
+export default function Media({ ex, id = undefined, compact = undefined, minimizable = undefined, execution3d = false, avatarSex = undefined }) {
   const mediaSize = useStore(s => s.S.mediaSize)
   const update = useStore(s => s.update)
   const mini = minimizable && mediaSize === 'mini'
@@ -118,7 +118,7 @@ export default function Media({ ex, id = undefined, compact = undefined, minimiz
       onClick={togglePlayback}
     >
       {use3d
-        ? <ExerciseMedia3D ex={ex} playing={playing} mode={execution3d ? 'execution' : 'fixed'} variant="media" fallback={hasGuideAnimation ? <ExerciseGuideAnimation ex={ex} playing={playing} fallback={<ExerciseMuscleThumb ex={ex} full />} /> : <ExerciseMuscleThumb ex={ex} full />} />
+        ? <ExerciseMedia3D ex={ex} avatarSex={avatarSex} playing={playing} mode={execution3d ? 'execution' : 'fixed'} variant="media" fallback={hasGuideAnimation ? <ExerciseGuideAnimation ex={ex} playing={playing} fallback={<ExerciseMuscleThumb ex={ex} full />} /> : <ExerciseMuscleThumb ex={ex} full />} />
         : hasGuideAnimation
           ? <ExerciseGuideAnimation ex={ex} playing={playing} fallback={<ExerciseMuscleThumb ex={ex} full />} />
           : <ExerciseMuscleThumb ex={ex} full />}

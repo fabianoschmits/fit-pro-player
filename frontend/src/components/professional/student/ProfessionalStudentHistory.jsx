@@ -55,7 +55,7 @@ export default function ProfessionalStudentHistory({ repo, studentId, detail, in
    const checkin=Array.isArray(shared)?shared.find(c=>c.workoutId===item.workoutId):shared[item.workoutId]
    return <details key={raw.id} open={isOpen} className="professional-execution-card" onToggle={e=>{if(e.currentTarget.open!==isOpen)open(raw,e.currentTarget.open)}}>
     <summary><time>{professionalDate(item.startedAt,true)}</time><strong>{item.name||professionalDayLabel(raw.dayKey||raw.day_key)}</strong><span>{t(item.status==='completed'?'Completed':item.status==='abandoned'?'Interrupted':'In progress')} · {item.durationMs!=null?Math.round(item.durationMs/60000)+' min'+(professionalExecutionHasRecordedDuration(raw)?'':' · '+t('Estimate')):t('Not recorded')} · {t('Sets')} {sets}</span><span>{item.entries.map(entry=>exerciseName(catalog.get(entry.id)||{id:entry.id,n:t('Unknown exercise')})).join(' · ')}</span></summary>
-    {isOpen&&<ProfessionalSessionDetail execution={item.raw} sharedCheckin={checkin}/>}
+    {isOpen&&<ProfessionalSessionDetail execution={item.raw} sharedCheckin={checkin} avatarSex={detail.profile?.sex}/>}
    </details>})}
   {visible?.hasMore&&<Button disabled={busy} onClick={()=>{if(!pending.current)change('historyOffset',String(visible.nextOffset))}}>{t('Load more')}</Button>}
  </section>

@@ -10,6 +10,7 @@ import { DAYS, exCount, fmtDate, fmtNum, sentenceCase } from '../lib/format.js'
 import { t, dateLocale } from '../lib/i18n.js'
 import Media from '../components/Media.jsx'
 import { preloadExercise3d } from '../features/exercise-3d/ExerciseMedia3D.jsx'
+import { avatarSexForState } from '../features/exercise-3d/avatar-sex.js'
 import BodyMap from '../components/BodyMap.jsx'
 import LineChart from '../components/LineChart.jsx'
 import Icon from '../components/Icon.jsx'
@@ -290,7 +291,7 @@ function WorkoutPreview({ reduced }) {
 
   // Warm only the next showcase clip during idle time so the fixed-camera
   // avatar does not flash a loading stage every rotation.
-  const avatarSex = useStore(s => (['male', 'female'].includes(s.S.profile?.sex) ? s.S.profile.sex : s.S.body === 'female' ? 'female' : 'male'))
+  const avatarSex = useStore(s => avatarSexForState(s.S))
   useEffect(() => {
     if (reduced || total < 2) return undefined
     const next = exercises[(index + 1) % total]

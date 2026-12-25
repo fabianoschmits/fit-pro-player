@@ -136,6 +136,7 @@ export function RoutineEditor({ state = undefined, onUpdate = undefined, routine
     if (s.week[day] === id) delete s.week[day]
     else s.week[day] = id
   })
+  const avatarSex = mode === 'professional' ? (studentProfile?.sex ?? S.profile?.sex) : undefined
   const configure = (...args) => exConfigSheet(args[0],args[1],args[2],args[3],args[4],undefined,undefined,undefined,mode === 'professional' ? S : undefined)
   const addExercise = () => exercisePicker((ex, meta) => {
     insight('exercise')
@@ -146,7 +147,7 @@ export function RoutineEditor({ state = undefined, onUpdate = undefined, routine
     const cfg = mode === 'professional' ? {...defaultConfig(ex.id),weight:0} : smartDefaultConfig(ex.id, S)
     edit(list => { list.push({ id: ex.id, ...cfg }) })
     useUI.getState().toast(t('"{0}" added — tap to adjust', exerciseName(ex)))
-  }, { routineId: id, quickAdd: true, catalogOnly: mode === 'professional' })
+  }, { routineId: id, quickAdd: true, catalogOnly: mode === 'professional', avatarSex })
   const duplicateRoutine = () => {
     const copy = {
       ...r,
@@ -233,10 +234,10 @@ export function RoutineEditor({ state = undefined, onUpdate = undefined, routine
       return <div key={i}>
         {unitFirst.has(i) && <div className="ss-label"><Icon name="link" />{t('Superset')}</div>}
         <div className={'item' + (inSS.has(i) ? ' in-ss' : '')}>
-          <ExerciseCard entry={entry} showPrescription={Boolean(assigned)} actions={readOnly ? undefined : [
+          <ExerciseCard entry={entry} avatarSex={avatarSex} showPrescription={Boolean(assigned)} actions={readOnly ? undefined : [
             {id:'edit',label:t('Edit'),icon:'pencil',onSelect:()=>configure(ex,entry,cfg=>edit(list=>{list[i]={...list[i],...cfg}}),()=>edit(list=>{list.splice(i,1);cleanupSg(list)}),r)},
             {id:'duplicate',label:t('Duplicate'),icon:'plus',onSelect:()=>edit(list=>{const copy=structuredClone(list[i]);delete copy.sg;list.splice(i+1,0,copy);cleanupSg(list)})},
-            {id:'replace',label:t('Replace'),icon:'shuffle',onSelect:()=>exercisePicker(next=>configure(next,null,cfg=>edit(list=>{list[i]={id:next.id,...cfg};cleanupSg(list)}),null,r),{catalogOnly:mode==='professional'})},
+            {id:'replace',label:t('Replace'),icon:'shuffle',onSelect:()=>exercisePicker(next=>configure(next,null,cfg=>edit(list=>{list[i]={id:next.id,...cfg};cleanupSg(list)}),null,r),{catalogOnly:mode==='professional',avatarSex})},
             {id:'superset',label:t('Superset with exercise above'),icon:'link',disabled:i===0,onSelect:()=>toggleLink(i)},
             {id:'up',label:t('Move up'),icon:'chevronUp',disabled:i===0,onSelect:()=>move(i,-1)},
             {id:'down',label:t('Move down'),icon:'chevronDown',disabled:i===r.ex.length-1,onSelect:()=>move(i,1)},

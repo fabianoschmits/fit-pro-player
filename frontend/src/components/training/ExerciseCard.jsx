@@ -8,7 +8,7 @@ import { exLine } from '../../lib/history.js'
 import { t } from '../../lib/i18n.js'
 import Icon from '../Icon.jsx'
 import { Button, NumberField, TextArea, ActionMenu } from '../ui.jsx'
-export default function ExerciseCard({ entry, unit = 'kg', showPrescription = false, onEdit = undefined, onChange = undefined, children = undefined, actions = undefined, exerciseCatalog = undefined }) {
+export default function ExerciseCard({ entry, unit = 'kg', showPrescription = false, onEdit = undefined, onChange = undefined, children = undefined, actions = undefined, exerciseCatalog = undefined, avatarSex = undefined }) {
  const [expanded,setExpanded]=useState(false),id=useId(),ex=exerciseCatalog ? exerciseCatalog.get(entry.id)||{id:entry.id,n:t('Unknown exercise')} : exOr(entry.id)
  const prescriptionUnit = entry.unit === 'lb' ? 'lb' : 'kg'
  const normalized = (showPrescription || onChange) && prescriptionUnit === 'lb' ? {...entry,weight:fromDisplayMass(entry.weight, 'lb')} : entry
@@ -31,6 +31,6 @@ export default function ExerciseCard({ entry, unit = 'kg', showPrescription = fa
     <label className="professional-exercise-note">{t('Notes')}<TextArea maxLength={500} value={entry.notes||''} onChange={e=>onChange({notes:e.target.value})}/></label><label>{t('RIR')}<NumberField nullable value={entry.rir} onChange={rir=>onChange({rir:rir==null?null:Math.min(10,rir),rpe:null,effort:'rir'})}/></label><label>{t('RPE')}<NumberField nullable value={entry.rpe} onChange={rpe=>onChange({rpe:rpe==null?null:Math.min(10,rpe),rir:null,effort:'rpe'})}/></label>{onEdit&&<Button onClick={onEdit}>{t('Editar exercício')}</Button>}</details>
    {(entry.notes || effort.length > 0) && <p className="prescribed-note">{[entry.notes,...effort].filter(Boolean).join(' · ')}</p>}
   </div>}
-  {expanded&&<div id={id} className="training-exercise-details"><Media ex={ex} compact/>{!showPrescription && <><p>{line}</p>{entry.rest!=null&&<p>{entry.rest} s · {t('Rest')}</p>}{entry.notes&&<p>{entry.notes}</p>}{entry.rir!=null&&<p>{t('RIR')}: {entry.rir}</p>}{entry.rpe!=null&&<p>{t('RPE')}: {entry.rpe}</p>}</>}{onEdit&&!actions?.length&&!onChange&&<Button onClick={onEdit}>{t('Editar exercício')}</Button>}</div>}{children}
+  {expanded&&<div id={id} className="training-exercise-details"><Media ex={ex} compact avatarSex={avatarSex}/>{!showPrescription && <><p>{line}</p>{entry.rest!=null&&<p>{entry.rest} s · {t('Rest')}</p>}{entry.notes&&<p>{entry.notes}</p>}{entry.rir!=null&&<p>{t('RIR')}: {entry.rir}</p>}{entry.rpe!=null&&<p>{t('RPE')}: {entry.rpe}</p>}</>}{onEdit&&!actions?.length&&!onChange&&<Button onClick={onEdit}>{t('Editar exercício')}</Button>}</div>}{children}
  </article>
 }

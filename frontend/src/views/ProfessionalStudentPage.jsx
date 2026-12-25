@@ -115,14 +115,14 @@ function StudentHeaderStatus({data,studentId,section,state,url,relationshipId}) 
   </div>
  </section>
 }
-function HistoricalPlan({ assignment, repo, onRevoke = undefined }) {
+function HistoricalPlan({ assignment, repo, onRevoke = undefined, avatarSex = undefined }) {
  const [open,setOpen]=useState(false),[version,setVersion]=useState(null),[error,setError]=useState(false),[retry,setRetry]=useState(0)
  useEffect(()=>{if(!open||version)return;let alive=true;repo.version(assignment.version_id).then(value=>{if(alive){setVersion(value);setError(false)}}).catch(()=>{if(alive)setError(true)});return()=>{alive=false}},[open,version,assignment.version_id,repo,retry])
  return <details className="professional-historical-plan" onToggle={e=>setOpen(e.currentTarget.open)}><summary><strong>{assignmentLabel(assignment)}</strong><span>{professionalDate(assignment.created_at)} {assignment.is_selected?t('Plan in use'):''}</span></summary>
  {open&&onRevoke&&assignment.status==='active'&&<Button variant="danger" onClick={()=>onRevoke(assignment)}>{t('End prescription')}</Button>}
- {open&&(error?<p role="alert">{t('Could not load data.')}<Button onClick={()=>setRetry(n=>n+1)}>{t('Try again')}</Button></p>:version?<ProfessionalPrescription plan={version.weekly_plan}/>:<p role="status">{t('Loading…')}</p>)}</details>
+ {open&&(error?<p role="alert">{t('Could not load data.')}<Button onClick={()=>setRetry(n=>n+1)}>{t('Try again')}</Button></p>:version?<ProfessionalPrescription plan={version.weekly_plan} avatarSex={avatarSex}/>:<p role="status">{t('Loading…')}</p>)}</details>
 }
-function AssignedWeek({ repo, accountId, assignment }) {
+function AssignedWeek({ repo, accountId, assignment, avatarSex = undefined }) {
  const id = assignment.version_id
  const version = useProfessionalResource({ accountId, resourceKey: 'assignment:' + assignment.id + ':' + id, load: () => repo.version(id) })
  const [picked, setPicked] = useState(null)
@@ -144,11 +144,11 @@ function AssignedWeek({ repo, accountId, assignment }) {
    <h3>{title || t(DAYN[day])}</h3>
    <small>{title && t(DAYN[day]) + ' · '}{exCount(entries.length)}</small>
   </div>
-  <ProfessionalPrescription key={day} entries={entries}/>
+  <ProfessionalPrescription key={day} entries={entries} avatarSex={avatarSex}/>
  </div>
 }
 
-function TrainingPreview({ repo, accountId, plan }) {
+function TrainingPreview({ repo, accountId, plan, avatarSex = undefined }) {
  const [showSent, setShowSent] = useState(false)
  const current = plan.selectedAssignment
  const sent = plan.latestSentAssignment
@@ -162,7 +162,7 @@ function TrainingPreview({ repo, accountId, plan }) {
   </div> : <small>{t(current ? 'Plan in use' : 'Sent plan')}</small>}
   <h2>{assignmentLabel(chosen)}</h2>
   {(!current || canCompare) && <p className="muted">{t(plan.applicationState==='update_pending'?'Update sent; previous version remains in use':'Delivery does not mean application.')}</p>}
-  <AssignedWeek key={chosen.version_id} assignment={chosen} repo={repo} accountId={accountId}/>
+  <AssignedWeek key={chosen.version_id} assignment={chosen} repo={repo} accountId={accountId} avatarSex={avatarSex}/>
  </section>
 }
 
@@ -173,7 +173,7 @@ function StudentTraining({repo,detail,accountId,relationshipId,versions,onRevoke
  const showPreview = detail.relationshipActive && assignment?.version_id && assignment.status==='active'
  return <div className="professional-student-training">
   {detail.draftError&&<p role="alert">{t('Draft changes have not been checked in this view.')}</p>}
-  {showPreview ? <TrainingPreview plan={plan} repo={repo} accountId={accountId}/>
+  {showPreview ? <TrainingPreview plan={plan} repo={repo} accountId={accountId} avatarSex={detail.profile?.sex}/>
   : <section className="professional-plan-state coach-card" data-plan-status={status.key}>
    <div><h3>{status.key==='ended'?t('Training plan'):t(status.labelKey)}</h3>
    <p data-empty={!(status.draftTitle||status.assignment)||undefined}>{status.draftTitle||(status.assignment?assignmentLabel(status.assignment):'Nenhum plano montado ainda.')}</p></div>
@@ -183,7 +183,7 @@ function StudentTraining({repo,detail,accountId,relationshipId,versions,onRevoke
   </section>}
   {detail.assignments?.length > 0 && <details className="student-sent-versions" open={versions}>
    <summary>{t('View sent versions')} ({detail.assignments.length})</summary>
-   {detail.assignments.map(item=><HistoricalPlan key={item.id} assignment={item} repo={repo} onRevoke={onRevoke}/>)}
+   {detail.assignments.map(item=><HistoricalPlan key={item.id} assignment={item} repo={repo} onRevoke={onRevoke} avatarSex={detail.profile?.sex}/>)}
   </details>}
  </div>
 }

@@ -11,7 +11,7 @@ import { exerciseGuideAsset } from '../lib/exercise-guide-assets.js'
 import { sentenceCase } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
 
-export default function ProfessionalExercisePicker({ exercises: sourceExercises, selectedIds, exerciseCount, dayLabel, onAdd = undefined, onClose }) {
+export default function ProfessionalExercisePicker({ exercises: sourceExercises, selectedIds, exerciseCount, dayLabel, onAdd = undefined, onClose, avatarSex = undefined }) {
   const exercises = useMemo(() => sourceExercises.filter(ex => isAvailableExercise(ex.id)), [sourceExercises])
   const [query, setQuery] = useState('')
   const [muscle, setMuscle] = useState('')
@@ -44,7 +44,7 @@ export default function ProfessionalExercisePicker({ exercises: sourceExercises,
           <button type="button" className="professional-picker-preview-button" aria-expanded={open} aria-controls={open ? previewId : undefined} aria-label={t('Ver animação de {0}', name)} onClick={() => setExpanded(open ? null : exercise.id)}><Icon name={open ? 'minus' : 'plus'} /></button>
           <Button size="sm" variant={selected ? 'plain' : 'tinted'} activation="immediate" disabled={selected || exerciseCount >= 50} onClick={() => onAdd(exercise)}>{t(selected ? 'Selecionado' : 'Adicionar')}</Button>
         </div>
-        {open && <div id={previewId} className="professional-exercise-animation">{hasExercise3d(exercise) ? <ExerciseMedia3D ex={exercise} mode="fixed" variant="media" fallback={<ExerciseGuideAnimation ex={exercise} playing fallback={<p className="muted small">{t('Animação ainda não disponível para este exercício.')}</p>} />} /> : exerciseGuideAsset(exercise) ? <ExerciseGuideAnimation ex={exercise} playing fallback={<p className="muted small">{t('Animação ainda não disponível para este exercício.')}</p>} /> : <p className="muted small">{t('Animação ainda não disponível para este exercício.')}</p>}</div>}
+        {open && <div id={previewId} className="professional-exercise-animation">{hasExercise3d(exercise) ? <ExerciseMedia3D ex={exercise} avatarSex={avatarSex} mode="fixed" variant="media" fallback={<ExerciseGuideAnimation ex={exercise} playing fallback={<p className="muted small">{t('Animação ainda não disponível para este exercício.')}</p>} />} /> : exerciseGuideAsset(exercise) ? <ExerciseGuideAnimation ex={exercise} playing fallback={<p className="muted small">{t('Animação ainda não disponível para este exercício.')}</p>} /> : <p className="muted small">{t('Animação ainda não disponível para este exercício.')}</p>}</div>}
       </article>
     })}{!available.length && <p className="empty">{t('Nenhum exercício corresponde à pesquisa.')}</p>}{available.length > count && <Button onClick={() => setCount(value => value + 40)}>{t('Carregar mais')}</Button>}</div>
     <footer className="professional-picker-footer"><span className="muted small">{t('{0} exercício(s) no dia', exerciseCount)}</span><Button variant="primary" onClick={onClose}>{t('Done')}</Button></footer>
