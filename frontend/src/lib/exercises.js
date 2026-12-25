@@ -1,18 +1,25 @@
-import { EXDB as SOURCE_EXERCISES } from './exercises-data.js'
+import { EXDB as DATASET_EXERCISES } from './exercises-data.js'
 import PT_EXERCISE_NAMES from '../generated/pt-exercise-names.js'
 import { dateLocale, getLang, t } from './i18n-core.js'
-import {
-  EXERCISE_SPRITE_EXERCISE_IDS,
-  EXERCISE_SPRITE_POPULARITY_IDS,
-} from './exercise-guide-assets.js'
+import { EXERCISE_SPRITE_POPULARITY_IDS } from './exercise-guide-assets.js'
+import { ACTIVE_EXERCISE_IDS } from './exercise-catalogue.js'
+import { EXTRA_EXERCISES, PT_NAME_OVERRIDES } from './exercises-overlay.js'
 
-// Keep the complete source dataset available to resolve old plans and workout history, but
-// expose only exercises with a checked local animation for new catalogue selections. The
-// remaining rows are intentionally pending here until their corresponding artwork is ready.
-const ACTIVE_IDS = new Set(EXERCISE_SPRITE_EXERCISE_IDS)
-const POPULARITY_RANK = new Map(EXERCISE_SPRITE_POPULARITY_IDS.map((id, index) => [id, index]))
+// Complete source dataset plus the catalogue-expansion overlay (exercises
+// created from the 3D project). The full list stays available to resolve old
+// plans and workout history; new catalogue selections expose only exercises
+// with a checked sprite or a reviewed 3D clip (exercise-catalogue.js).
+const SOURCE_EXERCISES = [...DATASET_EXERCISES, ...EXTRA_EXERCISES]
+const ACTIVE_IDS = new Set(ACTIVE_EXERCISE_IDS)
+// Key expansion exercises rank right after the sprite popularity list so
+// staples (face pull, plank, chin-up) do not bury under dataset order.
+const EXPANSION_POPULARITY_IDS = ['90077', '90157', '1326', '0599', '0602', '2141', '90108', '0410', '0227']
+const POPULARITY_RANK = new Map(
+  [...EXERCISE_SPRITE_POPULARITY_IDS, ...EXPANSION_POPULARITY_IDS].map((id, index) => [id, index]),
+)
 
-// Every active exercise has a new PNG sprite set. Popularity determines the initial order.
+// Every active exercise has a validated sprite or a reviewed 3D clip.
+// Popularity determines the initial order.
 export const EXDB = SOURCE_EXERCISES
   .filter(exercise => ACTIVE_IDS.has(exercise.id))
   .sort((a, b) => (POPULARITY_RANK.get(a.id) ?? Number.MAX_SAFE_INTEGER) -
@@ -80,7 +87,7 @@ export const weeklyExerciseCatalog = customEx => new Map([
 // English name searchable lets a Brazilian user find an exercise by either term.
 export const exerciseName = ex => {
   const sourceName = ex?.n || t('Unknown exercise')
-  const name = (getLang() === 'pt' && PT_EXERCISE_NAMES[ex?.id]) || (ex?.custom ? sourceName : t(sourceName))
+  const name = (getLang() === 'pt' && (PT_NAME_OVERRIDES[ex?.id] || PT_EXERCISE_NAMES[ex?.id])) || (ex?.custom ? sourceName : t(sourceName))
   if (ex?.custom) return name
   const locale = dateLocale()
   return name ? name[0].toLocaleUpperCase(locale) + name.slice(1) : name

@@ -3,6 +3,7 @@
 // loads, the React subscription hook) live in i18n.js and re-export from here.
 
 import ptBR from '../locales/pt.js'
+import { PT_INSTRUCTIONS_EXTRA } from './exercises-overlay.js'
 import professionalEnglish from './professional-english.js'
 import { accountJourneyEnglish } from './account-journey-locales.js'
 import { trainingComparisonEnglish } from './training-comparison-locales.js'
@@ -36,7 +37,7 @@ export function t(s, ...args) {
 }
 
 // Instructions for an exercise in the current language (English steps as fallback).
-export const instrFor = ex => (instr && instr[ex.id]) || ex.st || []
+export const instrFor = ex => (lang === 'pt' && PT_INSTRUCTIONS_EXTRA[ex.id]) || (instr && instr[ex.id]) || ex.st || []
 
 // Called by i18n.js's setLang once the locale pack has been loaded — kept here rather than
 // exported as setLang because loading packs requires import.meta.glob, which is Vite-only.

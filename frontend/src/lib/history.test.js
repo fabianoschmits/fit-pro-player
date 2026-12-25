@@ -3,7 +3,9 @@ import { modeOf, isTimed, fmtSec, setLabel, defaultConfig, buildSets, freestyleC
 import { EXDB } from './exercises.js'
 
 // Real ids out of the shipped catalogue, so the body-part fallback is exercised for real.
-const CARDIO = EXDB.find(e => e.bp === 'cardio').id
+// Pinned: conditioning work filed under cardio (bear crawl, burpee) now carries
+// time/reps defaults, so "first cardio entry" is no longer a cardio-mode exercise.
+const CARDIO = '2138' // spinning bike
 // A *loaded* lift: the catalogue's first non-cardio entry is a sit-up, which since issue #32
 // defaults to bodyweight and would quietly send every label test down the other path.
 const LIFT = EXDB.find(e => e.bp !== 'cardio' && e.eq !== 'body weight').id

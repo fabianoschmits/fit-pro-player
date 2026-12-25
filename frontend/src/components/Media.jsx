@@ -52,7 +52,7 @@ export default function Media({ ex, id = undefined, compact = undefined, minimiz
       update(s => { s.mediaSize = 'full' })
       return
     }
-    if (!hasGuideAnimation) return
+    if (!hasGuideAnimation && !use3d) return
     setPlaying(p => !p)
   }
   const openMuscles = e => {
@@ -127,12 +127,12 @@ export default function Media({ ex, id = undefined, compact = undefined, minimiz
           <Icon name={mini ? 'expand' : 'minimize'} />
         </button>
       )}
-      {!mini && hasGuideAnimation && (
+      {!mini && (hasGuideAnimation || use3d) && (
         <button ref={musclesTriggerRef} className="media-muscles" onClick={openMuscles} aria-label={t('Show muscles')}>
           <Icon name="figureStrength" />
         </button>
       )}
-      {!mini && hasGuideAnimation && (
+      {!mini && (hasGuideAnimation || use3d) && (
         <button className="media-playback" onClick={togglePlayback} aria-label={playing ? t('tap to pause') : t('tap to play')}>
           <Icon name={playing ? 'pause' : 'play'} />
         </button>

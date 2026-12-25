@@ -3,7 +3,7 @@ import { useStore } from '../../store/useStore.js'
 import { exerciseName } from '../../lib/exercises.js'
 import { t } from '../../lib/i18n.js'
 import Icon from '../../components/Icon.jsx'
-import { EXERCISE_3D_DATA_BASE, exercise3dFor } from './catalog.js'
+import { EXERCISE_3D_CDN_FALLBACK_BASE, EXERCISE_3D_DATA_BASE, EXERCISE_3D_FALLBACK_BASE, exercise3dFor } from './catalog.js'
 import { tattooFfp } from './assets/tattoo-ffp.js'
 import './exercise-media-3d.css'
 
@@ -138,12 +138,13 @@ export function preloadExercise3d(exercise, sex) {
   preloadedClips.add(url)
   const controller = new AbortController()
   const timer = window.setTimeout(() => controller.abort(), 7000)
+  const fetchClip = target => fetch(target, { cache: 'force-cache', signal: controller.signal }).then(response => {
+    if (!response.ok) throw new Error(`${response.status} for ${target}`)
+    return response.arrayBuffer()
+  })
   return Promise.all([
     loadPlayerModule(),
-    fetch(url, { cache: 'force-cache', signal: controller.signal }).then(response => {
-      if (!response.ok) throw new Error(`${response.status} for ${url}`)
-      return response.arrayBuffer()
-    }),
+    fetchClip(url).catch(() => fetchClip(`${EXERCISE_3D_CDN_FALLBACK_BASE}/clips/${entry.clipId}-${sex}.bin`)).catch(() => fetchClip(`${EXERCISE_3D_FALLBACK_BASE}/clips/${entry.clipId}-${sex}.bin`)),
   ]).then(() => true).catch(() => {
     preloadedClips.delete(url)
     return false
@@ -195,6 +196,7 @@ async function acquirePooledPlayer(host, options, ariaLabel, decorative) {
     canvas.className = 'exercise-media-3d-canvas'
     player = new ExercisePlayer(canvas, {
       data: EXERCISE_3D_DATA_BASE,
+      dataFallback: [EXERCISE_3D_CDN_FALLBACK_BASE, EXERCISE_3D_FALLBACK_BASE],
       background: AVATAR_BACKGROUND,
       tattoo: tattooFfp,
       pixelRatio: 2,

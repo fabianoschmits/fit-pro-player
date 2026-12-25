@@ -16,14 +16,18 @@ const manifest = JSON.parse(readFileSync(
 const manifestPaths = new Set(manifest.files.map(file => file.path))
 
 describe('exercise 3D execution catalogue', () => {
-  it('partitions the current 156 sprite exercises into 126 mapped and 30 sprite-only', () => {
+  it('maps 635 exercises and keeps the 30 sprite-only sprite exercises unmapped', () => {
     const mapped = new Set(EXERCISE_3D_EXECUTION_IDS)
     const spriteOnly = new Set(Object.keys(EXERCISE_3D_SPRITE_ONLY))
     expect(EXERCISE_SPRITE_EXERCISE_IDS).toHaveLength(156)
-    expect(mapped.size).toBe(126)
+    expect(mapped.size).toBe(635)
     expect(spriteOnly.size).toBe(30)
     expect([...mapped].filter(id => spriteOnly.has(id))).toEqual([])
-    expect([...mapped, ...spriteOnly].sort()).toEqual([...EXERCISE_SPRITE_EXERCISE_IDS].sort())
+    // The original sprite catalogue partitions into mapped + sprite-only;
+    // the expansion adds source activations and created exercises on top.
+    const spriteMapped = EXERCISE_SPRITE_EXERCISE_IDS.filter(id => mapped.has(id))
+    expect(spriteMapped).toHaveLength(126)
+    expect([...spriteMapped, ...spriteOnly].sort()).toEqual([...EXERCISE_SPRITE_EXERCISE_IDS].sort())
     for (const reason of Object.values(EXERCISE_3D_SPRITE_ONLY)) {
       expect(reason.length).toBeGreaterThan(20)
     }
@@ -37,7 +41,7 @@ describe('exercise 3D execution catalogue', () => {
       expect(entry.clipId).toBeTruthy()
       if (entry.className !== 'exact') expect(entry.note?.length).toBeGreaterThan(20)
     }
-    expect(counts).toEqual({ exact: 101, close: 22, 'ambiguous-accepted': 3 })
+    expect(counts).toEqual({ exact: 610, close: 22, 'ambiguous-accepted': 3 })
     expect(Object.values(EXERCISE_3D_EXECUTION)
       .filter(entry => entry.className === 'ambiguous-accepted')
       .map(entry => entry.exerciseId)
@@ -58,7 +62,7 @@ describe('exercise 3D execution catalogue', () => {
 
   it('references only manifest clips, for both bodies, with no extra clips', () => {
     const mappedClips = new Set(Object.values(EXERCISE_3D_EXECUTION).map(entry => entry.clipId))
-    expect(mappedClips.size).toBe(124)
+    expect(mappedClips.size).toBe(633)
     for (const clipId of mappedClips) {
       expect(manifestPaths.has(`clips/${clipId}-male.bin`)).toBe(true)
       expect(manifestPaths.has(`clips/${clipId}-female.bin`)).toBe(true)
