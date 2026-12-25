@@ -11,7 +11,7 @@ import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { EXDB, EXIDX, BODYPARTS, isCardio, isBodyweightEq, allExercises, equipmentOf, smOf, exerciseName, exerciseSearchText, isAvailableExercise, isPendingExercise, UNAVAILABLE_EXERCISE_MESSAGE } from './lib/exercises.js'
 import { fmtDate, fmtHistoryDate, fmtNum, fmtTrainingVolume, fmtDur, durPart, todayISO, isoOf, uid, routineId, exCount, DAYN, MONTHS_LONG, sentenceCase, workoutDuration } from './lib/format.js'
-import { lastEntryFor, bestWeightFor, buildSets, effectiveRoutineId, workoutVolume, setsDone, setsDoneActive, lastBW, supersetUnits, unitOf, setLabel, defaultConfig, cleanupSg, modeOf, effortOf, isBw, isPerSide, sideReps, suggestedWeightFor } from './lib/history.js'
+import { lastEntryFor, bestWeightFor, buildSets, effectiveRoutineId, workoutVolume, setsDone, setsDoneActive, lastBW, supersetUnits, unitOf, setLabel, defaultConfig, cleanupSg, modeOf, exerciseDefaultMode, effortOf, isBw, isPerSide, sideReps, suggestedWeightFor } from './lib/history.js'
 import { shouldWeighBeforeWorkout, hasWeighedToday } from './lib/ux.js'
 import { beep } from './lib/sound.js'
 import { t, instrFor, getLang, INSTR_LANGS } from './lib/i18n.js'
@@ -918,7 +918,7 @@ function ExConfig({ ex, existing, onSave = undefined, onDelete, close, routine, 
   const st = context || personal
   const displayUnit = st.displayUnit || 'kg'
   const action = useLocalSheetSave(sheetId)
-  const cardio = isCardio(ex.id)
+  const cardio = exerciseDefaultMode(ex.id) === 'cardio'
   const [c, setC] = useState(() => {
     let cfg = existing || initial
     if (!cfg) {

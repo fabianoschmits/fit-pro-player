@@ -5,10 +5,20 @@
 // grip/attachment and bilateral/unilateral execution, not by name alone.
 // Exercises whose only candidate would change the prescription stay on
 // the sprite for now and are listed in EXERCISE_3D_SPRITE_ONLY below.
-export const EXERCISE_3D_COMMIT = '80680b74a694138bb78b3e05ccd2ad7b6cb7c073'
-export const EXERCISE_3D_DATA_BASE = `/exercise-3d/${EXERCISE_3D_COMMIT.slice(0, 8)}`
+import { EXERCISE_3D_EXPANSION } from './catalog-expansion.js'
 
-export const EXERCISE_3D_MAPPED = Object.freeze({
+export const EXERCISE_3D_COMMIT = '80680b74a694138bb78b3e05ccd2ad7b6cb7c073'
+// Clips are served from the pinned upstream commit through jsDelivr (MIT,
+// immutable cache, CORS) so the catalogue can grow without growing the
+// deployment; the original 126-exercise subset also ships same-origin and
+// is the fallback if the CDN is unreachable.
+export const EXERCISE_3D_DATA_BASE =
+  `https://cdn.jsdelivr.net/gh/cihataykas/talktofit-3d-exercises@${EXERCISE_3D_COMMIT}/data`
+export const EXERCISE_3D_CDN_FALLBACK_BASE =
+  `https://cdn.statically.io/gh/cihataykas/talktofit-3d-exercises@${EXERCISE_3D_COMMIT}/data`
+export const EXERCISE_3D_FALLBACK_BASE = `/exercise-3d/${EXERCISE_3D_COMMIT.slice(0, 8)}`
+
+const EXERCISE_3D_ORIGINAL = Object.freeze({
   // 0003 air bike
   '0003': { exerciseId: '0003', clipId: 'bicycle-crunches', className: 'exact' },
   // 0017 assisted pull-up
@@ -297,6 +307,7 @@ export const EXERCISE_3D_SPRITE_ONLY = Object.freeze({
   '3561': "Glute bridge march; candidate is a plain glute bridge without alternating marching.", // glute bridge march
 })
 
+export const EXERCISE_3D_MAPPED = Object.freeze({ ...EXERCISE_3D_ORIGINAL, ...EXERCISE_3D_EXPANSION })
 export const EXERCISE_3D_MAPPED_IDS = Object.freeze(Object.keys(EXERCISE_3D_MAPPED))
 // Backwards-compatible names for the original execution rollout.
 export const EXERCISE_3D_EXECUTION = EXERCISE_3D_MAPPED

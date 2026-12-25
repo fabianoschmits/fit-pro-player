@@ -3,6 +3,7 @@ import { resolvePeriodizedPlan } from './training-periodization-core.js'
 import {  isoOf, weekKey, fmtNum } from './format.js'
 import { toDisplayMass } from './mass.js'
 import { isCardio, isBodyweightEq, EXIDX } from './exercises.js'
+import { EXERCISE_DEFAULTS } from './exercises-overlay.js'
 import { phaseForSet, modeForSet, modeForEntry, isWarmupRow, normalizeMode } from './workout-model.js'
 const objectOf = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {}
 // Completed-state-independent work rows whose authoritative mode matches the requested mode.
@@ -29,8 +30,15 @@ import { t } from './i18n-core.js'
 export function modeOf(cfg) {
   const m = cfg && cfg.mode
   if (m === 'reps' || m === 'time' || m === 'cardio') return m
+  // Catalogue-expansion defaults classify holds, carries, stretches and
+  // conditioning work that the body-part heuristic alone would misread
+  // (a plank is time, a burpee filed under cardio is reps).
+  const d = EXERCISE_DEFAULTS[cfg && cfg.id]
+  if (d && (d.mode === 'reps' || d.mode === 'time' || d.mode === 'cardio')) return d.mode
   return isCardio(cfg && cfg.id) ? 'cardio' : 'reps'
 }
+// The mode a freshly added exercise starts in, before the user changes it.
+export const exerciseDefaultMode = id => modeOf({ id })
 export const isTimed = cfg => modeOf(cfg) === 'time'
 
 // Two flags that ride on top of a mode rather than making new ones (issues #31/#32), because
@@ -122,15 +130,21 @@ export function setLabel(id, s, cfg, displayUnit = 'kg') {
   }
   return `${fmtNum(toDisplayMass(s.w || 0, displayUnit))}×${reps}` + effortTail(s)
 }
-// Default config for a freshly added exercise.
+// Default config for a freshly added exercise. The catalogue overlay seeds
+// sets/reps-or-seconds/rest/side/bodyweight per exercise; without an overlay
+// entry the previous global defaults apply byte-for-byte.
 export function defaultConfig(id, mode) {
+  const d = EXERCISE_DEFAULTS[id] || {}
   const m = mode || modeOf({ id })
-  if (m === 'cardio') return { sets: 1, min: 20, speed: 8 }
+  if (m === 'cardio') return { sets: d.sets || 1, min: d.min || 20, speed: d.speed || 8 }
   // Written only when it is true, so a barbell config is byte-for-byte what it was before
   // the flag existed and a plan file gains nothing it does not need.
-  const bw = isBodyweightEq(id) ? { bodyweight: true } : {}
-  if (m === 'time') return { sets: 3, sec: 45, weight: 0, mode: 'time', ...bw }
-  return { sets: 3, reps: 10, weight: 0, mode: 'reps', ...bw }
+  const bw = (d.bodyweight ?? isBodyweightEq(id)) ? { bodyweight: true } : {}
+  const rest = d.rest ? { rest: d.rest } : {}
+  if (m === 'time') return { sets: d.sets || 3, sec: d.sec || 45, weight: 0, mode: 'time', ...bw, ...rest }
+  const range = d.repsMin && d.repsMin < (d.reps || 10) ? { repsMin: d.repsMin, repsMax: d.reps } : {}
+  const side = d.side ? { side: true } : {}
+  return { sets: d.sets || 3, reps: d.reps || 10, weight: 0, mode: 'reps', ...bw, ...rest, ...range, ...side }
 }
 // One-line summary of a planned exercise ("3 × 10 · 60 kg"), shared by the routine editor
 // and the plan export so a mode is described the same way everywhere.

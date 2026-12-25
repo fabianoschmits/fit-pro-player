@@ -117,10 +117,27 @@ export class Library {
   // thumbnail/preview player; parse each shared asset once per page session.
   private static readonly shared = new Map<string, Promise<Asset>>()
 
-  constructor(readonly base: string) {}
+  constructor(readonly base: string, readonly fallbackBase?: string | string[]) {}
+
+  // Primary base is the pinned-commit CDN; the same-origin subset shipped
+  // with the app is tried when the CDN request fails (never when the caller
+  // aborted: that is a deliberate cancellation, not a network failure).
+  private async getWithFallback<T>(path: string, read: (response: Response) => Promise<T>, signal?: AbortSignal) {
+    const bases = [this.base, ...[this.fallbackBase ?? []].flat()]
+    let lastError: unknown
+    for (const base of bases) {
+      try {
+        return await get(`${base}/${path}`, read, signal)
+      } catch (error) {
+        if (signal?.aborted) throw error
+        lastError = error
+      }
+    }
+    throw lastError
+  }
 
   async clip(id: string, sex: Sex, signal?: AbortSignal) {
-    return readClip(await get(`${this.base}/clips/${id}-${sex}.bin`, (r) => r.arrayBuffer(), signal))
+    return readClip(await this.getWithFallback(`clips/${id}-${sex}.bin`, (r) => r.arrayBuffer(), signal))
   }
 
   rig(name: string) {
@@ -140,8 +157,8 @@ export class Library {
     let asset = Library.shared.get(path)
     if (!asset) {
       asset = Promise.all([
-        get(`${path}.json`, (r) => r.json() as Promise<Header>),
-        get(`${path}.bin`, (r) => r.arrayBuffer()),
+        this.getWithFallback(`${folder}/${name}.json`, (r) => r.json() as Promise<Header>),
+        this.getWithFallback(`${folder}/${name}.bin`, (r) => r.arrayBuffer()),
       ]).then(([header, bytes]) => new Asset(header, bytes))
       // A failed or timed-out download may be tried again. Never leave a
       // stalled shared promise cached: every later exercise using this rig

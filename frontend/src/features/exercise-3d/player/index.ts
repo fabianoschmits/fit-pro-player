@@ -22,6 +22,8 @@ export interface Mistake {
 export interface PlayerOptions {
   /** Address of the data folder. */
   data: string
+  /** Same-origin subset tried when the primary data base fails. */
+  dataFallback?: string | string[]
   background?: THREE.ColorRepresentation | null
   /** Black lettering projected onto the avatar's left chest. */
   tattoo?: string
@@ -114,7 +116,7 @@ export class ExercisePlayer {
     readonly canvas: HTMLCanvasElement,
     private readonly options: PlayerOptions,
   ) {
-    this.library = new Library(options.data.replace(/\/$/, ''))
+    this.library = new Library(options.data.replace(/\/$/, ''), [options.dataFallback ?? []].flat().map(base => base.replace(/\/$/, '')))
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false })
     this.renderer.setPixelRatio(Math.min(options.pixelRatio ?? 2, devicePixelRatio))
     this.renderer.outputColorSpace = THREE.SRGBColorSpace

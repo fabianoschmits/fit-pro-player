@@ -1,6 +1,6 @@
 import { uid } from './format.js'
 import { suggestedWeightFor } from './history.js'
-import { EXERCISE_SPRITE_EXERCISE_IDS } from './exercise-guide-assets.js'
+import { ACTIVE_EXERCISE_IDS } from './exercise-catalogue.js'
 import { isBodyweightEq } from './exercises.js'
 import { estimateWorkoutDuration, fitWorkoutToMinutes } from './workout-duration.js'
 import { normalizePreferredWorkoutMinutes } from './profile.js'
@@ -10,7 +10,7 @@ export const prescriptionSignature = exercises => JSON.stringify(exercises, (_ke
   value && typeof value === 'object' && !Array.isArray(value)
     ? Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]])) : value)
 
-const ACTIVE_IDS = new Set(EXERCISE_SPRITE_EXERCISE_IDS)
+const ACTIVE_IDS = new Set(ACTIVE_EXERCISE_IDS)
 
 
 const SPLITS = {

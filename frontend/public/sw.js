@@ -14,7 +14,7 @@ const SHELL_PRECACHE = self.__WB_MANIFEST || []
 // Build a Set of shell URLs for fast lookup
 const SHELL_URL_SET = new Set(SHELL_PRECACHE.map(entry => typeof entry === 'string' ? entry : entry.url))
 
-const CACHE_LIMITS = { [RUNTIME_CACHE]: 160, [STATIC_MEDIA_CACHE]: 120, [EXERCISE_CACHE]: 600, [EXERCISE_3D_CACHE]: 160 }
+const CACHE_LIMITS = { [RUNTIME_CACHE]: 160, [STATIC_MEDIA_CACHE]: 120, [EXERCISE_CACHE]: 600, [EXERCISE_3D_CACHE]: 600 }
 const cacheWrites = new Map()
 async function prune(cache, limit) {
  const keys = await cache.keys()
@@ -321,6 +321,13 @@ self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return
   let url
   try { url = new URL(event.request.url) } catch { return }
+  // 3D clips/rigs/equipment/skins also come from the pinned-commit CDN;
+  // same bounded cache-first as the same-origin subset.
+  if ((url.origin === 'https://cdn.jsdelivr.net' || url.origin === 'https://cdn.statically.io')
+    && url.pathname.startsWith('/gh/cihataykas/talktofit-3d-exercises@')) {
+    event.respondWith(exerciseCacheFirst(event.request, EXERCISE_3D_CACHE, promise => event.waitUntil(promise)))
+    return
+  }
   if (url.origin !== location.origin || event.request.headers.has('authorization') || /\/(auth|rest|storage|functions)\/v1\//.test(url.pathname)) return
 
   // Exercise frames and frame loader chunks → cache-first, bounded LRU

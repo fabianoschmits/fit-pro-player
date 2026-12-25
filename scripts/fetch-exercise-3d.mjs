@@ -20,9 +20,13 @@ async function valid(path, file) {
   }
 }
 
+// Only the bundled subset ships same-origin (fallback if the CDN fails);
+// the full catalogue streams from the pinned-commit CDN. The manifest lists
+// every file with hashes either way.
+const bundled = manifest.files.filter(file => file.bundled)
 let downloaded = 0
 let cached = 0
-for (const file of manifest.files) {
+for (const file of bundled) {
   const destination = join(output, file.path)
   if (await valid(destination, file)) {
     cached += 1
@@ -39,5 +43,5 @@ for (const file of manifest.files) {
   downloaded += 1
 }
 
-const total = manifest.files.reduce((sum, file) => sum + file.bytes, 0)
-console.log(`Exercise 3D execution assets ready: ${manifest.files.length} files, ${total} bytes (${downloaded} downloaded, ${cached} cached).`)
+const total = bundled.reduce((sum, file) => sum + file.bytes, 0)
+console.log(`Exercise 3D bundled fallback assets ready: ${bundled.length} of ${manifest.files.length} manifest files, ${total} bytes (${downloaded} downloaded, ${cached} cached).`)
