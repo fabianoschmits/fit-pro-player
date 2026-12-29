@@ -13,8 +13,10 @@ import './dynamic-dial-menu.css'
 // o painel lateral existente (decisão de quem chama, via onSelect).
 //
 // Interação: toque no botão abre/fecha; toque numa opção seleciona; arrastar
-// o dedo sobre o arco destaca a opção e o centro mostra nome/contexto; soltar
-// sobre uma opção seleciona. Tocar fora, no botão ou arrastar para baixo fecha.
+// o dedo sobre o arco destaca a opção (salto maior) e o centro mostra o
+// contexto; soltar sobre uma opção seleciona. Tocar fora, no botão ou
+// arrastar para baixo fecha. Visual flutuante: só o logo FPP fechado e, ao
+// expandir, só ícones com o nome embaixo, sem card/fundo ao redor.
 
 const CX = 184
 const CY = 184
@@ -25,15 +27,6 @@ const INNER = { out: 131, inn: 84 }
 const point = (radius, deg) => {
   const rad = (deg * Math.PI) / 180
   return [CX + radius * Math.cos(rad), CY - radius * Math.sin(rad)]
-}
-
-// Setor anular entre dois ângulos (graus, 180 = esquerda, 0 = direita).
-function sectorPath(band, fromDeg, toDeg) {
-  const [x1, y1] = point(band.out, fromDeg)
-  const [x2, y2] = point(band.out, toDeg)
-  const [x3, y3] = point(band.inn, toDeg)
-  const [x4, y4] = point(band.inn, fromDeg)
-  return `M ${x1} ${y1} A ${band.out} ${band.out} 0 0 1 ${x2} ${y2} L ${x3} ${y3} A ${band.inn} ${band.inn} 0 0 0 ${x4} ${y4} Z`
 }
 
 // Até 6 opções: um arco. Mais que isso: dois arcos concêntricos (externo com
@@ -65,8 +58,8 @@ function layout(items) {
 export default function DynamicDialMenu({ items, open, onOpenChange, centerRef }) {
   const [level, setLevel] = useState(null) // item do nível 1 com submenus
   const displayItems = level ? level.children : items
-  // Sem destaque inicial: só o ícone aparece; o nome surge ao passar o mouse,
-  // mover o dedo sobre a opção ou focar pelo teclado.
+  // Sem destaque inicial: ícone e nome sempre visíveis; passar o mouse,
+  // mover o dedo ou focar só amplia a opção (salto).
   const [highlight, setHighlight] = useState(null)
   const drag = useRef(null)
   const suppressClick = useRef({ until: 0, key: null })
@@ -126,7 +119,7 @@ export default function DynamicDialMenu({ items, open, onOpenChange, centerRef }
   const onPointerMove = event => {
     if (!open) return
     if (!drag.current) {
-      // Hover do mouse sobre o arco (inclusive entre os botões) revela o nome.
+      // Hover do mouse sobre o arco (inclusive entre os botões) destaca a opção.
       if (event.pointerType === 'mouse') {
         const hit = slotAtPointer(event)
         setHighlight(hit?.slot ? hit.slot.index : null)
@@ -173,23 +166,17 @@ export default function DynamicDialMenu({ items, open, onOpenChange, centerRef }
     <div ref={wrapRef} className={'dial-wrap' + (open ? ' is-open' : '') + (twoRings ? ' is-two-rings' : '')} data-count={displayItems.length}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove}
       onPointerUp={onPointerUp} onPointerCancel={() => { drag.current = null }}>
-      <svg key={`arc-${level?.k || 'main'}`} className="dial-arc" viewBox={`0 0 ${CX * 2} ${CY}`} aria-hidden="true" focusable="false">
-        {slots.map(slot => (
-          <path key={slot.item.k} d={sectorPath(slot.band, slot.from - 0.35, slot.to + 0.35)}
-            className={'dial-sector' + (slot.index === highlight ? ' is-highlight' : '') + (slot.item.active ? ' is-active' : '')} />
-        ))}
-      </svg>
       {level
         ? <button type="button" className="dial-center dial-center--back"
             aria-label={`${t('Back')}: ${level.label}`}
             onClick={() => { if (Date.now() >= suppressClick.current.until) setLevel(null) }}>
             <span className="dial-center-area">{level.label}</span>
-            {current && <strong>{current.label}</strong>}
+            {current?.sub && <small>{current.sub}</small>}
             <small><Icon name="chevronLeft" /> {t('Back')}</small>
           </button>
         : <div className="dial-center" aria-hidden="true">
             {current
-              ? <><strong>{current.label}</strong><small>{current.sub}</small></>
+              ? <small>{current.sub}</small>
               : <img className="dial-center-logo" src="/fpp-wordmark.svg" alt="" draggable="false" />}
           </div>}
       <nav key={`items-${level?.k || 'main'}`} className="dial-items" aria-label={level ? level.label : t('Main navigation')}

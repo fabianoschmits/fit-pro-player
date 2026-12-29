@@ -68,17 +68,19 @@ describe('menu dinâmico circular (teste, página inicial mobile)', () => {
     expect(container.querySelector('#tabbar').className).toContain('is-dial')
   })
 
-  it('só ícone por padrão; nome aparece ao focar/passar sobre a opção', () => {
+  it('ícone com nome embaixo sempre visível; focar/passar só amplia (salto)', () => {
     render()
     click(toggle())
     expect(container.querySelector('.dial-item.is-highlight')).toBeNull()
+    expect(container.querySelector('.dial-arc')).toBeNull()
     const plan = dialItem('plan')
     expect(plan.getAttribute('aria-label')).toContain('Plano')
+    expect(plan.querySelector('.dial-item-label').textContent).toContain('Plano')
     act(() => plan.focus())
     expect(plan.className).toContain('is-highlight')
-    expect(plan.querySelector('.dial-item-label').textContent).toContain('Plano')
     act(() => plan.blur())
     expect(container.querySelector('.dial-item.is-highlight')).toBeNull()
+    expect(plan.querySelector('.dial-item-label').textContent).toContain('Plano')
   })
 
   it('abre submenu no arco, centro mostra área/Voltar e navega ao destino real', () => {
