@@ -94,7 +94,15 @@ Player patches:
   deformation is natural and the correction would spread the upper arm/lat
   into broad wings, so lying/reclined presses keep the original skinning
   while seated/standing overhead work keeps the armpit correction. This
-  covers every rig variant and both bodies without editing binary assets.
+  covers every rig variant and both bodies without editing binary assets;
+- a female-only nipple smoothing in `skin.ts` plus the body material in
+  `index.ts`. The source female mesh comes to a pointed cone at each breast
+  apex and the bump relief draws a small raised disc there. A narrow
+  rest-pose mask around each apex is Taubin-smoothed along the mesh and
+  eased inward by 2 mm, and a tighter mask fades the bump relief out at
+  the apex in the shader. The breast volume, FFP tattoo, shorts and male
+  avatar are unchanged, and the displacement follows the torso transform
+  so standing, lying and overhead poses all stay smooth.
 
 Binary clips, rigs, equipment and skins are not committed. The root
 `scripts/fetch-exercise-3d.mjs` downloads only the mapped subset from the
