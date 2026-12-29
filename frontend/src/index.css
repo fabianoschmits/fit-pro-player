@@ -937,6 +937,35 @@ details[open]>:not(summary){animation:details-reveal .18s cubic-bezier(.2,.8,.2,
 .profile-hero-progress>span{
   display:block;width:100%;height:100%;background:var(--acc);transform:scaleX(0);transform-origin:left center;
 }
+/* Light home top: secondary copy sits over the photo (light and dark areas),
+   so it gets darker ink plus a soft white halo instead of a new card. */
+:root[data-theme="light"] .home-route-scenery .profile-hero :is(
+  .profile-hero-facts, .profile-hero-bmi-badge, .profile-hero-goal-head
+){
+  color:#1e293b;
+  text-shadow:0 1px 2px rgb(255 255 255 / 95%),0 0 6px rgb(255 255 255 / 85%),0 0 14px rgb(255 255 255 / 65%);
+}
+:root[data-theme="light"] .home-route-scenery .profile-hero-define-goal{
+  text-shadow:0 1px 2px rgb(255 255 255 / 95%),0 0 6px rgb(255 255 255 / 85%),0 0 14px rgb(255 255 255 / 65%);
+}
+:root[data-theme="light"] .home-route-scenery .profile-hero-goal-head strong{
+  color:#0f172a;
+  text-shadow:0 1px 2px rgb(255 255 255 / 95%),0 0 6px rgb(255 255 255 / 85%),0 0 14px rgb(255 255 255 / 65%);
+}
+:root[data-theme="light"] .home-route-scenery .profile-hero-bmi-badge{
+  background:rgb(255 255 255 / 72%);
+  border-color:rgb(15 23 42 / 28%);
+}
+:root[data-theme="light"] .home-route-scenery .profile-hero-message{
+  color:#334155;
+  background:rgb(255 255 255 / 96%);
+  border-color:rgb(15 23 42 / 22%);
+}
+:root[data-theme="light"] .home-route-scenery .profile-hero-message::after{
+  background:rgb(255 255 255 / 96%);
+  border-right-color:rgb(15 23 42 / 22%);
+  border-bottom-color:rgb(15 23 42 / 22%);
+}
 .plan-mode-section{margin-top:24px;padding-top:18px;border-top:var(--hair) solid var(--sep-op)}.plan-mode-section>.sec{margin:0 4px 8px}.plan-mode-card{padding:0 2px}.plan-mode-card>div:first-child{display:flex;flex-direction:column;gap:3px}.plan-mode-card>div:first-child strong{font-size:15px}.plan-mode-card>div:first-child small{color:var(--label-2);font-size:12px;line-height:1.4}
 .plan-mode-options{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:12px}.plan-mode-options button{min-height:44px;display:flex;align-items:center;justify-content:center;gap:7px;padding:8px;border-radius:8px;background:var(--surface-2);color:var(--label-2);font-size:13px;border:var(--hair) solid transparent;transition:transform var(--fast),background var(--fast),color var(--fast),box-shadow var(--fast)}
 .plan-mode-options button:active{transform:scale(.96)}.plan-mode-options button.on{background:var(--acc);color:var(--on-acc);font-weight:650;box-shadow:0 5px 12px color-mix(in srgb,var(--acc) 24%,transparent)}.plan-mode-options .icn{font-size:15px}.plan-mode-options button .icn:last-child{font-size:12px}

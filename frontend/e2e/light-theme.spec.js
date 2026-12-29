@@ -80,3 +80,48 @@ for (const [name, route] of [['home', '/#/home'], ['plano', '/#/plan'], ['biblio
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2)).toBe(false)
   })
 }
+
+test('light home top texts stay readable over the photo, dark unchanged', async ({ page }, testInfo) => {
+  const state = stateFixture(); state.theme = 'light'
+  state.targetW = 70
+  state.profile.startWeight = 80
+  state.bodyweight = [{ w: 68, d: '2026-12-29', t: 1 }]
+  await seed(page, { authenticated: true, state })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/#/home')
+  await expect(page.locator('.profile-hero-facts')).toBeVisible()
+  await expect(page.locator('.profile-hero-goal-head')).toBeVisible()
+  const read = () => page.evaluate(() => {
+    const get = sel => {
+      const el = document.querySelector(sel)
+      if (!el) return null
+      const cs = getComputedStyle(el)
+      return { color: cs.color, bg: cs.backgroundColor, shadow: cs.textShadow }
+    }
+    return {
+      facts: get('.profile-hero-facts'),
+      badge: get('.profile-hero-bmi-badge'),
+      goal: get('.profile-hero-goal-head'),
+      percent: get('.profile-hero-goal-head strong'),
+      message: get('.profile-hero-message'),
+    }
+  })
+  const light = await read()
+  for (const key of ['facts', 'badge', 'goal']) {
+    expect(light[key].color, key).toBe('rgb(30, 41, 59)')
+    expect(light[key].shadow, key).toContain('255, 255, 255')
+  }
+  expect(light.percent.color).toBe('rgb(15, 23, 42)')
+  expect(light.percent.shadow).toContain('255, 255, 255')
+  if (light.message) expect(light.message.color).toBe('rgb(51, 65, 85)')
+  await page.screenshot({ path: testInfo.outputPath('home-topo-claro-390.png') })
+  await page.setViewportSize({ width: 320, height: 720 })
+  await page.screenshot({ path: testInfo.outputPath('home-topo-claro-320.png') })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2)).toBe(false)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'dark' })
+  const dark = await read()
+  expect(dark.facts.color).toBe('rgb(184, 184, 194)')
+  expect(dark.facts.shadow).toBe('none')
+  await page.screenshot({ path: testInfo.outputPath('home-topo-escuro-390.png') })
+})
