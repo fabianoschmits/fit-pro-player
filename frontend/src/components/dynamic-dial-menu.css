@@ -1,0 +1,158 @@
+/* Botão/menu dinâmico circular — teste na página inicial (mobile).
+   Expansão somente para cima: semicírculo acima do botão fixo embaixo,
+   no centro, pensado para o polegar. Identidade FPP (teal --acc). */
+
+.dial-backdrop{
+  position:fixed;pointer-events:auto;inset:0;z-index:49;border:0;padding:0;cursor:pointer;
+  background:color-mix(in srgb,var(--bg) 55%,transparent);
+  -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+  animation:dial-fade 180ms var(--ease);
+}
+@keyframes dial-fade{from{opacity:0}to{opacity:1}}
+
+.dial-wrap{
+  position:fixed;z-index:51;left:50%;
+  bottom:calc(var(--sab) + 66px);
+  width:min(94vw,368px);aspect-ratio:2/1;
+  transform:translateX(-50%) translateY(30px) scale(.78);
+  transform-origin:50% 100%;
+  opacity:0;visibility:hidden;pointer-events:none;
+  transition:transform 300ms var(--ease),opacity 200ms var(--ease),visibility 0s 300ms;
+  touch-action:none;-webkit-user-select:none;user-select:none;
+  -webkit-tap-highlight-color:transparent;
+}
+.dial-wrap.is-open{
+  transform:translateX(-50%) translateY(0) scale(1);
+  opacity:1;visibility:visible;pointer-events:auto;
+  transition:transform 420ms cubic-bezier(.22,1.12,.36,1),opacity 220ms var(--ease),visibility 0s;
+}
+.dial-arc{
+  position:absolute;inset:0;width:100%;height:100%;overflow:visible;
+  filter:drop-shadow(0 14px 34px color-mix(in srgb,var(--label) 22%,transparent));
+}
+.dial-sector{
+  fill:color-mix(in srgb,var(--bg-el) 94%,transparent);
+  stroke:var(--surface-border);stroke-width:1;
+  transition:fill 160ms var(--ease);
+}
+.dial-sector.is-active{fill:var(--acc-soft)}
+.dial-sector.is-highlight{fill:color-mix(in srgb,var(--acc) 30%,var(--bg-el))}
+
+.dial-center{
+  position:absolute;z-index:3;left:50%;bottom:0;transform:translate(-50%,34%);
+  width:30%;aspect-ratio:1;border-radius:50%;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  padding:10px 8px 28px;text-align:center;pointer-events:none;
+  background:color-mix(in srgb,var(--surface) 96%,transparent);
+  border:1px solid var(--acc-line);
+  box-shadow:0 8px 24px color-mix(in srgb,var(--label) 18%,transparent),
+    inset 0 0 0 4px color-mix(in srgb,var(--acc) 10%,transparent);
+  color:var(--label);
+}
+.dial-center strong{font-size:15px;font-weight:800;line-height:1.1;letter-spacing:.01em}
+.dial-center small{font-size:10px;line-height:1.25;color:var(--label-2)}
+
+.dial-items{position:absolute;inset:0;pointer-events:none}
+.dial-item{
+  position:absolute;pointer-events:auto;transform:translate(-50%,-50%);
+  width:76px;min-height:60px;padding:6px 2px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  border:0;border-radius:18px;background:transparent;cursor:pointer;
+  color:color-mix(in srgb,var(--label) 88%,transparent);
+  font:inherit;-webkit-tap-highlight-color:transparent;
+  transition:transform 240ms cubic-bezier(.22,1.3,.36,1),color 180ms var(--ease),opacity 180ms var(--ease);
+}
+.dial-wrap.is-open .dial-item{animation:dial-item-in 340ms var(--ease) backwards;animation-delay:calc(var(--dial-i) * 28ms)}
+@keyframes dial-item-in{from{opacity:0}to{opacity:1}}
+.dial-item-icon{
+  display:grid;place-items:center;width:38px;height:38px;border-radius:50%;
+  background:color-mix(in srgb,var(--surface-2) 82%,transparent);
+  border:1px solid var(--surface-border);
+  transition:background 160ms var(--ease),color 160ms var(--ease),transform 160ms var(--ease);
+}
+.dial-item-icon .icn{width:21px;height:21px}
+.dial-item-label{font-size:11px;font-weight:650;line-height:1.1;white-space:nowrap;transition:font-size 180ms var(--ease)}
+.dial-item.is-active{color:var(--acc-text)}
+.dial-item.is-active .dial-item-icon{border-color:var(--acc-line);color:var(--acc-text)}
+.dial-item.is-highlight{color:var(--label);transform:translate(-50%,-56%) scale(1.2);z-index:2}
+.dial-item.is-highlight .dial-item-label{font-size:12.5px;font-weight:850}
+.dial-item.is-neighbor{transform:translate(-50%,-50%) scale(.93);opacity:.72}
+.dial-item.is-highlight .dial-item-icon{
+  background:var(--acc);color:var(--on-acc);border-color:transparent;
+  transform:scale(1.14);
+  box-shadow:0 6px 18px color-mix(in srgb,var(--acc) 45%,transparent);
+}
+.dial-item:active{transform:translate(-50%,-50%) scale(.94)}
+.dial-item:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.dial-item-badge{
+  position:absolute;top:2px;right:10px;min-width:18px;height:18px;padding:0 5px;
+  display:grid;place-items:center;border-radius:9px;
+  background:var(--status-error);color:#fff;font-size:10px;font-weight:800;
+}
+
+/* Botão fechado: pílula central fixa embaixo, acima da safe-area. */
+.dial-toggle{
+  position:fixed;pointer-events:auto;z-index:52;left:50%;bottom:calc(var(--sab) + 10px);
+  transform:translateX(-50%);
+  min-width:96px;height:56px;padding:0 24px;justify-content:center;
+  display:flex;align-items:center;gap:10px;
+  border:1px solid var(--surface-border);border-radius:999px;cursor:pointer;
+  background:color-mix(in srgb,var(--bg-el) 94%,transparent);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  color:var(--label);font:inherit;
+  box-shadow:0 10px 30px color-mix(in srgb,var(--label) 20%,transparent),
+    0 0 0 1px color-mix(in srgb,var(--acc) 14%,transparent);
+  -webkit-tap-highlight-color:transparent;
+  transition:transform 180ms var(--ease),border-color 180ms var(--ease);
+}
+.dial-toggle:active{transform:translateX(-50%) scale(.96)}
+.dial-toggle:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.dial-toggle-label{font-size:17px;font-weight:850;letter-spacing:.14em;color:var(--acc-text)}
+.dial-toggle.is-open{border-color:var(--acc-line)}
+
+/* No modo dial, o painel "Mais" existente abre acima do botão, sem o dial atrás. */
+#tabbar.corner-nav.is-dial .corner-nav-main,
+#tabbar.corner-nav.is-dial .corner-nav-more-trigger{display:none}
+#tabbar.corner-nav.is-dial .corner-nav-more{
+  left:12px;bottom:calc(var(--sab) + 78px);
+  transform:perspective(900px) rotateX(70deg);
+  transform-origin:bottom left;
+  max-height:min(580px,calc(100dvh - 120px - var(--sat)));
+}
+#tabbar.corner-nav.is-dial .corner-nav-more.is-visible{
+  transform:perspective(900px) rotateX(0deg);
+}
+
+@media (prefers-reduced-motion:reduce){
+  .dial-wrap,.dial-wrap.is-open,.dial-item,.dial-item-icon,.dial-toggle,.dial-backdrop{
+    transition:none;animation:none;
+  }
+  .dial-wrap.is-open .dial-item{animation:none}
+}
+
+/* Nível 2 (submenus): centro mostra a área e funciona como Voltar. */
+.dial-center--back{
+  pointer-events:auto;cursor:pointer;font:inherit;border:1px solid var(--acc-line);
+  -webkit-tap-highlight-color:transparent;
+}
+.dial-center--back:active{transform:translate(-50%,34%) scale(.96)}
+.dial-center--back:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.dial-center-area{
+  font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--acc-text);
+}
+.dial-center small .icn{width:11px;height:11px;vertical-align:-1px}
+
+/* Dois arcos concêntricos quando há muitos submenus (ex.: Evolução). */
+.dial-wrap.is-two-rings .dial-item{width:66px;min-height:54px}
+.dial-wrap.is-two-rings .dial-item-icon{width:34px;height:34px}
+.dial-wrap.is-two-rings .dial-item-icon .icn{width:19px;height:19px}
+.dial-wrap.is-two-rings .dial-item-label{font-size:10.5px}
+.dial-item.is-inner .dial-item-icon{width:32px;height:32px}
+
+/* Sete opções num arco só: itens um pouco menores para não sobrepor rótulos. */
+.dial-wrap[data-count="7"] .dial-item{width:62px;min-height:56px}
+.dial-wrap[data-count="7"] .dial-item-icon{width:34px;height:34px}
+.dial-wrap[data-count="7"] .dial-item-icon .icn{width:19px;height:19px}
+.dial-wrap[data-count="7"] .dial-item-label{font-size:10px}
+.dial-wrap[data-count="7"] .dial-item.is-highlight{transform:translate(-50%,-56%) scale(1.16)}
+.dial-wrap[data-count="7"] .dial-item.is-highlight .dial-item-label{font-size:11.5px}
