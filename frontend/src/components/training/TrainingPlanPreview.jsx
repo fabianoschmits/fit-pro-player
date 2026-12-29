@@ -4,6 +4,7 @@ import { weeklyExerciseCatalog } from '../../lib/exercises.js'
 import { DAYN, exCount } from '../../lib/format.js'
 import { t } from '../../lib/i18n.js'
 import ExerciseCard from './ExerciseCard.jsx'
+import { avatarSexForState } from '../../features/exercise-3d/avatar-sex.js'
 import { Button } from '../ui.jsx'
 
 const catalog = weeklyExerciseCatalog([])
@@ -34,7 +35,7 @@ function WorkoutDay({ day, routine, expanded, activeId, avatarSex = undefined })
 // A workout opened from the library already has a selected day. Show its
 // prescription immediately. A full delivery is grouped by scheduled day.
 export default function TrainingPlanPreview({ state, initialRoutineId = null, activeWeek = undefined, avatarSex = undefined }) {
-  const sex = avatarSex ?? state?.profile?.sex
+  const sex = avatarSexForState(state, avatarSex)
   const selected = state.routines.find(item => item.id === initialRoutineId)
   if (selected) return <Exercises routine={selected} avatarSex={sex} />
   const scheduled = week.filter(day => state.week[day])

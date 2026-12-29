@@ -15,6 +15,14 @@ describe('state migration for first-run profiles', () => {
     expect(restored.profile.heightCm).toBeNull()
   })
 
+  it('honours a saved body diagram that differs from the profile sex as the explicit Settings choice', () => {
+    expect(normalizeState({ body: 'female', profile: { sex: 'male' } }).bodyDiagramChosen).toBe(true)
+    expect(normalizeState({ body: 'male', profile: { sex: 'female' } }).bodyDiagramChosen).toBe(true)
+    expect(normalizeState({ body: 'female', profile: { sex: 'female' } }).bodyDiagramChosen).toBe(false)
+    expect(normalizeState({ body: 'female', bodyDiagramChosen: true, profile: { sex: 'female' } }).bodyDiagramChosen).toBe(true)
+    expect(normalizeState({}).bodyDiagramChosen).toBe(false)
+  })
+
   it('recovers a saved profile completion when the old boolean flag is missing', () => {
     const restored = normalizeState({ profile: { name: 'Ana', completedAt: '2026-11-13T10:00:00.000Z' } })
     expect(restored.onboardingDone).toBe(true)

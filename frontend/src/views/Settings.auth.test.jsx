@@ -132,6 +132,7 @@ it('changes the diagram without changing personal sex', async () => {
   const row = [...container.querySelectorAll('.lrow')].find(element => element.textContent.includes(t('Body diagram')))
   await act(async () => [...row.querySelectorAll('button')].find(button => button.textContent === t('Female')).click())
   expect(mocks.store.S.body).toBe('female')
+  expect(mocks.store.S.bodyDiagramChosen).toBe(true)
   expect(mocks.store.S.profile.sex).toBe('male')
 })
 
