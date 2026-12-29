@@ -1270,7 +1270,7 @@ function WorkoutDetail({ w, close }) {
     {w.note && <div className="workout-note"><strong>{t('Nota do treino')}</strong><p>{w.note}</p></div>}
     {w.entries.map((e, i) => {
       const ex = EXIDX[e.id]
-      const hasAnimation = ex && hasExerciseGuideAsset(ex)
+      const hasAnimation = ex && (hasExercise3d(ex) || hasExerciseGuideAsset(ex))
       const expanded = openEntry === i && hasAnimation
       const title = ex ? exerciseName(ex) : (e.n || e.id)
       const doneSets = e.sets.filter(s => s.done)
