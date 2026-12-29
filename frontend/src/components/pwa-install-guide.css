@@ -24,7 +24,7 @@
   height: 40px;
   border-radius: 11px;
   background: var(--acc-soft);
-  color: var(--acc);
+  color: var(--acc-text);
   font-size: 23px;
 }
 
@@ -60,7 +60,7 @@
 }
 
 .pwa-install-status[data-installed="true"] > .icn {
-  color: var(--acc);
+  color: var(--acc-text);
 }
 
 .pwa-install-status strong {
@@ -148,7 +148,7 @@
 
 .pwa-browser-suggested {
   flex: none;
-  color: var(--acc);
+  color: var(--acc-text);
   font-size: 11px;
   font-weight: 600;
 }
@@ -170,7 +170,7 @@
 }
 
 .pwa-browser-content li::marker {
-  color: var(--acc);
+  color: var(--acc-text);
   font-weight: 650;
 }
 
@@ -191,7 +191,7 @@
   display: inline-block;
   margin-top: 10px;
   padding-block: 5px;
-  color: var(--acc);
+  color: var(--acc-text);
   font-size: 12px;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -216,7 +216,7 @@
 }
 
 .pwa-install-tips > div > .icn {
-  color: var(--acc);
+  color: var(--acc-text);
   font-size: 17px;
 }
 

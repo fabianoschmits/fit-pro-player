@@ -59,7 +59,7 @@
   font-variant-numeric: tabular-nums;
   color: var(--label);
 }
-.cx-metric-card--accent .cx-metric-value { color: var(--acc); }
+.cx-metric-card--accent .cx-metric-value { color: var(--acc-text); }
 .cx-metric-label {
   font-size: 13px;
   font-weight: 600;
@@ -289,7 +289,7 @@
   height: var(--sz, 44px);
   border-radius: 50%;
   background: var(--acc-soft);
-  color: var(--acc);
+  color: var(--acc-text);
   font-size: calc(var(--sz, 44px) * 0.38);
   font-weight: 700;
   display: flex;
@@ -311,7 +311,7 @@
   font-weight: 600;
   line-height: 1.6;
 }
-.cx-chip--ok { background: var(--acc-soft); color: var(--acc); }
+.cx-chip--ok { background: var(--acc-soft); color: var(--acc-text); }
 .cx-chip--warn { background: color-mix(in srgb,#f59e0b 16%,transparent); color: #f59e0b; }
 .cx-chip--err { background: color-mix(in srgb,var(--red) 16%,transparent); color: var(--red); }
 
@@ -422,7 +422,7 @@
   text-transform: uppercase;
   color: var(--label-2);
 }
-.cx-week-day--on .cx-week-abbr { color: var(--acc); }
+.cx-week-day--on .cx-week-abbr { color: var(--acc-text); }
 .cx-week-name {
   font-size: 9px;
   color: var(--label-2);
@@ -431,7 +431,7 @@
   word-break: break-word;
   max-width: 48px;
 }
-.cx-week-day--on .cx-week-name { color: var(--acc); font-weight: 600; }
+.cx-week-day--on .cx-week-name { color: var(--acc-text); font-weight: 600; }
 @media (max-width: 400px) {
   .cx-week-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 8px; }
   .cx-week-name { font-size: 12px; line-height: 16px; max-width: 100%; }
@@ -523,7 +523,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 .cx-action-item:last-child { border-bottom: none; }
-.cx-action-item--primary { color: var(--acc); font-weight: 600; }
+.cx-action-item--primary { color: var(--acc-text); font-weight: 600; }
 .cx-action-item--danger { color: var(--red); }
 .cx-action-item:disabled { opacity: 0.4; pointer-events: none; }
 
@@ -539,7 +539,7 @@
   font: inherit;
   font-size: 14px;
   font-weight: 600;
-  color: var(--acc);
+  color: var(--acc-text);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -571,7 +571,7 @@
   background: var(--acc-soft);
   border-radius: 14px;
   font-size: 14px;
-  color: var(--acc);
+  color: var(--acc-text);
   font-weight: 500;
 }
 

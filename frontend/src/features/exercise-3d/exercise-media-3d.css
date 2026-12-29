@@ -136,22 +136,29 @@
 .exmedia:has(>.exercise-media-3d),
 .wp-media:has(.exercise-media-3d) { background: var(--exercise-3d-bg, #000000); }
 
-.wp-media-card:has(.exercise-media-3d) {
-  --label: #f5f7fa;
-  --label-2: #b8c2cc;
+/* O card 3D é preto nos dois temas: nome, carga, relógio e controles usam
+   sempre os tokens sobre escuro. A especificidade com [data-theme] impede o
+   tema claro de trocar os textos para escuros sobre o preto. */
+.wp-media-card:has(.exercise-media-3d),
+:root[data-theme="light"] .workout-player-page .wp-media-card:has(.exercise-media-3d) {
+  --label: var(--on-dark, #f5f7fa);
+  --label-2: var(--on-dark-2, #b8c2cc);
   --bg: #000000;
   --surface: #000000;
-  --surface-2: #151a20;
-  --wp-edge: rgba(255, 255, 255, 0.14);
+  --surface-2: var(--on-dark-surface, #151a20);
+  --wp-edge: var(--on-dark-border, rgba(255, 255, 255, 0.16));
   background: var(--exercise-3d-bg, #000000);
-  color: #f5f7fa;
+  color: var(--on-dark, #f5f7fa);
 }
 
-.wp-media-card:has(.exercise-media-3d) :is(.wp-exercise-nav--previous, .wp-exercise-nav--next, .wp-expand) {
+.wp-media-card:has(.exercise-media-3d) :is(.wp-exercise-nav--previous, .wp-exercise-nav--next, .wp-expand, .wp-card-clock),
+:root[data-theme="light"] .workout-player-page .wp-media-card:has(.exercise-media-3d) :is(.wp-exercise-nav--previous, .wp-exercise-nav--next, .wp-expand, .wp-card-clock, .media-playback, .media-muscles) {
   background: rgba(21, 26, 32, 0.92);
   border-color: rgba(255, 255, 255, 0.16);
-  color: #f5f7fa;
+  color: var(--on-dark, #f5f7fa);
 }
+.wp-media-card:has(.exercise-media-3d) .wp-card-clock .icn { color: var(--on-dark-2, #b8c2cc); }
+.wp-media-card:has(.exercise-media-3d) :is(.wp-exercise-nav--previous, .wp-exercise-nav--next):disabled { opacity: .45; }
 
 /* Fixed-camera contexts: the canvas is purely visual. Card, row and page
    gestures keep working exactly as they did over the sprite. */

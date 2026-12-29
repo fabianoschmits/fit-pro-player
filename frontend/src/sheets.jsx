@@ -1580,7 +1580,7 @@ function TopWeight({ entryIdx, close, sheetId }) {
     } else toast(t('Tracked — next time starts at {0}', fmtNum(toDisplayMass(S().exWeights[entry.id].w, st.displayUnit || 'kg')) + ' ' + (st.displayUnit || 'kg')))
   })
   return <>
-    <h3 className="capitalize row" style={{ gap: 8 }}><Icon name="checkCircle" style={{ color: 'var(--acc)' }} />{t('{0} done', exerciseName(ex))}</h3>
+    <h3 className="capitalize row" style={{ gap: 8 }}><Icon name="checkCircle" style={{ color: 'var(--acc-text)' }} />{t('{0} done', exerciseName(ex))}</h3>
     <div className="muted small">{t('Confirm the weight you worked with — your highest becomes the default next time.')}{!unitDone && unit.length > 1 ? ' ' + t('Then finish the superset partner.') : ''}</div>
     <fieldset disabled={action.needsPersistence} style={{ display: 'contents' }}><WeightInput value={v} setValue={setV} unit={st.displayUnit || 'kg'} allowZero /></fieldset>
     <div style={{ height: 10 }} />

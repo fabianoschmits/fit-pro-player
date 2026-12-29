@@ -22,7 +22,7 @@ body.landing-mode #tabbar {
   --landing-glow: color-mix(in srgb, #0F8B8D 34%, transparent);
   --landing-label: #ffffff;
   --landing-muted: rgba(235, 235, 245, .72);
-  --landing-faint: rgba(235, 235, 245, .48);
+  --landing-faint: rgba(235, 235, 245, .68);
   --bg: #000000;
   --surface: #1c1c1e;
   --surface-2: #2c2c2e;
@@ -32,7 +32,7 @@ body.landing-mode #tabbar {
   --sep-op: rgba(255, 255, 255, .08);
   --label: #ffffff;
   --label-2: rgba(235, 235, 245, .72);
-  --label-3: rgba(235, 235, 245, .48);
+  --label-3: rgba(235, 235, 245, .68);
   --label-4: rgba(235, 235, 245, .28);
   --acc: #0F8B8D;
   --on-acc: #000;
@@ -294,7 +294,7 @@ body.landing-mode #tabbar {
 }
 
 .landing-screen-clone {
-  --on-acc: #fff;
+  --on-acc: #000;
   width: 100%;
   max-width: none;
   margin: 0;

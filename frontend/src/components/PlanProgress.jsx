@@ -9,7 +9,7 @@ export default function PlanProgress({ progress }) {
     <div className="plan-progress card" role="status">
       <div className="row between" style={{ marginBottom: 8 }}>
         <span className="small muted">{t('Step {0} of {1}', step, total)}</span>
-        <span className="small" style={{ fontWeight: 600, color: 'var(--acc)' }}>{label}</span>
+        <span className="small" style={{ fontWeight: 600, color: 'var(--acc-text)' }}>{label}</span>
       </div>
       <div className="plan-progress-bar" aria-hidden="true">
         <i style={{ '--progress': pct / 100 }} />
