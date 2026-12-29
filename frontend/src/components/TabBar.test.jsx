@@ -135,7 +135,7 @@ describe('TabBar folding navigation', () => {
   it('keeps a restored mobile pivot on screen with the taller menu after a resize', () => {
     const viewport = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390)
     localStorage.setItem('fpp_navigation_layout_v1', JSON.stringify({ open: true, position: { x: 20, y: 9999 } }))
-    render()
+    render('/progress')
     const tabbar = container.querySelector('#tabbar')
     expect(Number.parseFloat(tabbar.style.top)).toBe(window.innerHeight - 68)
     viewport.mockReturnValue(1280)

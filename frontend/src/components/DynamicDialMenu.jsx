@@ -162,7 +162,7 @@ export default function DynamicDialMenu({ items, open, onOpenChange, centerRef }
     <div ref={wrapRef} className={'dial-wrap' + (open ? ' is-open' : '') + (twoRings ? ' is-two-rings' : '')} data-count={displayItems.length}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove}
       onPointerUp={onPointerUp} onPointerCancel={() => { drag.current = null }}>
-      <svg key={level?.k || 'main'} className="dial-arc" viewBox={`0 0 ${CX * 2} ${CY}`} aria-hidden="true" focusable="false">
+      <svg key={`arc-${level?.k || 'main'}`} className="dial-arc" viewBox={`0 0 ${CX * 2} ${CY}`} aria-hidden="true" focusable="false">
         {slots.map(slot => (
           <path key={slot.item.k} d={sectorPath(slot.band, slot.from - 1.2, slot.to + 1.2)}
             className={'dial-sector' + (slot.index === highlight ? ' is-highlight' : '') + (slot.item.active ? ' is-active' : '')} />
@@ -180,7 +180,7 @@ export default function DynamicDialMenu({ items, open, onOpenChange, centerRef }
             <strong>{current.label}</strong>
             <small>{current.sub}</small>
           </div>}
-      <nav key={level?.k || 'main'} className="dial-items" aria-label={level ? level.label : t('Main navigation')}
+      <nav key={`items-${level?.k || 'main'}`} className="dial-items" aria-label={level ? level.label : t('Main navigation')}
         aria-hidden={!open} inert={!open}>
         {slots.map(slot => {
           const [x, y] = point(slot.radius, slot.angle)

@@ -56,6 +56,45 @@ test('botão dinâmico FPP abre semicírculo para cima com menus e submenus', as
   await expect(page.locator('.corner-nav-main')).toBeVisible()
 })
 
+test('visitante de teste entra sem conta e vê o FPP na home', async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const state = stateFixture(); state.onboardingDone = false; state.profile = { name: '' }
+  await seed(page, { authenticated: false, guest: false, entered: false, state })
+  await page.goto('/#/', { waitUntil: 'domcontentloaded' })
+  await page.getByRole('button', { name: 'Entrar como visitante (teste)' }).click()
+  await expect(page).toHaveURL(/#\/home$/)
+  await expect(page.locator('.dial-toggle')).toBeVisible()
+  await expect(page.locator('.dial-toggle')).toContainText('FPP')
+  await expect(page.locator('.corner-nav-main')).toBeHidden()
+  await page.screenshot({ path: info.outputPath('dial-visitante-home.png') })
+
+  await page.locator('.dial-toggle').click()
+  await page.locator('[data-dial-key="progress"]').click()
+  await expect(page.locator('[data-dial-key="progress-history"]')).toBeVisible()
+  await page.locator('.dial-center--back').click()
+  await page.locator('[data-dial-key="more"]').click()
+  await expect(page.locator('.corner-nav-more')).toHaveClass(/is-visible/)
+  await page.keyboard.press('Escape')
+
+  await page.locator('.dial-toggle').click()
+  await page.locator('[data-dial-key="plan"]').click()
+  await page.locator('[data-dial-key="plan-library"]').click()
+  await expect(page).toHaveURL(/#\/library$/)
+  await expect(page.locator('.corner-nav-main')).toBeVisible()
+  await page.locator('.corner-nav-tab').first().click()
+  await expect(page).toHaveURL(/#\/home$/)
+  await expect(page.locator('.dial-toggle')).toBeVisible()
+  await expect(page.locator('.corner-nav-main')).toBeHidden()
+})
+
+test('cliente convidado/local também vê o FPP na home', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await seed(page, { authenticated: false, guest: true, entered: true })
+  await page.goto('/#/home', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.dial-toggle')).toBeVisible()
+  await expect(page.locator('.corner-nav-main')).toBeHidden()
+})
+
 test('botão dinâmico no tema claro e largura estreita', async ({ page }, info) => {
   await load(page, { theme: 'light', width: 320 })
   await page.locator('.dial-toggle').click()

@@ -59,6 +59,15 @@ describe('menu dinâmico circular (teste, página inicial mobile)', () => {
     expect(container.querySelector('.dial-wrap').className).not.toContain('is-open')
   })
 
+  it('mostra o dial para cliente convidado/local, sem menu antigo', () => {
+    mocks.auth = { status: 'anonymous', user: null }
+    mocks.state.isGuest = () => true
+    render()
+    expect(toggle()).not.toBeNull()
+    expect(toggle().textContent).toContain('FPP')
+    expect(container.querySelector('#tabbar').className).toContain('is-dial')
+  })
+
   it('abre submenu no arco, centro mostra área/Voltar e navega ao destino real', () => {
     render()
     click(toggle())

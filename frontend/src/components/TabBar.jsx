@@ -365,10 +365,13 @@ export default function TabBar({ onStart }) {
     { icon: 'person', label: t('Account'), to: '/account' }]
   const extraNav = uniqueNavigationDestinations([...navItems, ...candidates])[navItems.length]
 
-  // Teste menu dinâmico: só página inicial do cliente logado, no mobile.
-  // Desktop, convidado e demais páginas mantêm o menu atual. Hierarquia por
-  // intenção/frequência, só rotas reais existentes; "Mais" abre a lateral.
-  const dialMode = viewportWidth < 768 && loc.pathname === '/home' && Boolean(account)
+  // Teste menu dinâmico: página inicial do cliente no mobile, tanto com conta
+  // autenticada quanto em modo convidado/local (o TabBar já só renderiza para
+  // esses dois casos com onboarding concluído). Exigir `account` aqui fazia o
+  // cliente local/convidado cair no menu inferior antigo. Desktop e demais
+  // páginas mantêm o menu atual. Hierarquia por intenção/frequência, só rotas
+  // reais existentes; "Mais" abre a lateral.
+  const dialMode = viewportWidth < 768 && loc.pathname === '/home'
   const dialGo = (k, icon, label, sub, to, badge) => ({
     k, icon, label, sub, badge: badge || undefined, active: loc.pathname === to,
     onSelect: () => go(to),

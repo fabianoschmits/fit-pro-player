@@ -438,7 +438,7 @@ export const useStore = create((set, get) => {
     async resetDemo() {
       const { buildDemoState } = await import('../lib/demoSeed.js')
       localStorage.removeItem('gym_dirty')
-      persist(normalizeState(Object.assign(clone(DEF), buildDemoState())))
+      return persist(normalizeState(Object.assign(clone(DEF), buildDemoState())))
     },
 
     async boot({ supabaseUserId = null } = {}) {

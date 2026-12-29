@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { useStore } from '../store/useStore.js'
 import { useAuth } from '../auth/AuthProvider.jsx'
 import { DEMO, STANDALONE } from '../lib/demo.js'
+import { isTestVisitorHost, TEST_VISITOR_KEY } from '../lib/test-visitor.js'
 import { EXIDX, exerciseName, exOr } from '../lib/exercises.js'
 import { EXERCISE_SPRITE_POPULARITY_IDS } from '../lib/exercise-guide-assets.js'
 import { setLabel } from '../lib/history.js'
@@ -485,7 +486,33 @@ export default function Landing({ invitePath = false }) {
   }, [])
 
   const [guestBusy, setGuestBusy] = useState(false)
+  const [visitorBusy, setVisitorBusy] = useState(false)
+  const testVisitor = isTestVisitorHost(window.location.hostname)
   const enterLocal = () => enterApp(true)
+  // Preview do menu dinâmico: visitante com dados sintéticos locais, sem criar
+  // conta e sem gravar no Supabase. Se houver sessão real neste preview, sai
+  // dela antes para nunca semear dados demo no escopo da conta.
+  const enterVisitor = async () => {
+    if (visitorBusy) return
+    setVisitorBusy(true)
+    try {
+      if (auth.status === 'authenticated') await auth.signOut?.()
+      const store = useStore.getState()
+      await store.boot?.({ supabaseUserId: null })
+      window.localStorage.setItem(TEST_VISITOR_KEY, '1')
+      enterApp(true)
+      // A posse de escrita da sessão local só é adquirida depois de entrar;
+      // semear antes disso é recusado pelo guard de sessão ativa.
+      let seeded = false
+      for (let attempt = 0; attempt < 40 && !seeded; attempt += 1) {
+        seeded = await store.resetDemo()
+        if (!seeded) await new Promise(resolve => window.setTimeout(resolve, 100))
+      }
+      if (seeded) window.location.hash = '#/home'
+    } finally {
+      setVisitorBusy(false)
+    }
+  }
   const enter = async () => {
     if (!auth.configured || localEntry || auth.status === 'authenticated') {
       enterLocal()
@@ -565,7 +592,13 @@ export default function Landing({ invitePath = false }) {
               <Button variant="primary" disabled={entryUnavailable} onClick={primaryAction}>
                 {primaryLabel}
               </Button>
+              {testVisitor && (
+                <Button variant="secondary" className="landing-test-visitor" disabled={visitorBusy} onClick={enterVisitor}>
+                  {visitorBusy ? 'Entrando como visitante…' : 'Entrar como visitante (teste)'}
+                </Button>
+              )}
             </div>
+            {testVisitor && <p className="landing-test-visitor-note">Modo teste: dados de exemplo só neste aparelho, sem criar conta.</p>}
             {!localEntry && (
               <div className="landing-account-actions">
                 {auth.configured && <button onClick={() => openAuthSheet('sign_in')}>Já tenho conta</button>}
