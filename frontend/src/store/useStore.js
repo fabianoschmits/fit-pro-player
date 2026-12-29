@@ -24,7 +24,7 @@ import { normalizePwaInstallPrompt } from '../lib/pwa-install-prompt.js'
 export const DEF = {
   displayUnit: 'kg', massUnit: MASS_UNIT, stateSchemaVersion: STATE_SCHEMA_VERSION,
   restSec: 90, sound: true, keepAwake: true, lang: 'pt',
-  theme: 'dark', accent: 'lime', body: 'male', targetW: null,
+  theme: 'dark', accent: 'lime', body: 'male', targetW: null, menuStyle: 'arc',
   profile: DEFAULT_PROFILE, planMode: 'weekly',
   bodyServerRevision: 0, bodyweight: [], bodyMeasurements: [], bodyMeasurementGoals: {}, routines: [], week: {}, dayPlan: {}, _pendingWorkoutDeletes: [],
   exWeights: {}, workouts: [], active: null, customEx: [], mediaSize: 'mini',
@@ -73,6 +73,7 @@ export function normalizeState(source) {
   state.exWeights = object(state.exWeights)
   state._pendingSync = object(state._pendingSync)
   state.planMode = state.planMode === 'daily' ? 'daily' : 'weekly'
+  state.menuStyle = state.menuStyle === 'bar' ? 'bar' : 'arc'
   state.notifications = normalizeNotificationPreferences(raw.notifications, raw.reminder)
   state.profile = normalizeProfile(raw.profile, state.body)
   state.pwaInstallPrompt = normalizePwaInstallPrompt(raw.pwaInstallPrompt)
@@ -438,7 +439,7 @@ export const useStore = create((set, get) => {
     async resetDemo() {
       const { buildDemoState } = await import('../lib/demoSeed.js')
       localStorage.removeItem('gym_dirty')
-      persist(normalizeState(Object.assign(clone(DEF), buildDemoState())))
+      return persist(normalizeState(Object.assign(clone(DEF), buildDemoState())))
     },
 
     async boot({ supabaseUserId = null } = {}) {

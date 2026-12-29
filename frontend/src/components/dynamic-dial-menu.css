@@ -1,0 +1,177 @@
+/* Botão/menu dinâmico circular — teste na página inicial (mobile).
+   Expansão somente para cima: semicírculo acima do botão fixo embaixo,
+   no centro, pensado para o polegar. Identidade FPP (teal --acc).
+   Visual flutuante: fechado é só o logo FPP; expandido é só ícone com o
+   nome embaixo, sem card/fundo/borda ao redor — a sombra destaca do fundo. */
+
+.dial-backdrop{
+  position:fixed;pointer-events:auto;inset:0;z-index:49;border:0;padding:0;cursor:pointer;
+  background:color-mix(in srgb,var(--bg) 55%,transparent);
+  -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+  animation:dial-fade 180ms var(--ease);
+}
+@keyframes dial-fade{from{opacity:0}to{opacity:1}}
+
+.dial-wrap{
+  position:fixed;z-index:51;left:50%;
+  bottom:calc(var(--sab) + 66px);
+  width:min(94vw,368px);aspect-ratio:2/1;
+  transform:translateX(-50%) translateY(30px) scale(.78);
+  transform-origin:50% 100%;
+  opacity:0;visibility:hidden;pointer-events:none;
+  transition:transform 300ms var(--ease),opacity 200ms var(--ease),visibility 0s 300ms;
+  touch-action:none;-webkit-user-select:none;user-select:none;
+  -webkit-tap-highlight-color:transparent;
+}
+.dial-wrap.is-open{
+  transform:translateX(-50%) translateY(0) scale(1);
+  opacity:1;visibility:visible;pointer-events:auto;
+  transition:transform 420ms cubic-bezier(.22,1.12,.36,1),opacity 220ms var(--ease),visibility 0s;
+}
+
+/* Centro flutuante, sem círculo/card: logo ou contexto, só com sombra. */
+.dial-center{
+  position:absolute;z-index:3;left:50%;bottom:0;transform:translate(-50%,34%);
+  width:34%;aspect-ratio:1;border:0;border-radius:0;background:transparent;box-shadow:none;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  padding:8px 4px 30px;text-align:center;pointer-events:none;
+  color:var(--label);
+  text-shadow:0 1px 2px var(--bg),0 0 8px var(--bg),0 2px 14px rgba(0,0,0,.45);
+}
+.dial-center strong{max-width:100%;font-size:clamp(10px,3.2vw,13px);font-weight:800;line-height:1.05;letter-spacing:.01em;overflow-wrap:anywhere}
+.dial-center small{font-size:10px;line-height:1.25;color:var(--label-2)}
+.dial-center-logo{
+  width:62%;height:auto;pointer-events:none;
+  filter:drop-shadow(0 1px 2px var(--bg)) drop-shadow(0 3px 10px rgba(0,0,0,.55));
+}
+
+.dial-items{position:absolute;inset:0;pointer-events:none}
+/* Só ícone + nome embaixo, flutuando: sem card, fundo ou borda.
+   A largura é a área do item; o nome é responsivo e nunca sai dela. */
+.dial-item{
+  position:absolute;pointer-events:auto;left:var(--dial-x);
+  transform:translate(-50%,-50%);
+  width:68px;max-width:20vw;min-height:50px;padding:4px 2px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  border:0;border-radius:0;background:transparent;box-shadow:none;cursor:pointer;
+  color:color-mix(in srgb,var(--label) 92%,transparent);
+  font:inherit;-webkit-tap-highlight-color:transparent;
+  transition:transform 240ms cubic-bezier(.22,1.3,.36,1),color 180ms var(--ease),opacity 180ms var(--ease);
+}
+.dial-wrap.is-open .dial-item{animation:dial-item-in 340ms var(--ease) backwards;animation-delay:calc(var(--dial-i) * 28ms)}
+@keyframes dial-item-in{from{opacity:0}to{opacity:1}}
+.dial-item-icon{
+  display:grid;place-items:center;width:30px;height:30px;flex:none;
+  filter:drop-shadow(0 1px 2px var(--bg)) drop-shadow(0 3px 8px rgba(0,0,0,.55));
+  transition:color 160ms var(--ease),transform 200ms cubic-bezier(.22,1.3,.36,1);
+}
+.dial-item-icon .icn{width:25px;height:25px}
+/* Nome sempre visível embaixo do ícone, responsivo, dentro da área do item. */
+.dial-item-label{
+  display:block;width:100%;max-width:100%;
+  font-size:clamp(8px,2.45vw,9.5px);font-weight:800;line-height:1.12;letter-spacing:-.02em;
+  text-align:center;white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:none;
+  text-shadow:0 1px 2px var(--bg),0 0 8px var(--bg),0 2px 12px rgba(0,0,0,.5);
+}
+.dial-item.is-active{color:var(--acc-text)}
+/* Salto: a opção sob o dedo/mouse/foco expande maior, vizinhas recuam. */
+.dial-item.is-highlight{
+  left:clamp(40px,var(--dial-x),calc(100% - 40px));
+  z-index:2;color:var(--label);
+  transform:translate(-50%,-58%) scale(1.24);
+}
+.dial-item.is-neighbor{transform:translate(-50%,-50%) scale(.9);opacity:.72}
+.dial-item.is-highlight .dial-item-icon{color:var(--acc-text)}
+.dial-item:active{transform:translate(-50%,-50%) scale(.94)}
+.dial-item.is-highlight:active{transform:translate(-50%,-58%) scale(1.14)}
+.dial-item:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:12px}
+.dial-item-badge{
+  position:absolute;top:0;right:calc(50% - 24px);min-width:18px;height:18px;padding:0 5px;
+  display:grid;place-items:center;border-radius:9px;
+  background:var(--status-error);color:#fff;font-size:10px;font-weight:800;
+  box-shadow:0 2px 8px rgba(0,0,0,.5);
+}
+
+/* Botão fechado: apenas a palavra/logo FPP flutuando, sem card ao redor.
+   A área de toque continua confortável, mas invisível. */
+.dial-toggle{
+  position:fixed;pointer-events:auto;z-index:52;left:50%;bottom:calc(var(--sab) + 10px);
+  transform:translateX(-50%);
+  min-width:108px;height:56px;padding:0 18px;justify-content:center;
+  display:flex;align-items:center;gap:10px;
+  border:0;border-radius:0;background:transparent;box-shadow:none;cursor:pointer;
+  color:var(--label);font:inherit;
+  -webkit-tap-highlight-color:transparent;
+  transition:transform 180ms var(--ease);
+}
+.dial-toggle:active{transform:translateX(-50%) scale(.96)}
+.dial-toggle:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:12px}
+.dial-toggle-logo{
+  display:block;height:30px;width:auto;pointer-events:none;
+  filter:drop-shadow(0 1px 2px var(--bg)) drop-shadow(0 4px 12px rgba(0,0,0,.6));
+}
+
+/* No modo dial, o painel "Mais" existente abre acima do botão, sem o dial atrás. */
+#tabbar.corner-nav.is-dial .corner-nav-main,
+#tabbar.corner-nav.is-dial .corner-nav-more-trigger{display:none}
+#tabbar.corner-nav.is-dial .corner-nav-more{
+  left:12px;bottom:calc(var(--sab) + 78px);
+  transform:perspective(900px) rotateX(70deg);
+  transform-origin:bottom left;
+  max-height:min(580px,calc(100dvh - 120px - var(--sat)));
+}
+#tabbar.corner-nav.is-dial .corner-nav-more.is-visible{
+  transform:perspective(900px) rotateX(0deg);
+}
+
+@media (prefers-reduced-motion:reduce){
+  .dial-wrap,.dial-wrap.is-open,.dial-item,.dial-item-icon,.dial-toggle,.dial-backdrop{
+    transition:none;animation:none;
+  }
+  .dial-wrap.is-open .dial-item{animation:none}
+}
+
+/* Nível 2 (submenus): centro mostra a área e funciona como Voltar, flutuando. */
+.dial-center--back{
+  pointer-events:auto;cursor:pointer;font:inherit;
+  -webkit-tap-highlight-color:transparent;
+}
+.dial-center--back:active{transform:translate(-50%,34%) scale(.96)}
+.dial-center--back:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:12px}
+.dial-center-area{
+  font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--acc-text);
+}
+.dial-center small .icn{width:11px;height:11px;vertical-align:-1px}
+
+/* Dois arcos concêntricos quando há muitos submenus (ex.: Evolução):
+   ícones e nomes próximos, sem sobrepor o arco interno. */
+.dial-wrap.is-two-rings .dial-item{width:62px;min-height:48px}
+.dial-wrap.is-two-rings .dial-item-icon{width:27px;height:27px}
+.dial-wrap.is-two-rings .dial-item-icon .icn{width:22px;height:22px}
+.dial-wrap.is-two-rings .dial-item-label{font-size:clamp(7.5px,2.3vw,9px)}
+
+/* Sete opções num arco só: nome um pouco menor para caber entre vizinhos. */
+.dial-wrap[data-count="7"] .dial-item{width:64px}
+.dial-wrap[data-count="7"] .dial-item-icon .icn{width:24px;height:24px}
+.dial-wrap[data-count="7"] .dial-item-label{font-size:clamp(7.5px,2.35vw,9px)}
+
+/* Tema claro: sombra/halo em tom branco nos links (ícones e nomes), no FPP
+   fechado e no FPP central — nenhum contorno escuro (pedido do Fabiano ao
+   ver a foto no claro). O brilho branco em camadas destaca do fundo/foto
+   sem escurecer o contorno. */
+:root[data-theme="light"] .dial-center{
+  text-shadow:0 1px 2px rgba(255,255,255,.95),0 0 10px rgba(255,255,255,.9),0 2px 18px rgba(255,255,255,.85);
+}
+:root[data-theme="light"] .dial-center-logo{
+  filter:drop-shadow(0 1px 2px rgba(255,255,255,.95)) drop-shadow(0 0 10px rgba(255,255,255,.9)) drop-shadow(0 3px 16px rgba(255,255,255,.8));
+}
+:root[data-theme="light"] .dial-item-icon{
+  filter:drop-shadow(0 1px 2px rgba(255,255,255,.95)) drop-shadow(0 0 8px rgba(255,255,255,.9)) drop-shadow(0 3px 14px rgba(255,255,255,.8));
+}
+:root[data-theme="light"] .dial-item-label{
+  text-shadow:0 1px 2px rgba(255,255,255,.95),0 0 9px rgba(255,255,255,.92),0 2px 16px rgba(255,255,255,.85);
+}
+:root[data-theme="light"] .dial-toggle-logo{
+  filter:drop-shadow(0 1px 2px rgba(255,255,255,.95)) drop-shadow(0 0 10px rgba(255,255,255,.9)) drop-shadow(0 4px 18px rgba(255,255,255,.8));
+}
+:root[data-theme="light"] .dial-item-badge{box-shadow:0 2px 10px rgba(255,255,255,.85)}

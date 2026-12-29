@@ -1357,5 +1357,10 @@ export default {
   "Unlock rotation": "Разблокировать поворот",
   "Lock rotation": "Заблокировать поворот",
   "Rotate": "Повернуть",
-  "Lock": "Заблокировать"
+  "Lock": "Заблокировать",
+  "Menu style": "Стиль меню",
+  "Arc menu": "Меню дугой",
+  "Bar menu": "Меню полосой",
+  "The FPP button opens the options in an arc.": "Кнопка FPP открывает варианты дугой.",
+  "Options fixed in the bottom bar.": "Варианты закреплены в нижней панели.",
 }

@@ -1357,5 +1357,10 @@ export default {
   "Unlock rotation": "Déverrouiller la rotation",
   "Lock rotation": "Verrouiller la rotation",
   "Rotate": "Tourner",
-  "Lock": "Verrouiller"
+  "Lock": "Verrouiller",
+  "Menu style": "Style de menu",
+  "Arc menu": "Menu en arc",
+  "Bar menu": "Menu en barre",
+  "The FPP button opens the options in an arc.": "Le bouton FPP ouvre les options en arc.",
+  "Options fixed in the bottom bar.": "Options fixes dans la barre du bas.",
 }

@@ -6,6 +6,8 @@ import Landing, { buildWeightPreviewPoints } from './Landing.jsx'
 
 const mocks = vi.hoisted(() => ({
   setGuest: vi.fn(),
+  resetDemo: vi.fn(async () => true),
+  boot: vi.fn(async () => true),
   openSheet: vi.fn(),
   openAuthSheet: vi.fn(),
   standalone: true,
@@ -26,6 +28,8 @@ vi.mock('../store/useStore.js', () => {
     ...mocks.storeState,
     enterApp: mocks.setGuest,
     setGuest: mocks.setGuest,
+    resetDemo: mocks.resetDemo,
+    boot: mocks.boot,
   })
   useStore.setState = partial => {
     mocks.storeState = { ...mocks.storeState, ...partial, S: partial.S ?? mocks.storeState.S }
@@ -167,6 +171,14 @@ describe('public landing page', () => {
 
     await act(async () => { button('Começar agora').dispatchEvent(new dom.MouseEvent('click', { bubbles: true })) })
     expect(mocks.setGuest).toHaveBeenCalledWith(true)
+  })
+
+  it('does not offer any test visitor entry in production', async () => {
+    mocks.standalone = false
+    mocks.auth = { configured: true, status: 'anonymous', user: null }
+    await act(async () => { root.render(<Landing />) })
+    expect(button('Entrar como visitante (teste)')).toBeFalsy()
+    expect(container.textContent).not.toContain('visitante (teste)')
   })
 
   it('removes passkey registration from the landing', async () => {

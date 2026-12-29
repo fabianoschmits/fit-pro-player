@@ -32,6 +32,11 @@
     border:0; border-top:1px solid var(--sep); border-radius:0;
     backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
   }
+  /* No menu em arco, nada de barra atrás: só o FPP e os links flutuando. */
+  .management-layout[data-audience="professional"] .professional-workspace-nav.management-nav.is-dial {
+    display:block; padding:0; background:transparent; border-top:0;
+    backdrop-filter:none; -webkit-backdrop-filter:none; pointer-events:none;
+  }
   .management-layout[data-audience="professional"] .professional-workspace-nav.management-nav > a,
   .management-layout .professional-nav-more-toggle {
     display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
