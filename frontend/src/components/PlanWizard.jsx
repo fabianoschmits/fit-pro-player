@@ -195,6 +195,7 @@ export default function PlanWizard({ editing = false, onCancel = undefined, onDo
         completedAt: state.profile?.completedAt || Date.now(),
       }
       state.body = draft.sex
+      state.bodyDiagramChosen = true
       state.displayUnit = draft.unit
       state.targetW = targetWeight
       state.planMode = draft.planMode
@@ -242,6 +243,7 @@ export default function PlanWizard({ editing = false, onCancel = undefined, onDo
         ...(draft.experience ? { experience: draft.experience } : {}),
       }
       state.body = draft.sex || state.body
+      if (draft.sex) state.bodyDiagramChosen = true
       state.displayUnit = draft.unit
       if (targetWeight) state.targetW = targetWeight
       state.planMode = draft.planMode

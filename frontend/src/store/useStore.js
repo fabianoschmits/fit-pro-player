@@ -24,7 +24,7 @@ import { normalizePwaInstallPrompt } from '../lib/pwa-install-prompt.js'
 export const DEF = {
   displayUnit: 'kg', massUnit: MASS_UNIT, stateSchemaVersion: STATE_SCHEMA_VERSION,
   restSec: 90, sound: true, keepAwake: true, lang: 'pt',
-  theme: 'dark', accent: 'lime', body: 'male', targetW: null, menuStyle: 'arc',
+  theme: 'dark', accent: 'lime', body: 'male', bodyDiagramChosen: false, targetW: null, menuStyle: 'arc',
   profile: DEFAULT_PROFILE, planMode: 'weekly',
   bodyServerRevision: 0, bodyweight: [], bodyMeasurements: [], bodyMeasurementGoals: {}, routines: [], week: {}, dayPlan: {}, _pendingWorkoutDeletes: [],
   exWeights: {}, workouts: [], active: null, customEx: [], mediaSize: 'mini',
@@ -76,6 +76,13 @@ export function normalizeState(source) {
   state.menuStyle = state.menuStyle === 'bar' ? 'bar' : 'arc'
   state.notifications = normalizeNotificationPreferences(raw.notifications, raw.reminder)
   state.profile = normalizeProfile(raw.profile, state.body)
+  // The Settings body-diagram choice also drives the 3D avatar. States saved
+  // before the explicit flag existed only carry `body`; when it already
+  // differs from the registered profile sex, that difference can only come
+  // from the user picking the other diagram in Settings, so honour it as
+  // the explicit choice instead of silently reverting their avatar.
+  state.bodyDiagramChosen = raw.bodyDiagramChosen === true
+    || (['male', 'female'].includes(raw.body) && ['male', 'female'].includes(raw.profile?.sex) && raw.body !== raw.profile.sex)
   state.pwaInstallPrompt = normalizePwaInstallPrompt(raw.pwaInstallPrompt)
   syncProfileWeightFromBodyweight(state)
 

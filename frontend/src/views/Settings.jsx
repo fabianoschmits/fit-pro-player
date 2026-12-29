@@ -226,7 +226,7 @@ export default function Settings() {
           className="seg-inline"
           options={[{ value: 'male', label: t('Male') }, { value: 'female', label: t('Female') }]}
           value={S.body === 'female' ? 'female' : 'male'}
-          onChange={v => update(s => { s.body = v })}
+          onChange={v => update(s => { s.body = v; s.bodyDiagramChosen = true })}
         />
       </Row>
       <div className="lrow" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 12, paddingTop: 13, paddingBottom: 14 }}>
