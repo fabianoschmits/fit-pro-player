@@ -1357,5 +1357,10 @@ export default {
   "Unlock rotation": "रोटेशन अनलॉक करें",
   "Lock rotation": "रोटेशन लॉक करें",
   "Rotate": "घुमाएँ",
-  "Lock": "लॉक करें"
+  "Lock": "लॉक करें",
+  "Menu style": "मेनू शैली",
+  "Arc menu": "चाप मेनू",
+  "Bar menu": "बार मेनू",
+  "The FPP button opens the options in an arc.": "FPP बटन विकल्पों को चाप में खोलता है।",
+  "Options fixed in the bottom bar.": "नीचे की बार में स्थिर विकल्प।",
 }

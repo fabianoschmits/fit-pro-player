@@ -157,3 +157,21 @@ it.each([
   expect(container.textContent).toContain(t(message))
   expect(container.textContent).not.toContain(t('Account is up to date'))
 })
+
+describe('Settings appearance menu style', () => {
+  it('offers Menu em arco (default) and Menu em barra and saves the choice', async () => {
+    await renderSettings();
+    const options = [...container.querySelectorAll('.menu-style-option')];
+    expect(options.map(option => option.querySelector('strong').textContent)).toEqual(['Menu em arco', 'Menu em barra']);
+    expect(options[0].getAttribute('aria-pressed')).toBe('true');
+    expect(options[1].getAttribute('aria-pressed')).toBe('false');
+    expect(container.textContent).not.toContain('menu antigo');
+    expect(container.textContent).not.toContain('menu novo');
+    mocks.store.update.mockClear();
+    await act(async () => options[1].click());
+    const mutator = mocks.store.update.mock.calls.at(-1)[0];
+    const draft = {};
+    mutator(draft);
+    expect(draft.menuStyle).toBe('bar');
+  });
+});

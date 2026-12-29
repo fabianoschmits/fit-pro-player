@@ -24,7 +24,8 @@ function reopenApp() {
 beforeEach(() => {
   window.localStorage.clear()
   mocks.auth = { status: 'anonymous' }
-  mocks.state = { S: { onboardingDone: true, active: null, routines: [], week: {}, dayPlan: {} }, user: null, isGuest: () => true }
+  // Este arquivo cobre o Menu em barra; o Menu em arco tem TabBar.dial.test.jsx.
+  mocks.state = { S: { onboardingDone: true, active: null, routines: [], week: {}, dayPlan: {}, menuStyle: 'bar' }, user: null, isGuest: () => true }
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   Object.defineProperty(window, 'matchMedia', {
     configurable: true,
@@ -135,7 +136,7 @@ describe('TabBar folding navigation', () => {
   it('keeps a restored mobile pivot on screen with the taller menu after a resize', () => {
     const viewport = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390)
     localStorage.setItem('fpp_navigation_layout_v1', JSON.stringify({ open: true, position: { x: 20, y: 9999 } }))
-    render()
+    render('/progress')
     const tabbar = container.querySelector('#tabbar')
     expect(Number.parseFloat(tabbar.style.top)).toBe(window.innerHeight - 68)
     viewport.mockReturnValue(1280)

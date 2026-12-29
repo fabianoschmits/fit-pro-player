@@ -12,12 +12,14 @@ import { getBrowserSupabaseClient } from '../lib/supabase-client.js'
 import { createProfessionalWorkflowRepository } from '../lib/professional-workflow.js'
 import { createConsoleRepository } from '../lib/console.js'
 import Icon from './Icon.jsx'
+import DynamicDialMenu from './DynamicDialMenu.jsx'
 import NavigationIcon from './NavigationIcon.jsx'
 import { useFppActivation } from './useFppActivation.js'
 import './tabbar-motion.css'
 import { getVisualId, findIconMorph } from './icon-morph-registry.jsx'
 
 import { resolveNavigationContext, uniqueNavigationDestinations } from '../lib/navigation-contexts.js'
+import { startTabShortLabel } from '../lib/ux.js'
 
 const NAVIGATION_LAYOUT_KEY = 'fpp_navigation_layout_v1'
 const PIVOT_WIDTH = 28
@@ -155,12 +157,14 @@ export default function TabBar({ onStart }) {
     return next === current.position ? current : { ...current, position: next }
   })
   const [moreOpen, setMoreOpen] = useState(false)
+  const [dialOpen, setDialOpen] = useState(false)
+  const [dialPending, setDialPending] = useState(0)
   const [professional, setProfessional] = useState(false), [consoleAccess, setConsoleAccess] = useState(false)
   const [moveReady, setMoveReady] = useState(false)
   const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth)
   const [viewportHeight, setViewportHeight] = useState(() => window.innerHeight)
   const menuHeight = menuHeightForWidth(viewportWidth)
-  const rootRef = useRef(null), moreTrigger = useRef(null), firstMore = useRef(null)
+  const rootRef = useRef(null), moreTrigger = useRef(null), firstMore = useRef(null), dialTrigger = useRef(null)
   const drag = useRef(null), ignoreClickUntil = useRef(0)
   const free = position !== null
 
@@ -187,7 +191,7 @@ export default function TabBar({ onStart }) {
     const close = event => {
       if (event.key === 'Escape') {
         setMoreOpen(false)
-        moreTrigger.current?.focus()
+        ;(dialTrigger.current || moreTrigger.current)?.focus()
       } else if (event.type === 'pointerdown' && !rootRef.current?.contains(event.target)) setMoreOpen(false)
     }
     document.addEventListener('keydown', close)
@@ -197,6 +201,29 @@ export default function TabBar({ onStart }) {
       document.removeEventListener('pointerdown', close)
     }
   }, [moreOpen])
+
+  useEffect(() => { setDialOpen(false) }, [loc.pathname, S.menuStyle])
+
+  // Badge real de pendências (pedidos aguardando + plano atualizado não usado),
+  // mesma regra da página Conta; busca no mobile logado (cache de 60s).
+  const dialPendingAt = useRef(0)
+  useEffect(() => {
+    let alive = true
+    if (!(account?.id && viewportWidth < 768)) return undefined
+    if (Date.now() - dialPendingAt.current < 60000) return undefined
+    dialPendingAt.current = Date.now()
+    const repo = createProfessionalWorkflowRepository({ client: getBrowserSupabaseClient() })
+    const requests = typeof repo.studentLinkRequests === 'function'
+      ? repo.studentLinkRequests().then(rows => rows.filter(row => row.status === 'pending').length).catch(() => 0)
+      : Promise.resolve(0)
+    const updates = typeof repo.planLibrary === 'function'
+      ? repo.planLibrary().then(library => (Array.isArray(library?.items) ? library.items : [])
+          .filter(item => item.source_type === 'professional' && item.available && item.plan_update &&
+            !(item.id === S.activeLibraryId && item.version?.id === S.assignedProgram?.versionId)).length).catch(() => 0)
+      : Promise.resolve(0)
+    Promise.all([requests, updates]).then(([a, b]) => { if (alive) setDialPending(a + b) })
+    return () => { alive = false }
+  }, [account?.id, loc.pathname, viewportWidth, S.activeLibraryId, S.assignedProgram?.versionId])
 
   useEffect(() => {
     const fit = () => {
@@ -341,19 +368,86 @@ export default function TabBar({ onStart }) {
     { icon: 'history', label: t('History'), to: '/history' },
     { icon: 'person', label: t('Account'), to: '/account' }]
   const extraNav = uniqueNavigationDestinations([...navItems, ...candidates])[navItems.length]
+
+  // Menu em arco (padrão oficial): todas as telas do cliente/aluno no mobile
+  // onde a navegação principal aparece, tanto com conta autenticada quanto em
+  // modo convidado/local. Quem prefere a barra inferior troca em
+  // Configurações > Aparência (S.menuStyle === 'bar'). Desktop mantém a barra
+  // flutuante; a área profissional tem o próprio arco (ProfessionalWorkspaceNav)
+  // com destinos profissionais, então aqui ela fica de fora para não duplicar.
+  // Telas sem navegação principal (auth/onboarding, conversa da comunidade,
+  // console/convite) já retornam antes ou com navItems vazio.
+  const professionalContext = resolved.contextId === 'professional' || resolved.contextId === 'professionalStudent'
+  const dialMode = viewportWidth < 768 && S.menuStyle !== 'bar' && !professionalContext
+  const path = loc.pathname
+  const dialGo = (k, icon, label, sub, to, badge) => ({
+    k, icon, label, sub, badge: badge || undefined, active: path === to,
+    onSelect: () => go(to),
+  })
+  const dialItems = dialMode ? [
+    { k: 'home', icon: 'house', label: t('Home'), sub: 'Sua página inicial',
+      active: path === '/home', onSelect: () => go('/home') },
+    { k: 'plan', icon: 'calendar', label: t('Plan'), sub: 'Plano, exercícios e profissionais', badge: dialPending || undefined,
+      active: path.startsWith('/plan') || path === '/library' || path.startsWith('/student/professionals'),
+      children: [
+        dialGo('plan-main', 'clipboard', 'Meu plano', 'Rotinas da semana', '/plan'),
+        dialGo('plan-library', 'list', t('Exercises'), 'Catálogo completo', '/library'),
+        dialGo('plan-cycles', 'calendar', 'Ciclos', t('Training cycles'), '/plan/periodization'),
+        { ...dialGo('plan-professionals', 'personCircle', 'Profissionais', 'Meus profissionais', '/student/professionals', dialPending),
+          active: path.startsWith('/student/professionals') && !['/student/professionals/materials', '/student/professionals/add'].includes(path) },
+        dialGo('plan-materials', 'folder', 'Materiais', 'Planos e materiais recebidos', '/student/professionals/materials'),
+        dialGo('plan-add', 'personPlus', 'Adicionar', 'Adicionar profissional', '/student/professionals/add'),
+      ] },
+    { k: 'start', icon: 'dumbbell', label: startTabShortLabel(S),
+      sub: S.active ? 'Continuar o treino' : 'Começar o treino de hoje',
+      active: Boolean(S.active) || path === '/workout', onSelect: start },
+    { k: 'progress', icon: 'chart', label: 'Evolução', sub: 'Progresso, histórico e corpo',
+      active: path.startsWith('/progress') || ['/history', '/stats', '/body-progress'].includes(path),
+      children: [
+        dialGo('progress-main', 'chart', 'Resumo', 'Visão geral da evolução', '/progress'),
+        dialGo('progress-weekly', 'calendar', 'Semanal', 'Resumo da semana', '/progress/weekly'),
+        dialGo('progress-compare', 'shuffle', 'Comparação', 'Comparar treinos', '/progress/training-map'),
+        dialGo('progress-exercises', 'chartLine', 'Exercícios', t('Exercise progress'), '/progress/exercises'),
+        dialGo('progress-muscles', 'arm', 'Músculos', t('Muscle groups worked'), '/progress/muscles'),
+        dialGo('progress-activity', 'flame', 'Atividade', t('Monthly activity'), '/progress/activity'),
+        dialGo('progress-weight', 'scale', 'Peso', t('Body weight'), '/progress/weight'),
+        dialGo('progress-history', 'history', t('History'), 'Todos os treinos anteriores', '/progress/history'),
+        dialGo('progress-body', 'ruler', 'Corpo', t('Body measurements'), '/progress/body'),
+        dialGo('progress-photos', 'camera', 'Fotos', t('Progress photos'), '/progress/photos'),
+      ] },
+    ...(!communityBlocked && !communityChecking ? [
+      { k: 'community', icon: 'heart', label: 'Comunidade', sub: 'Feed, mensagens e perfil',
+        active: path.startsWith('/community'),
+        children: [
+          dialGo('community-feed', 'heart', 'Feed', 'Publicações da comunidade', '/community'),
+          dialGo('community-messages', 'message', 'Mensagens', 'Suas conversas', '/community/messages'),
+          dialGo('community-profile', 'personCircle', 'Meu perfil', 'Suas publicações', '/community/profile'),
+        ] },
+    ] : []),
+    { k: 'account', icon: 'person', label: t('Account'), sub: 'Dados, ajustes e suporte',
+      active: ['/account', '/more', '/settings', '/personal-data'].includes(path) || path.startsWith('/support') || path.startsWith('/privacy') || ['/terms', '/data-rights'].includes(path),
+      children: [
+        dialGo('account-main', 'personCircle', t('Account'), 'Visão geral da conta', '/account'),
+        dialGo('account-data', 'person', 'Dados pessoais', 'Seus dados e informações', '/personal-data'),
+        dialGo('account-settings', 'gear', t('Settings'), t('Language, units, backup & preferences'), '/settings'),
+        { ...dialGo('account-support', 'info', 'Suporte', 'Ajuda e suporte', '/support'), active: path.startsWith('/support') },
+      ] },
+    { k: 'more', icon: 'more', label: t('More'), sub: 'Todas as opções',
+      active: moreOpen, onSelect: () => { setDialOpen(false); setMoreOpen(true) } },
+  ] : []
   // Expand toward the side with room, preserving the pivot's chosen location.
   const opensLeft = free && position.x > (viewportWidth - PIVOT_WIDTH) / 2
   const opensDown = free && position.y < (viewportHeight - menuHeight) / 2
   const armSpace = free ? (opensLeft ? position.x : viewportWidth - position.x - PIVOT_WIDTH) : 0
   const panelWidth = Math.min(320, viewportWidth - 24)
-  const style = position ? {
+  const style = dialMode ? undefined : position ? {
     left: position.x, top: position.y, bottom: 'auto',
     '--menu-width': `${PIVOT_WIDTH + Math.min(MAX_ARM_WIDTH, armSpace)}px`,
     '--more-space': `${Math.max(0, opensDown ? viewportHeight - position.y - menuHeight - 44 : position.y - 44)}px`,
     '--more-left': `${Math.max(8, Math.min(position.x, viewportWidth - panelWidth - 8)) - position.x}px`,
   } : undefined
 
-  return <div id="tabbar" data-context={resolved.contextId} ref={rootRef} className={'corner-nav' + (open ? ' is-open' : '') + (free ? ' is-free' : '') + (opensLeft ? ' opens-left' : '') + (opensDown ? ' opens-down' : '') + (moveReady ? ' is-move-ready' : '')} style={style}>
+  return <div id="tabbar" data-context={resolved.contextId} ref={rootRef} className={'corner-nav' + (dialMode ? ' is-dial' : '') + (open ? ' is-open' : '') + (free ? ' is-free' : '') + (opensLeft ? ' opens-left' : '') + (opensDown ? ' opens-down' : '') + (moveReady ? ' is-move-ready' : '')} style={style}>
 
     <nav className="corner-nav-rail" aria-label={t('Main navigation')}>
       <button type="button" ref={moreTrigger} className="corner-nav-more-trigger"
@@ -381,6 +475,9 @@ export default function TabBar({ onStart }) {
           </button>)}
         </section>)}
       </div>
+      {dialMode && <DynamicDialMenu items={dialItems} open={dialOpen && !moreOpen}
+        onOpenChange={value => { setDialOpen(value); if (value) setMoreOpen(false) }}
+        centerRef={dialTrigger} />}
     </nav>
   </div>
 }

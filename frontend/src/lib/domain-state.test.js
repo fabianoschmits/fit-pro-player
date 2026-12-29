@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { applyDomainState } from './domain-state.js'
+import { projectPersistedState } from './persisted-state.js'
 
 describe('domain state projection', () => {
+  it('persiste e sincroniza o estilo do menu nas preferências', () => {
+    expect(projectPersistedState({ menuStyle: 'bar', theme: 'light' })).toMatchObject({ menuStyle: 'bar' })
+    const applied = applyDomainState({ menuStyle: 'arc' }, 'preferences', { displayUnit: 'kg', values: { menuStyle: 'bar' } })
+    expect(applied.menuStyle).toBe('bar')
+  })
+
   it('keeps each domain boundary narrow when applying server data to the UI state', () => {
     const state = { lang: 'en', routines: [{ id: 'old' }], week: { 1: 'old' }, dayPlan: {}, workouts: [{ id: 'old' }], bodyweight: [], bodyMeasurements: [], displayUnit: 'kg' }
     const preferences = applyDomainState(state, 'preferences', { displayUnit: 'lb', massUnit: 'kg', values: { lang: 'pt', theme: 'light' } })

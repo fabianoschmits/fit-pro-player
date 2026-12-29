@@ -197,6 +197,29 @@ export default function Settings() {
           onChange={v => update(s => { s.theme = v })}
         />
       </Row>
+      <div className="lrow menu-style-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 12, paddingTop: 13, paddingBottom: 14 }}>
+        <span className="lrow-t">{t('Menu style')}</span>
+        <div className="menu-style-options" role="group" aria-label={t('Menu style')}>
+          {[
+            { value: 'arc', label: t('Arc menu'), sub: t('The FPP button opens the options in an arc.') },
+            { value: 'bar', label: t('Bar menu'), sub: t('Options fixed in the bottom bar.') },
+          ].map(option => {
+            const selected = (S.menuStyle === 'bar' ? 'bar' : 'arc') === option.value
+            return <button type="button" key={option.value} aria-pressed={selected}
+              className={'menu-style-option' + (selected ? ' on' : '')}
+              onClick={() => update(state => { state.menuStyle = option.value })}>
+              <span className={'menu-style-preview menu-style-preview--' + option.value} aria-hidden="true">
+                {option.value === 'arc'
+                  ? <><i /><i /><i /><i /><i /><em>FPP</em></>
+                  : <><i /><i /><i /><i /><i /></>}
+              </span>
+              <strong>{option.label}</strong>
+              <small>{option.sub}</small>
+              {selected && <span className="menu-style-check"><Icon name="check" /></span>}
+            </button>
+          })}
+        </div>
+      </div>
       {/* Visual preference shared by the muscle map and illustrative photo models. */}
       <Row icon="figureStrength" iconTint="var(--teal)" title={t('Body diagram')}>
         <Segmented

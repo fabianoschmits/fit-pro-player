@@ -28,6 +28,23 @@ describe('professional workspace navigation', () => {
     expect(container.querySelector('[aria-current="page"]')?.textContent).toBe('Alunos')
     expect(container.querySelector('.professional-nav-badge')).toBeNull()
   })
+  it('no mobile usa o Menu em arco com destinos profissionais e badge', async () => {
+    Object.defineProperty(dom, 'innerWidth', { configurable: true, value: 390 })
+    await act(async () => root.render(<MemoryRouter initialEntries={['/professional/students']}><ProfessionalWorkspaceNav pendingRequests={2} /></MemoryRouter>))
+    const toggle = container.querySelector('.dial-toggle')
+    expect(toggle).not.toBeNull()
+    expect(container.querySelector('nav').className).toContain('is-dial')
+    await act(async () => toggle.click())
+    for (const key of ['prof-today', 'prof-students', 'prof-invite', 'prof-templates', 'prof-more']) {
+      expect(container.querySelector(`[data-dial-key="${key}"]`), key).not.toBeNull()
+    }
+    expect(container.querySelector('[data-dial-key="prof-students"]').getAttribute('aria-current')).toBe('page')
+    expect(container.querySelector('[data-dial-key="prof-invite"] .dial-item-badge')?.textContent).toBe('2')
+    await act(async () => container.querySelector('[data-dial-key="prof-more"]').click())
+    for (const key of ['prof-insights', 'prof-cycles', 'prof-profile', 'prof-back-app']) {
+      expect(container.querySelector(`[data-dial-key="${key}"]`), key).not.toBeNull()
+    }
+  })
   it('badges Convidar with pending requests and opens the Mais destinations', async () => {
     await act(async () => root.render(<MemoryRouter initialEntries={['/professional/requests/r1']}><ProfessionalWorkspaceNav pendingRequests={3} /></MemoryRouter>))
     const invite = container.querySelector('a[href="/professional/invites"]')

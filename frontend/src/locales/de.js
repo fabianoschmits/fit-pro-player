@@ -1374,5 +1374,10 @@ export default {
   "Unlock rotation": "Drehung freigeben",
   "Lock rotation": "Drehung sperren",
   "Rotate": "Drehen",
-  "Lock": "Sperren"
+  "Lock": "Sperren",
+  "Menu style": "Menüstil",
+  "Arc menu": "Bogenmenü",
+  "Bar menu": "Leistenmenü",
+  "The FPP button opens the options in an arc.": "Die FPP-Schaltfläche öffnet die Optionen in einem Bogen.",
+  "Options fixed in the bottom bar.": "Optionen fest in der unteren Leiste.",
 }

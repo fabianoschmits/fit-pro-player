@@ -1,10 +1,12 @@
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { t } from '../lib/i18n.js'
 import Icon from './Icon.jsx'
 import useManagementNavVisibility from './useManagementNavVisibility.js'
 import { createProfessionalWorkflowRepository } from '../lib/professional-workflow.js'
 import { getBrowserSupabaseClient } from '../lib/supabase-client.js'
+import { useStore } from '../store/useStore.js'
+import DynamicDialMenu from './DynamicDialMenu.jsx'
 import './professional-workspace-nav.css'
 
 // One short vocabulary everywhere: Hoje, Alunos, Convidar, Modelos and Mais.
@@ -45,7 +47,17 @@ function loadPendingRequests() {
 export default function ProfessionalWorkspaceNav({ pendingRequests = undefined }) {
   const ref = useManagementNavVisibility()
   const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const menuStyle = useStore(state => state.S.menuStyle)
+  const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth)
+  const [dialOpen, setDialOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
+  useEffect(() => {
+    const fit = () => setViewportWidth(window.innerWidth)
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [])
+  useEffect(() => { setDialOpen(false) }, [pathname, menuStyle])
   const [fetched, setFetched] = useState(badgeCache.value)
   const pending = pendingRequests === undefined ? fetched : pendingRequests
 
@@ -72,6 +84,29 @@ export default function ProfessionalWorkspaceNav({ pendingRequests = undefined }
     </span>
     <span>{item.label()}</span>
   </Link>
+
+  // Menu em arco também na área profissional (mobile): mesmos destinos reais
+  // da barra (Hoje, Alunos, Convidar, Modelos) e o Mais vira submenu do arco.
+  if (viewportWidth < 768 && menuStyle !== 'bar') {
+    const dialGo = item => ({
+      k: 'prof-' + item.k, icon: item.icon, label: item.label(), sub: item.label(),
+      badge: item.badge && pending > 0 ? pending : undefined,
+      active: isActive(item), onSelect: () => navigate(item.to),
+    })
+    const dialItems = [
+      ...PRIMARY.map(dialGo),
+      { k: 'prof-more', icon: 'more', label: t('More'), sub: 'Acompanhamento, ciclos e perfil',
+        active: moreActive,
+        children: [
+          ...MORE.map(dialGo),
+          { k: 'prof-back-app', icon: 'house', label: t('Back to app'), sub: 'Voltar ao aplicativo',
+            active: false, onSelect: () => navigate('/home') },
+        ] },
+    ]
+    return <nav ref={ref} className="professional-workspace-nav management-nav is-dial" aria-label={t('Navegação da área profissional')}>
+      <DynamicDialMenu items={dialItems} open={dialOpen} onOpenChange={setDialOpen} />
+    </nav>
+  }
 
   return <nav ref={ref} className="professional-workspace-nav management-nav" aria-label={t('Navegação da área profissional')}>
     {PRIMARY.map(link)}

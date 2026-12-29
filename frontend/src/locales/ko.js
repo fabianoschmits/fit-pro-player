@@ -1357,5 +1357,10 @@ export default {
   "Unlock rotation": "회전 잠금 해제",
   "Lock rotation": "회전 잠그기",
   "Rotate": "회전",
-  "Lock": "잠그기"
+  "Lock": "잠그기",
+  "Menu style": "메뉴 스타일",
+  "Arc menu": "아치 메뉴",
+  "Bar menu": "바 메뉴",
+  "The FPP button opens the options in an arc.": "FPP 버튼이 옵션을 아치 모양으로 엽니다.",
+  "Options fixed in the bottom bar.": "하단 바에 고정된 옵션.",
 }

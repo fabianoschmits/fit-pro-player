@@ -1357,5 +1357,10 @@ export default {
   "Unlock rotation": "Döndürmeyi aç",
   "Lock rotation": "Döndürmeyi kilitle",
   "Rotate": "Döndür",
-  "Lock": "Kilitle"
+  "Lock": "Kilitle",
+  "Menu style": "Menü stili",
+  "Arc menu": "Yay menü",
+  "Bar menu": "Çubuk menü",
+  "The FPP button opens the options in an arc.": "FPP düğmesi seçenekleri yay şeklinde açar.",
+  "Options fixed in the bottom bar.": "Seçenekler alt çubukta sabit.",
 }

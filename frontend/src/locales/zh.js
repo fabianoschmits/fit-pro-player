@@ -1357,5 +1357,10 @@ export default {
   "Unlock rotation": "解锁旋转",
   "Lock rotation": "锁定旋转",
   "Rotate": "旋转",
-  "Lock": "锁定"
+  "Lock": "锁定",
+  "Menu style": "菜单样式",
+  "Arc menu": "弧形菜单",
+  "Bar menu": "栏式菜单",
+  "The FPP button opens the options in an arc.": "FPP 按钮以弧形打开选项。",
+  "Options fixed in the bottom bar.": "选项固定在底部栏。",
 }

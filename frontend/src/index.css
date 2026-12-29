@@ -2462,3 +2462,44 @@ body:not(:has(#tabbar)){--timer-dock-offset:0px}
 
 /* More: real pending badge on Meus profissionais */
 .more-page .more-pending-badge{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:var(--orange,#e8590c);color:#fff;font-size:13px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+
+/* Configurações > Aparência: estilo do menu (arco ou barra) */
+.menu-style-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.menu-style-option{
+  position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;
+  padding:12px;border:1px solid var(--surface-border);border-radius:var(--r-card,14px);
+  background:var(--surface-2,var(--surface));color:var(--label);font:inherit;text-align:left;cursor:pointer;
+}
+.menu-style-option strong{font-size:14px;font-weight:700}
+.menu-style-option small{font-size:12px;line-height:1.35;color:var(--label-2)}
+.menu-style-option.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.menu-style-option:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.menu-style-check{
+  position:absolute;top:8px;right:8px;width:22px;height:22px;display:grid;place-items:center;
+  border-radius:50%;background:var(--acc);color:var(--on-acc);
+}
+.menu-style-check .icn{width:13px;height:13px}
+.menu-style-preview{position:relative;width:100%;height:52px;margin-bottom:6px}
+.menu-style-preview i{
+  position:absolute;width:9px;height:9px;border-radius:50%;
+  background:color-mix(in srgb,var(--label) 55%,transparent);
+}
+.menu-style-preview--arc i:nth-child(1){left:8%;bottom:8px}
+.menu-style-preview--arc i:nth-child(2){left:26%;bottom:26px}
+.menu-style-preview--arc i:nth-child(3){left:calc(50% - 4px);bottom:36px}
+.menu-style-preview--arc i:nth-child(4){right:26%;bottom:26px}
+.menu-style-preview--arc i:nth-child(5){right:8%;bottom:8px}
+.menu-style-preview--arc em{
+  position:absolute;left:50%;bottom:0;transform:translateX(-50%);
+  font-style:italic;font-weight:900;font-size:13px;letter-spacing:.02em;color:var(--acc-text,var(--acc));
+}
+.menu-style-preview--bar{
+  border-top:1px solid var(--sep);background:color-mix(in srgb,var(--bg-el) 70%,transparent);
+  border-radius:0 0 10px 10px;
+}
+.menu-style-preview--bar i{bottom:10px}
+.menu-style-preview--bar i:nth-child(1){left:10%}
+.menu-style-preview--bar i:nth-child(2){left:30%}
+.menu-style-preview--bar i:nth-child(3){left:calc(50% - 4px);background:var(--acc)}
+.menu-style-preview--bar i:nth-child(4){right:30%}
+.menu-style-preview--bar i:nth-child(5){right:10%}
