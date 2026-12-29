@@ -24,7 +24,7 @@
 
 .pwa-install-prompt-kicker {
   margin: 0 0 4px;
-  color: var(--acc);
+  color: var(--acc-text);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: .04em;
@@ -59,7 +59,7 @@
 .pwa-install-prompt-os > .icn {
   flex: none;
   margin-top: 2px;
-  color: var(--acc);
+  color: var(--acc-text);
   font-size: 18px;
 }
 

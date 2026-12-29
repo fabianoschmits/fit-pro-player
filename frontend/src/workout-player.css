@@ -9,7 +9,7 @@
   max-width: 500px;
   min-width: 0;
   margin-inline: auto;
-  padding-bottom: 28px;
+  padding-bottom: calc(96px + var(--sab));
   color: var(--label);
 }
 
@@ -254,7 +254,7 @@
   z-index: 10;
 }
 .workout-player-page .wp-bump-float--plus {
-  color: var(--acc);
+  color: var(--acc-text);
   text-shadow: 0 0 10px color-mix(in srgb, var(--acc) 60%, transparent);
 }
 .workout-player-page .wp-bump-float--minus {
@@ -506,7 +506,7 @@
 .workout-player-page .wp-superset-context { margin: 0 0 10px; color: var(--label-2); font-size: 12px; line-height: 1.4; }
 .workout-player-page .wp-superset-members { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
 .workout-player-page .wp-superset-members button { flex: 1 1 100px; min-width: 0; min-height: 44px; padding: 8px 10px; border: 1px solid var(--wp-edge); border-radius: 12px; background: var(--wp-cover); color: var(--label-2); font-size: 12px; white-space: normal; overflow-wrap: anywhere; }
-.workout-player-page .wp-superset-members button[aria-current="step"] { border-color: var(--acc-line); color: var(--acc); background: var(--acc-soft); }
+.workout-player-page .wp-superset-members button[aria-current="step"] { border-color: var(--acc-line); color: var(--acc-text); background: var(--acc-soft); }
 
 
 /* Timed work remains inline; the classic floating timer keeps its own actions. */
@@ -527,7 +527,7 @@ body:has(.workout-player-page) #timer .btn { min-height: 44px; }
 .workout-player-page :is(button, summary, input):focus-visible { outline: 2px solid var(--wp-bright); outline-offset: 3px; }
 .workout-player-page .wp-metric .num:focus-visible { outline-offset: -2px; border-radius: 6px; }
 :root[data-theme="light"] .workout-player-page { --wp-bright: var(--acc); }
-:root[data-theme="light"] .workout-player-page .wp-media-card {
+:root[data-theme="light"] .workout-player-page .wp-media-card:not(:has(.exercise-media-3d)) {
   --label: #0f172a;
   --label-2: rgba(15, 23, 42, .68);
   --bg: #ffffff;
@@ -537,20 +537,20 @@ body:has(.workout-player-page) #timer .btn { min-height: 44px; }
 }
 :root[data-theme="light"] .workout-player-page .wp-media .exercise-guide-frame { mix-blend-mode: normal; }
 :root[data-theme="light"] .workout-player-page .wp-media .exercise-guide-motion { background: transparent; border-radius: 16px; }
-:root[data-theme="light"] .workout-player-page .wp-card-clock {
+:root[data-theme="light"] .workout-player-page .wp-media-card:not(:has(.exercise-media-3d)) .wp-card-clock {
   background: color-mix(in srgb, var(--surface-2) 65%, transparent);
   border-color: var(--wp-edge);
   color: var(--label);
 }
-:root[data-theme="light"] .workout-player-page :is(.wp-exercise-nav--previous, .wp-exercise-nav--next) {
+:root[data-theme="light"] .workout-player-page .wp-media-card:not(:has(.exercise-media-3d)) :is(.wp-exercise-nav--previous, .wp-exercise-nav--next) {
   background: color-mix(in srgb, var(--surface-2) 80%, transparent);
   border-color: var(--wp-edge);
   color: var(--label);
 }
-:root[data-theme="light"] .workout-player-page .wp-expand {
+:root[data-theme="light"] .workout-player-page .wp-media-card:not(:has(.exercise-media-3d)) .wp-expand {
   color: var(--label-2);
 }
-:root[data-theme="light"] .workout-player-page .wp-media .exmedia :is(.media-playback, .media-muscles) {
+:root[data-theme="light"] .workout-player-page .wp-media-card:not(:has(.exercise-media-3d)) .wp-media .exmedia :is(.media-playback, .media-muscles) {
   background: color-mix(in srgb, var(--surface-2) 85%, transparent);
   border: 1px solid var(--wp-edge);
   color: var(--label);
@@ -620,7 +620,7 @@ body:has(.workout-player-page) #timer .btn { min-height: 44px; }
 
 .workout-player-page .workout-exercise-queue-item { position: relative; width: 144px; min-width: 144px; display: flex; align-items: flex-start; }
 .workout-player-page .workout-exercise-queue-item:has(>.workout-exercise-edit) { width: 192px; min-width: 192px; gap: 4px; align-items: flex-start; }
-.workout-player-page .workout-exercise-edit { order: 1; flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--acc); font-size: 20px; cursor: pointer; }
+.workout-player-page .workout-exercise-edit { order: 1; flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--acc-text); font-size: 20px; cursor: pointer; }
 .workout-player-page .workout-exercise-edit:disabled { opacity: .32; cursor: default; }
 .workout-player-page .workout-exercise-edit:focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; border-radius: 5px; }
 .workout-player-page .workout-exercise-remove { color: var(--red); }
@@ -632,3 +632,16 @@ body:has(.workout-player-page) #timer .btn { min-height: 44px; }
 
 .workout-player-page .workout-queue-preview { overflow: hidden; }
 .workout-player-page .workout-queue-preview > .exercise-guide-motion { width: 100%; height: 100%; }
+
+/* Execução no claro: valores travados antes de começar continuam legíveis,
+   CTA centralizado e indicadores visíveis sobre o fundo claro. */
+.workout-player-page .wp-metric-label { font-weight: 700; }
+.workout-player-page .wp-metric .stp button { color: var(--label); border-color: var(--sep-op); }
+.workout-player-page .wp-metric .stp button:disabled { opacity: .72; color: var(--label); }
+.workout-player-page .wp-metric .stp .num:disabled { color: var(--label); -webkit-text-fill-color: var(--label); opacity: 1; }
+.workout-player-page :is(.wp-main-action.btn, .wp-main-action > .btn) { justify-content: center; }
+.workout-player-page .wp-main-action.exercise-start-card { justify-content: center; text-align: center; }
+:root[data-theme="light"] .workout-player-page .wp-exercise-dot::before { background: #94a3b8; }
+:root[data-theme="light"] .workout-player-page .wp-series-segment { background: #c3cedb; }
+:root[data-theme="light"] .workout-player-page .wp-series-segment.is-done { background: var(--acc); }
+:root[data-theme="light"] .workout-player-page .wp-series-segment.is-current { background: var(--acc-text); }

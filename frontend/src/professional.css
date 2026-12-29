@@ -21,8 +21,8 @@
 .app-status[data-state="error"],.app-status[data-state="conflict"]{border-color:var(--red);color:var(--label)}
 .app-status[data-state="session-error"],.app-status[data-state="session-auth"],.app-status[data-state="session-takeover"]{border-color:var(--red);color:var(--label)}
 .app-status a{color:var(--label);text-decoration:underline}.app-status .status-dot{width:7px;height:7px;border-radius:50%;background:var(--acc);flex:none}
-.app-status-action{margin-left:auto;border:1px solid var(--acc);border-radius:8px;padding:7px 10px;background:var(--acc-soft);color:var(--acc);font:inherit;font-weight:600;cursor:pointer}.app-status-action:disabled{opacity:.65;cursor:wait}
-.offline-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.offline-controls progress{width:100%;accent-color:var(--acc)}
+.app-status-action{margin-left:auto;border:1px solid var(--acc);border-radius:8px;padding:7px 10px;background:var(--acc-soft);color:var(--acc-text);font:inherit;font-weight:600;cursor:pointer}.app-status-action:disabled{opacity:.65;cursor:wait}
+.offline-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.offline-controls progress{width:100%;accent-color:var(--acc-text)}
 .professional-filter-bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.professional-filter-bar .field{flex:1;min-width:180px}
 .professional-page .sect-b{overflow:hidden}.professional-page .lrow-m{min-width:0}
 .professional-version-diff{display:grid;gap:8px;font-size:14px}.professional-version-diff li{padding:8px 0;border-bottom:1px solid var(--sep-op)}
@@ -78,7 +78,7 @@
 .professional-program-steps{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 16px;padding:0}
 .professional-program-steps li{display:flex;align-items:center;gap:6px;font-size:12px;line-height:1.4;color:var(--label-2);min-width:0}
 .professional-program-steps li>span{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:var(--surface-2);font-variant-numeric:tabular-nums}
-.professional-program-steps li[aria-current]{color:var(--acc);font-weight:600}
+.professional-program-steps li[aria-current]{color:var(--acc-text);font-weight:600}
 .professional-program-steps li[aria-current]>span{background:var(--acc-soft)}
 .professional-current-prescription,.professional-send-prescription{padding:16px;min-width:0}
 .professional-send-prescription{border-top:1px solid var(--sep);display:grid;gap:12px}

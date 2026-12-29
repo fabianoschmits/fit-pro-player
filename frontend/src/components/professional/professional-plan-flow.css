@@ -37,7 +37,7 @@
 .professional-week-selector>header h2{margin:0;font-size:22px;line-height:1.3}
 .professional-week-selector .fpp-choice-list{gap:8px}
 .professional-week-selector .professional-week-option{width:100%;min-height:64px;padding:12px;border:1px solid var(--sep-op);border-radius:10px;background:var(--surface-2);text-align:left;white-space:normal}
-.professional-week-option[aria-pressed=true]{border-color:var(--acc);background:var(--acc-soft)}
+.professional-week-option[aria-pressed=true]{border-color:var(--acc-text);background:var(--acc-soft)}
 .professional-week-option .fpp-button-labels{width:100%;min-width:0}
 .professional-week-option .fpp-button-label{display:grid;grid-template-columns:20px minmax(0,1fr) 20px;align-items:center;gap:12px;width:100%;min-width:0}
 .professional-week-option .icn{font-size:19px;color:var(--label-2)}
@@ -45,7 +45,7 @@
 .professional-week-option-copy strong{font-size:16px;line-height:1.4;font-weight:600;overflow-wrap:break-word}
 .professional-week-option-copy small{font-size:13px;line-height:1.4;color:var(--label-2);font-weight:400}
 .professional-week-option-mark{display:flex;align-items:center;justify-content:center}
-.professional-week-option-mark .icn{color:var(--acc)}
+.professional-week-option-mark .icn{color:var(--acc-text)}
 .professional-week-selector .professional-week-cancel{width:100%;min-height:44px;font-size:14px}
 
 .professional-plan-review{gap:16px}

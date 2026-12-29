@@ -408,7 +408,7 @@
 
 .console-sprite-status-badge.is-missing {
   background: rgba(239, 68, 68, 0.15);
-  color: #f87171;
+  color: var(--status-error);
 }
 
 .console-sprite-preview-link {

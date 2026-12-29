@@ -16,7 +16,7 @@
 .fpp-management-invites .management-personal-invite-edit > p { color:var(--label-2); font-size:13px; }
 .professional-invite-filters { display:flex; flex-wrap:wrap; gap:6px; margin:18px 0; }
 .professional-invite-filters > button { padding:9px 14px; min-height:44px; border:1px solid var(--sep); border-radius:9px; background:var(--surface); color:var(--label-2); font-size:13px; font-weight:500; }
-.professional-invite-filters > button[aria-pressed="true"] { color:var(--on-acc); border-color:var(--acc); background:var(--acc); font-weight:600; }
+.professional-invite-filters > button[aria-pressed="true"] { color:var(--on-acc); border-color:var(--acc-text); background:var(--acc); font-weight:600; }
 .management-layout.fpp-management-invites .management-invite-list { gap:0; border:1px solid var(--sep); border-radius:12px; overflow:hidden; background:var(--surface); }
 .management-layout.fpp-management-invites .management-invite-list:empty { display:none; }
 .management-layout.fpp-management-invites .management-invite { padding:0 18px; border:0; border-radius:0; background:transparent; }

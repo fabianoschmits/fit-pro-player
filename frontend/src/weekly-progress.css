@@ -37,7 +37,7 @@
 .weekly-bodymap .bm-v{height:100%;max-width:100%;min-width:0}.weekly-bodymap .bm-ph{height:420px}
 .weekly-muscle-ranking{display:grid;gap:8px;margin-top:16px}
 .weekly-muscle-ranking button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;min-height:44px;padding:10px;border:1px solid var(--surface-border);border-radius:var(--r);color:var(--label);background:transparent;text-align:left;font:inherit;font-size:13px}
-.weekly-muscle-ranking button[aria-pressed=true]{border-color:var(--acc)}
+.weekly-muscle-ranking button[aria-pressed=true]{border-color:var(--acc-text)}
 .weekly-rank-track{grid-column:1/-1;height:4px;background:var(--surface-border);border-radius:2px}.weekly-rank-track i{display:block;height:100%;background:var(--acc);border-radius:2px}
 .weekly-planning-bars{display:grid;gap:15px;margin-block:20px}.weekly-planning-bars dt{display:flex;justify-content:space-between;gap:12px;font-size:13px}.weekly-planning-bars dd{height:10px;background:var(--surface-border);margin:7px 0 0;border-radius:5px;overflow:hidden}.weekly-planning-bars dd span{display:block;height:100%;background:var(--acc);border-radius:5px}
 .weekly-performance-list{list-style:none;margin:0;padding:0}.weekly-performance-list li{display:grid;gap:8px;padding-block:16px;border-bottom:1px solid var(--surface-border);min-width:0}.weekly-performance-list li>span,.weekly-performance-list small{font-size:12px;color:var(--label-2)}.weekly-performance-list li>b{font-size:18px;overflow-wrap:anywhere}.weekly-performance-list .btn{justify-self:start;max-width:100%}
@@ -45,10 +45,10 @@
 .weekly-inline-actions{display:flex;flex-wrap:wrap;gap:8px}.weekly-inline-actions .btn{max-width:100%}
 .weekly-notice{padding:12px 16px;border-left:3px solid var(--acc);border-radius:0 var(--r) var(--r) 0;background:var(--surface);margin-block:16px}
 .weekly-preview{display:block;padding:14px 16px;margin-block:16px;color:var(--label);text-decoration:none;min-width:0}
-.weekly-preview-head .icn{flex:none;color:var(--acc)}.weekly-preview p{font-size:12px;line-height:1.5;color:var(--label-2);margin:8px 0}
+.weekly-preview-head .icn{flex:none;color:var(--acc-text)}.weekly-preview p{font-size:12px;line-height:1.5;color:var(--label-2);margin:8px 0}
 .weekly-preview-values{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:12px;margin-block:12px}.weekly-preview-values b{font-size:16px;font-variant-numeric:tabular-nums}
-.weekly-preview-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;max-width:360px;margin-top:12px}.weekly-preview-days>span{display:grid;place-items:center;border-bottom:3px solid var(--surface-border);min-height:25px;font-size:10px;color:var(--label-2)}.weekly-preview-days .is-active{border-color:var(--acc);color:var(--acc)}.weekly-preview-days .is-future{opacity:.45}
-.weekly-preview-link{display:block;color:var(--acc);font-size:12px;font-weight:600;margin-top:12px}.weekly-preview-empty strong{display:block;color:var(--empty-label);font-weight:500;font-size:14px;margin-top:10px}
+.weekly-preview-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;max-width:360px;margin-top:12px}.weekly-preview-days>span{display:grid;place-items:center;border-bottom:3px solid var(--surface-border);min-height:25px;font-size:10px;color:var(--label-2)}.weekly-preview-days .is-active{border-color:var(--acc-text);color:var(--acc-text)}.weekly-preview-days .is-future{opacity:.45}
+.weekly-preview-link{display:block;color:var(--acc-text);font-size:12px;font-weight:600;margin-top:12px}.weekly-preview-empty strong{display:block;color:var(--empty-label);font-weight:500;font-size:14px;margin-top:10px}
 .weekly-empty{color:var(--empty-label)}.weekly-empty h2{color:inherit;font-weight:500}.weekly-empty .btn{margin-top:8px}.weekly-skeleton>.card{height:140px;margin-block:16px}.weekly-skeleton .weekly-metrics>.card{height:120px;margin:0}.weekly-preview-loading{min-height:140px}
 .weekly-progress-view button:focus-visible,.weekly-progress-view input:focus-visible,.weekly-preview:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 @media(min-width:900px){.weekly-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.weekly-section{padding:22px}.weekly-muscle-ranking{grid-template-columns:repeat(2,minmax(0,1fr))}.weekly-bodymap{height:450px}.weekly-selector{max-width:600px;margin-inline:auto}.weekly-progress-view>.weekly-section,.weekly-progress-view>.weekly-insights,.weekly-progress-view>.weekly-workouts{max-width:850px;margin-inline:auto}}

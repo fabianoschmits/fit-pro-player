@@ -126,17 +126,32 @@ describe('menu em arco oficial (todas as telas do cliente, mobile)', () => {
     expect(container.querySelector('output').textContent).toBe('/home')
   })
 
-  it('aparece em todas as telas do cliente, com a área atual ativa', () => {
-    for (const [path, active] of [['/progress', 'progress'], ['/plan', 'plan'], ['/library', 'plan'],
-      ['/settings', 'account'], ['/account', 'account'], ['/community', 'community'],
-      ['/student/professionals', 'plan'], ['/workout', 'start']]) {
+  it('aparece em todas as telas do cliente, reabrindo na área atual com item ativo', () => {
+    // Contextual: tela de submenu abre já nos submenus da área (com Voltar);
+    // tela sem área (execução) abre no menu principal.
+    for (const [path, active] of [['/progress', 'progress-main'], ['/progress/weight', 'progress-weight'],
+      ['/plan', 'plan-main'], ['/library', 'plan-library'],
+      ['/settings', 'account-settings'], ['/account', 'account-main'], ['/community', 'community-feed'],
+      ['/student/professionals', 'plan-professionals'], ['/workout', 'start']]) {
       act(() => root.unmount())
       root = createRoot(container)
       render(path)
       expect(toggle(), path).not.toBeNull()
       click(toggle())
       expect(dialItem(active)?.getAttribute('aria-current'), path).toBe('page')
+      if (path !== '/workout') expect(container.querySelector('.dial-center--back'), path).not.toBeNull()
     }
+  })
+
+  it('Voltar leva ao menu principal e reabrir volta para a área da tela', () => {
+    render('/progress/weight')
+    click(toggle())
+    expect(dialItem('progress-weight')?.getAttribute('aria-current')).toBe('page')
+    click(container.querySelector('.dial-center--back'))
+    expect(dialItem('progress')).not.toBeNull()
+    click(toggle())
+    click(toggle())
+    expect(dialItem('progress-weight')?.getAttribute('aria-current')).toBe('page')
   })
 
   it('preferência Menu em barra volta à barra inferior em todas as telas', () => {

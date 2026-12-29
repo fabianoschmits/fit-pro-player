@@ -62,12 +62,24 @@ export default function DynamicDialMenu({ items, open, onOpenChange, centerRef =
   // mover o dedo ou focar só amplia a opção (salto).
   const [highlight, setHighlight] = useState(null)
   const drag = useRef(null)
+  const wasOpen = useRef(false)
+  const itemsRef = useRef(items)
+  itemsRef.current = items
   const suppressClick = useRef({ until: 0, key: null })
   const wrapRef = useRef(null)
   const slots = layout(displayItems)
   const twoRings = displayItems.length > 7
 
-  useEffect(() => { if (!open) setLevel(null) }, [open])
+  // Contextual: reabrir já entra na área da tela atual (ex.: Evolução com
+  // submenus e Voltar), sem reiniciar no menu principal. Voltar continua
+  // levando ao principal; telas sem área com submenu abrem no principal.
+  useEffect(() => {
+    if (open && !wasOpen.current) {
+      setLevel(itemsRef.current.find(item => item.active && item.children?.length) || null)
+    }
+    if (!open) setLevel(null)
+    wasOpen.current = open
+  }, [open])
   useEffect(() => { setHighlight(null) }, [level, open])
 
   useEffect(() => {
