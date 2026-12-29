@@ -85,6 +85,7 @@ describe('Media SVG playback', () => {
       let media = container.querySelector('[data-exercise-3d="0334"]')
       expect(media.getAttribute('data-exercise-3d-sex')).toBe('female')
       expect(media.getAttribute('data-exercise-3d-shorts')).toBe('grey-tight-short')
+      expect(media.getAttribute('data-exercise-3d-female-apex')).toBe('smooth')
 
       // Changing the configuration swaps the model in the same session.
       act(() => useStore.getState().update(state => { state.profile.sex = 'male' }))

@@ -190,6 +190,7 @@ test('female light execution unlocks rotation and falls back when the clip fails
   const media = page.locator('[data-exercise-3d="0334"][data-exercise-3d-mode="execution"]')
   await expect(media).toHaveAttribute('data-exercise-3d-sex', 'female')
   await expect(media).toHaveAttribute('data-exercise-3d-shorts', 'grey-tight-short')
+  await expect(media).toHaveAttribute('data-exercise-3d-female-apex', 'smooth')
   await expect(media).toHaveAttribute('data-exercise-3d-shorts-style', 'body-shell')
   await expect(media).toHaveAttribute('data-exercise-3d-muscle-highlight', 'none')
   await expect.poll(() => media.getAttribute('data-exercise-3d-status'), { timeout: 30000 }).toBe('ready')

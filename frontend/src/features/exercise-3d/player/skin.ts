@@ -30,6 +30,13 @@ interface ArmpitMask {
   side: Int8Array
 }
 
+interface FemaleNippleMask {
+  vertices: Uint32Array
+  strength: Float32Array
+  /** Rest-pose smoothing displacement for each masked vertex, xyz each. */
+  delta: Float32Array
+}
+
 const matrix = new Matrix4()
 const qa = new Quaternion()
 const qb = new Quaternion()
@@ -89,6 +96,66 @@ export const armpitElevationFactor = (localY: number) =>
  */
 export const armpitTorsoFactor = (torsoUpY: number) =>
   smoothstep(ARMPIT_CORRECTION.torsoUprightStart, ARMPIT_CORRECTION.torsoUprightFull, torsoUpY)
+
+/**
+ * Female nipple smoothing. The source female mesh comes to a small pointed
+ * cone at each breast apex (rest-pose centres near x = ±0.085, y = 1.250,
+ * z = 0.136), and the skin texture used as bump relief draws a small raised
+ * disc there, which together read as a nipple even though the avatar is
+ * otherwise a plain white figure. A narrow rest-pose mask around each apex
+ * is smoothed along the mesh (Taubin relaxation toward neighbouring
+ * vertices) and eased inward by a couple of millimetres, rounding only
+ * that point; a tighter mask also suppresses the bump relief at the apex
+ * in the material shader. The breast itself is not reduced: the geometry
+ * mask is zero beyond 35 mm from the centre and the smoothed apex stays
+ * proud of the surrounding chest, so there is no flattening or depression.
+ * The resulting rest-pose displacement is applied after skinning, rotated
+ * by the torso transform, which keeps the same result in standing, lying
+ * and overhead poses and in every female rig variant without editing the
+ * binary assets.
+ */
+export const FEMALE_NIPPLE_CORRECTION = Object.freeze({
+  centerX: 0.085,
+  centerY: 1.25,
+  innerRadius: 0.012,
+  outerRadius: 0.035,
+  depth: 0.002,
+  bumpInnerRadius: 0.01,
+  bumpOuterRadius: 0.024,
+  smoothingIterations: 12,
+  smoothingLambda: 0.5,
+  smoothingMu: -0.53,
+  frontStartZ: 0.09,
+  frontFullZ: 0.115,
+})
+
+const femaleNippleRadialMask = (x: number, y: number, z: number, inner: number, outer: number) => {
+  const dx = Math.abs(x) - FEMALE_NIPPLE_CORRECTION.centerX
+  const dy = y - FEMALE_NIPPLE_CORRECTION.centerY
+  const radial = 1 - smoothstep(inner, outer, Math.hypot(dx, dy))
+  const front = smoothstep(
+    FEMALE_NIPPLE_CORRECTION.frontStartZ,
+    FEMALE_NIPPLE_CORRECTION.frontFullZ,
+    z,
+  )
+  return radial * front
+}
+
+/** Rest-pose mask strength for the female nipple smoothing, from 0 to 1. */
+export const femaleNippleMask = (x: number, y: number, z: number) =>
+  femaleNippleRadialMask(
+    x, y, z,
+    FEMALE_NIPPLE_CORRECTION.innerRadius,
+    FEMALE_NIPPLE_CORRECTION.outerRadius,
+  )
+
+/** Tighter rest-pose mask that suppresses bump relief at the apex. */
+export const femaleNippleBumpMask = (x: number, y: number, z: number) =>
+  femaleNippleRadialMask(
+    x, y, z,
+    FEMALE_NIPPLE_CORRECTION.bumpInnerRadius,
+    FEMALE_NIPPLE_CORRECTION.bumpOuterRadius,
+  )
 
 function rotation(m: ArrayLike<number>, k: number, out: Quaternion) {
   matrix.set(m[k], m[k + 1], m[k + 2], 0, m[k + 4], m[k + 5], m[k + 6], 0, m[k + 8], m[k + 9], m[k + 10], 0, 0, 0, 0, 1)
@@ -154,6 +221,7 @@ function makeJoint(name: string, rig: string, torso: boolean): Joint {
  */
 export class Skin {
   private static readonly armpitCache = new Map<string, ArmpitMask>()
+  private static readonly femaleNippleCache = new Map<string, FemaleNippleMask>()
 
   readonly frames: number
   /** Vertices of the seamless skin, three numbers each. */
@@ -169,6 +237,8 @@ export class Skin {
   readonly tattoo: Float32Array
   /** Gym-shorts shell data per seamless vertex: mask, band shading and offset. */
   readonly shorts: Float32Array
+  /** Bump-relief suppression at the female breast apex, per seamless vertex. */
+  readonly femaleNippleBumpSmooth: Float32Array
   /** Position of the bar, for clips with one bar. */
   readonly bar = new Vector3()
   /** Both ends of every moving part, six numbers each. */
@@ -193,6 +263,8 @@ export class Skin {
   private readonly armpitUpper: Float32Array
   private readonly armpitLift: Float32Array
   private readonly armpitSide: Int8Array
+  private readonly femaleNippleVertices: Uint32Array
+  private readonly femaleNippleDelta: Float32Array
   private readonly torsoJoint: number
   private readonly upperJoints: [number, number]
   private readonly elbowJoints: [number, number]
@@ -272,6 +344,7 @@ export class Skin {
     // (screen-right in a front view) and u grows with +x, never mirrored.
     this.tattoo = new Float32Array(this.spans.length * 3)
     this.shorts = new Float32Array(this.spans.length * 3)
+    this.femaleNippleBumpSmooth = new Float32Array(this.spans.length)
     const female = h.rig.endsWith('-female')
     // Very short grey gym shorts. The female pair is a tight training short
     // that follows the body closely; the male pair opens a little more at
@@ -287,6 +360,9 @@ export class Skin {
     const width = female ? 0.102 : 0.116
     const height = width * 160 / 512
     const cachedArmpit = Skin.armpitCache.get(h.rig)
+    const cachedFemaleNipple = female ? Skin.femaleNippleCache.get(h.rig) : undefined
+    const femaleNippleVertices: number[] = []
+    const femaleNippleStrength: number[] = []
     const armpitVertices: number[] = []
     const armpitStrength: number[] = []
     const armpitUpper: number[] = []
@@ -330,6 +406,15 @@ export class Skin {
       this.shorts[3 * i] = inShorts ? 1 : 0
       this.shorts[3 * i + 1] = shade
       this.shorts[3 * i + 2] = female ? 0.0055 + down * 0.0015 : 0.008 + down * 0.008
+
+      if (female) this.femaleNippleBumpSmooth[i] = femaleNippleBumpMask(x, y, z)
+      if (female && !cachedFemaleNipple) {
+        const strength = femaleNippleMask(x, y, z)
+        if (strength > 0.01) {
+          femaleNippleVertices.push(i)
+          femaleNippleStrength.push(strength)
+        }
+      }
 
       // Rest-pose axilla mask. Coordinates are measured from the shoulder
       // pivot and scaled to the male reference height. The strongest region
@@ -447,6 +532,59 @@ export class Skin {
     this.armpitUpper = armpitMask.upper
     this.armpitLift = armpitMask.lift
     this.armpitSide = armpitMask.side
+    const femaleNippleMaskData = cachedFemaleNipple ?? (() => {
+      // Relax the masked apex vertices toward their mesh neighbours in the
+      // rest pose. This removes the cone's normal break (the visible
+      // "point") instead of merely pushing the tip in, which left a ring.
+      const smoothed = new Float32Array(this.rest)
+      const neighbours = new Map<number, number[]>()
+      const masked = new Set(femaleNippleVertices)
+      for (let i = 0; i < this.triangles.length; i += 3) {
+        const a = this.triangles[i]
+        const b = this.triangles[i + 1]
+        const c = this.triangles[i + 2]
+        for (const [vertex, near] of [[a, b], [a, c], [b, a], [b, c], [c, a], [c, b]] as const) {
+          if (!masked.has(vertex)) continue
+          const list = neighbours.get(vertex) ?? []
+          list.push(near)
+          neighbours.set(vertex, list)
+        }
+      }
+      // Taubin smoothing: alternating positive/negative relaxation rounds
+      // the apex normals without the volume loss plain Laplacian smoothing
+      // causes, which would shrink the breast and leave a ring.
+      for (let iteration = 0; iteration < FEMALE_NIPPLE_CORRECTION.smoothingIterations; iteration++) {
+        for (const factor of [FEMALE_NIPPLE_CORRECTION.smoothingLambda, FEMALE_NIPPLE_CORRECTION.smoothingMu]) {
+          const next = new Float32Array(smoothed)
+          femaleNippleVertices.forEach((vertex, index) => {
+            const near = neighbours.get(vertex) ?? []
+            if (!near.length) return
+            const amount = factor * femaleNippleStrength[index]
+            for (let axis = 0; axis < 3; axis++) {
+              const average = near.reduce((sum, other) => sum + smoothed[3 * other + axis], 0) / near.length
+              next[3 * vertex + axis] = smoothed[3 * vertex + axis]
+                + amount * (average - smoothed[3 * vertex + axis])
+            }
+          })
+          smoothed.set(next)
+        }
+      }
+      const delta = new Float32Array(femaleNippleVertices.length * 3)
+      femaleNippleVertices.forEach((vertex, index) => {
+        for (let axis = 0; axis < 3; axis++) {
+          delta[3 * index + axis] = smoothed[3 * vertex + axis] - this.rest[3 * vertex + axis]
+        }
+        delta[3 * index + 2] -= FEMALE_NIPPLE_CORRECTION.depth * femaleNippleStrength[index]
+      })
+      return {
+        vertices: new Uint32Array(femaleNippleVertices),
+        strength: new Float32Array(femaleNippleStrength),
+        delta,
+      }
+    })()
+    if (female && !cachedFemaleNipple) Skin.femaleNippleCache.set(h.rig, femaleNippleMaskData)
+    this.femaleNippleVertices = femaleNippleMaskData.vertices
+    this.femaleNippleDelta = femaleNippleMaskData.delta
   }
 
   /** Forms this clip can show besides "good". */
@@ -586,6 +724,26 @@ export class Skin {
       points[3 * i + 2] = z
     }
     this.correctArmpits()
+    this.correctFemaleNipples()
+  }
+
+  private correctFemaleNipples() {
+    const { now, points, femaleNippleVertices, femaleNippleDelta } = this
+    if (this.torsoJoint < 0 || !femaleNippleVertices.length) return
+    const k = 12 * this.torsoJoint
+    const r00 = now[k], r01 = now[k + 1], r02 = now[k + 2]
+    const r10 = now[k + 4], r11 = now[k + 5], r12 = now[k + 6]
+    const r20 = now[k + 8], r21 = now[k + 9], r22 = now[k + 10]
+
+    for (let n = 0; n < femaleNippleVertices.length; n++) {
+      const i = 3 * femaleNippleVertices[n]
+      const dx = femaleNippleDelta[3 * n]
+      const dy = femaleNippleDelta[3 * n + 1]
+      const dz = femaleNippleDelta[3 * n + 2]
+      points[i] += r00 * dx + r01 * dy + r02 * dz
+      points[i + 1] += r10 * dx + r11 * dy + r12 * dz
+      points[i + 2] += r20 * dx + r21 * dy + r22 * dz
+    }
   }
 
   private correctArmpits() {

@@ -621,6 +621,7 @@ export default function ExerciseMedia3D({
       data-exercise-3d-rotation={execution ? (rotationUnlocked ? 'unlocked' : 'locked') : 'none'}
       data-exercise-3d-shorts={sex === 'female' ? 'grey-tight-short' : 'grey-short'}
       data-exercise-3d-shorts-style="body-shell"
+      data-exercise-3d-female-apex={sex === 'female' ? 'smooth' : 'not-applicable'}
       data-exercise-3d-muscle-highlight="none"
       data-exercise-3d-error={errorReason || undefined}
       data-exercise-3d-playing={effectivePlaying && status === 'ready' ? 'true' : 'false'}

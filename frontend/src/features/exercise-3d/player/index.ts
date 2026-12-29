@@ -194,6 +194,9 @@ export class ExercisePlayer {
     const tattooData = new Float32Array(count * 3)
     skin.weld.forEach((id, i) => tattooData.set(skin.tattoo.subarray(3 * id, 3 * id + 3), 3 * i))
     body.setAttribute('tattoo', new THREE.BufferAttribute(tattooData, 3))
+    const femaleNippleSmooth = new Float32Array(count)
+    skin.weld.forEach((id, i) => { femaleNippleSmooth[i] = skin.femaleNippleBumpSmooth[id] })
+    body.setAttribute('femaleNippleSmooth', new THREE.BufferAttribute(femaleNippleSmooth, 1))
     body.setIndex(new THREE.BufferAttribute(skin.indices, 1))
     const figure = new THREE.Mesh(body, this.skinMaterial(texture, tattoo))
     figure.frustumCulled = false
@@ -503,12 +506,34 @@ export class ExercisePlayer {
     material.onBeforeCompile = (shader) => {
       shader.uniforms.tattoo_map = { value: tattoo }
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute vec3 tattoo;\nvarying vec3 vTattoo;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTattoo = tattoo;')
+        .replace(
+          '#include <common>',
+          '#include <common>\nattribute vec3 tattoo;\nvarying vec3 vTattoo;\n'
+            + 'attribute float femaleNippleSmooth;\nvarying float vFemaleNippleSmooth;',
+        )
+        .replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\nvTattoo = tattoo;\nvFemaleNippleSmooth = femaleNippleSmooth;',
+        )
       shader.fragmentShader = shader.fragmentShader
         .replace(
           '#include <common>',
-          '#include <common>\nvarying vec3 vTattoo;\nuniform sampler2D tattoo_map;',
+          '#include <common>\nvarying vec3 vTattoo;\nuniform sampler2D tattoo_map;\n'
+            + 'varying float vFemaleNippleSmooth;',
+        )
+        .replace(
+          '#include <normal_fragment_maps>',
+          `#ifdef USE_BUMPMAP
+            // The source bump relief draws a raised disc at each female
+            // breast apex. Fade only that relief out at the apex; muscle
+            // relief elsewhere on the body is unchanged.
+            normal = perturbNormalArb(
+              - vViewPosition,
+              normal,
+              dHdxy_fwd() * (1.0 - clamp(vFemaleNippleSmooth, 0.0, 1.0)),
+              faceDirection
+            );
+          #endif`,
         )
         .replace(
           '#include <map_fragment>',
@@ -521,7 +546,7 @@ export class ExercisePlayer {
           }`,
         )
     }
-    material.customProgramCacheKey = () => `fpp-exercise-3d-${tattoo ? 'tattoo' : 'plain'}`
+    material.customProgramCacheKey = () => `fpp-exercise-3d-smooth-female-apex-${tattoo ? 'tattoo' : 'plain'}`
     return material
   }
 
