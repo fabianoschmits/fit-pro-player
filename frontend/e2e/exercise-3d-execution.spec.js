@@ -254,11 +254,11 @@ test('collapsed thumbnails stay previous and fixed-camera 3D executes only when 
     await expect(media).toHaveCSS('background-color', 'rgb(0, 0, 0)')
   }
 
-  // Exercise page/catalogue: collapsed rows keep the previous sprite thumb.
+  // Exercise page/catalogue: collapsed rows keep the BodyMap muscle thumb.
   await page.goto('/#/library')
   await page.getByRole('searchbox').fill('supino com barra')
   await expect(page.locator('.library-list [data-exercise-3d]')).toHaveCount(0)
-  await expect(page.locator('.library-list .exercise-sprite-thumb').first()).toBeVisible()
+  await expect(page.locator('.library-list .exercise-muscle-thumb').first()).toBeVisible()
   await expect(page.getByRole('button', { name: /rotação/i })).toHaveCount(0)
 
   // Detail sheet opened by tapping the row: expanded media executes in 3D.
@@ -268,22 +268,22 @@ test('collapsed thumbnails stay previous and fixed-camera 3D executes only when 
   await page.keyboard.press('Escape')
   await expect(page.locator('.ex-detail')).toHaveCount(0)
 
-  // Plan/routine card: collapsed sprite thumbnail, expanded fixed-camera 3D.
+  // Plan/routine card: collapsed BodyMap thumbnail, expanded fixed-camera 3D.
   await page.goto('/#/plan/r/e2e-routine')
   await expect(page.locator('.training-exercise-card [data-exercise-3d]')).toHaveCount(0)
-  await expect(page.locator('.training-exercise-card .exercise-sprite-thumb').first()).toBeVisible()
+  await expect(page.locator('.training-exercise-card .exercise-muscle-thumb').first()).toBeVisible()
   await page.locator('.training-exercise-card .routine-item-main').first().click()
   await expectFixedReady(page.locator('.training-exercise-details [data-exercise-3d="0025"]'))
   await expectAvatarAnimating(page.locator('.training-exercise-details [data-exercise-3d="0025"]'))
   await expect(page.locator('.training-exercise-card').nth(1).locator('[data-exercise-3d]')).toHaveCount(0)
 
 
-  // Personal exercise picker: collapsed sprite row, expanded 3D preview.
+  // Personal exercise picker: collapsed BodyMap row, expanded 3D preview.
   await page.getByRole('button', { name: 'Adicionar exercício', exact: true }).click()
   await page.getByRole('searchbox').fill('elevação lateral com halteres')
   const pickerRow = page.locator('.exercise-picker-list .picker-item').first()
   await expect(pickerRow.locator('[data-exercise-3d]')).toHaveCount(0)
-  await expect(pickerRow.locator('.exercise-sprite-thumb')).toBeVisible()
+  await expect(pickerRow.locator('.exercise-muscle-thumb')).toBeVisible()
   await pickerRow.locator('.picker-item-main').click()
   await expectFixedReady(page.locator('.exercise-picker-preview [data-exercise-3d="0334"]'))
   await expectAvatarAnimating(page.locator('.exercise-picker-preview [data-exercise-3d="0334"]'))

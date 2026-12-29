@@ -26,8 +26,6 @@ import { applyPreviousSetValues, replaceSessionExercise, editSessionExercise, sn
 import { createFlexSelection, toggleFlexSelection, confirmFlexSelection, estimateWorkoutDuration, getPreferredWorkoutMinutes } from '../lib/workout-duration.js'
 import WorkoutDurationSheet from '../components/WorkoutDurationSheet.jsx'
 import ExerciseSpriteThumb from '../components/ExerciseSpriteThumb.jsx'
-import ExerciseGuideAnimation from '../components/ExerciseGuideAnimation.jsx'
-import { hasExerciseGuideAsset } from '../lib/exercise-guide-assets.js'
 
 /* ---------- start chooser (no active workout) ---------- */
 function StartChooser() {
@@ -183,7 +181,6 @@ function ActiveWorkout() {
   const queueHeightBeforeConfirm = useRef(null)
   const [queueOpen, setQueueOpen] = useState(A.flex?.phase === 'review')
   const reducedMotion = useReducedMotion()
-  const [animatePreviews, setAnimatePreviews] = useState(true)
   const reviewing = !A.start && A.flex?.phase === 'review'
   useEffect(() => {
     if (reviewing) setQueueOpen(true)
@@ -598,9 +595,7 @@ function ActiveWorkout() {
               const group = units.find(indices => indices.includes(index)) || [index]
               const lastSelectedGroup = selected && selectedCount === group.length
               return <div key={A.flex.outline[index].key} className={'workout-exercise-tab fpp-flex-exercise' + (selected ? ' is-selected' : ' is-omitted')}>
-                <div className="fpp-flex-preview" aria-hidden="true">{!reducedMotion && hasExerciseGuideAsset(exOr(entry.id))
-                  ? <ExerciseGuideAnimation ex={exOr(entry.id)} playing={animatePreviews && queueOpen} fallback={<ExerciseSpriteThumb ex={exOr(entry.id)} />} />
-                  : <ExerciseSpriteThumb ex={exOr(entry.id)} />}</div>
+                <div className="fpp-flex-preview" aria-hidden="true"><ExerciseSpriteThumb ex={exOr(entry.id)} /></div>
                 <b>{exerciseName(exOr(entry.id))}</b>
                 <small>{entry.sets.length} {t("sets")}{group.length > 1 ? ' · Supersérie' : ''}</small>
                 <button type="button" className="fpp-flex-toggle" aria-pressed={!!selected} disabled={lastSelectedGroup} aria-label={`${selected ? 'Retirar' : 'Incluir'} ${exerciseName(exOr(entry.id))}${group.length > 1 ? ' e supersérie' : ''}`} onClick={() => update(s => { if (s.active?.id === A.id) s.active.flex = toggleFlexSelection(s.active, index, { restSec: s.restSec }) })}>
@@ -616,9 +611,7 @@ function ActiveWorkout() {
                 <button type="button" className={'workout-exercise-tab' + (entryIndex === cur ? ' is-active' : '') + (entryDone ? ' is-done' : '')}
                 disabled={navigationLocked} aria-current={entryIndex === cur ? 'step' : undefined}
                 onClick={() => navigateExercise(entryIndex)}>
-                {queueOpen && !reducedMotion && hasExerciseGuideAsset(exOr(entry.id))
-                  ? <span className="thumb workout-queue-preview" aria-hidden="true"><ExerciseGuideAnimation ex={exOr(entry.id)} playing={animatePreviews && queueOpen} fallback={<ExerciseSpriteThumb ex={exOr(entry.id)} />} /></span>
-                  : <ExerciseSpriteThumb ex={exOr(entry.id)} />}
+                <ExerciseSpriteThumb ex={exOr(entry.id)} />
                 <b>{exerciseName(exOr(entry.id))}</b>
                 <small>{entry.sets.length} séries · {doneSets}/{entry.sets.length}{indices.length > 1 ? ` · Supersérie ${index + 1}` : ''}</small>
               </button></div>
@@ -629,7 +622,6 @@ function ActiveWorkout() {
           {!reviewing && A.flex?.outline?.some(item => !item.selected) && <div className="fpp-flex-omitted-summary"><small>Retirados pelo tempo</small>{A.flex.outline.filter(item => !item.selected).map(item => <span key={item.key}>{item.name || exerciseName(exOr(item.exerciseId))} · {item.sets} {t("sets")}</span>)}</div>}
           {reviewing && <div className="fpp-flex-confirm">
             <div className="fpp-flex-duration"><span>Tempo escolhido: {A.flex.targetMinutes} min</span><Button size="sm" variant="ghost" onClick={() => openDurationSheet(true)}>Alterar tempo</Button></div>
-            {!reducedMotion && <Button size="sm" variant="ghost" aria-pressed={animatePreviews} onClick={() => setAnimatePreviews(value => !value)}>{animatePreviews ? 'Pausar animações' : 'Animar exercícios'}</Button>}
             <Button variant="primary" disabled={!selectedCount} onClick={confirmSelection}>Confirmar treino</Button>
           </div>}
           </AnimatedDetails>} />

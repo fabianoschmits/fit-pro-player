@@ -73,12 +73,14 @@
   --label-2: #b0b0b3;
   --bg: #000;
   --wp-edge: #ffffff1f;
+  --wp-title-base: clamp(21px, 5.8vw, 27px);
+  --wp-footer-h: calc(var(--wp-title-base) * 2.28 + 30px);
   position: relative;
   display: flex;
   flex-direction: column;
   isolation: isolate;
   margin-inline: 8px;
-  padding: 8px 0 18px;
+  padding: 8px 0 10px;
   border: 1px solid var(--wp-edge);
   border-radius: var(--r-card);
   background: #000;
@@ -100,10 +102,10 @@
 .workout-player-page .wp-media .exercise-guide-motion { background: transparent; }
 .workout-player-page .wp-media .exercise-guide-frame { mix-blend-mode: screen; }
 .workout-player-page .wp-exercise-header { order: 1; padding: 6px 32px 0; text-align: center; }
+.workout-player-page .wp-media-card:has(.media-muscles) .wp-exercise-header { padding-bottom: 52px; }
 .workout-player-page .wp-exercise-title {
   margin: 0;
   color: var(--label);
-  --wp-title-base: clamp(21px, 5.8vw, 27px);
   font-size: var(--wp-title-base);
   height: calc(var(--wp-title-base) * 2.28);
   display: flex;
@@ -160,6 +162,19 @@
 }
 .workout-player-page .wp-media .exmedia .media-muscles { left: 0; }
 .workout-player-page .wp-media .exmedia .media-playback { right: 0; }
+
+/* Footer controls (muscles, rotation, pause) form a row below the exercise
+   name + load, almost touching the card's inner bottom edge with a small
+   safe margin. The media box lets them overflow into the header area,
+   whose bottom padding reserves the row so nothing overlaps the text. */
+.workout-player-page .wp-media .exmedia { overflow: visible; }
+.workout-player-page .wp-media .exercise-media-3d-stage { overflow: visible; }
+.workout-player-page .wp-media .exmedia :is(.media-playback, .media-muscles),
+.workout-player-page .wp-media .exercise-media-3d-rotation {
+  bottom: calc(-1 * (var(--wp-footer-h) + 52px));
+  z-index: 4;
+}
+.workout-player-page .wp-media .exercise-media-3d-rotation { left: 44px; width: 40px; min-width: 40px; }
 
 .workout-player-page .wp-exercise-dots {
   display: flex;
