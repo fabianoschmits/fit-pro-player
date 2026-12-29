@@ -45,7 +45,7 @@ describe('menu dinâmico circular (teste, página inicial mobile)', () => {
   it('mostra o botão central fechado e abre o arco com menus principais', () => {
     render()
     expect(toggle()).not.toBeNull()
-    expect(toggle().textContent).toContain('FPP')
+    expect(toggle().querySelector('img.dial-toggle-logo')?.getAttribute('src')).toBe('/fpp-wordmark.svg')
     expect(container.querySelector('#tabbar').className).toContain('is-dial')
     expect(container.querySelector('.dial-wrap').className).not.toContain('is-open')
     click(toggle())
@@ -64,8 +64,21 @@ describe('menu dinâmico circular (teste, página inicial mobile)', () => {
     mocks.state.isGuest = () => true
     render()
     expect(toggle()).not.toBeNull()
-    expect(toggle().textContent).toContain('FPP')
+    expect(toggle().querySelector('img.dial-toggle-logo')?.getAttribute('src')).toBe('/fpp-wordmark.svg')
     expect(container.querySelector('#tabbar').className).toContain('is-dial')
+  })
+
+  it('só ícone por padrão; nome aparece ao focar/passar sobre a opção', () => {
+    render()
+    click(toggle())
+    expect(container.querySelector('.dial-item.is-highlight')).toBeNull()
+    const plan = dialItem('plan')
+    expect(plan.getAttribute('aria-label')).toContain('Plano')
+    act(() => plan.focus())
+    expect(plan.className).toContain('is-highlight')
+    expect(plan.querySelector('.dial-item-label').textContent).toContain('Plano')
+    act(() => plan.blur())
+    expect(container.querySelector('.dial-item.is-highlight')).toBeNull()
   })
 
   it('abre submenu no arco, centro mostra área/Voltar e navega ao destino real', () => {

@@ -19,8 +19,8 @@ import './dynamic-dial-menu.css'
 const CX = 184
 const CY = 184
 const SINGLE = { out: 178, inn: 90 }
-const OUTER = { out: 182, inn: 134 }
-const INNER = { out: 130, inn: 84 }
+const OUTER = { out: 182, inn: 132.5 }
+const INNER = { out: 131, inn: 84 }
 
 const point = (radius, deg) => {
   const rad = (deg * Math.PI) / 180
@@ -65,8 +65,9 @@ function layout(items) {
 export default function DynamicDialMenu({ items, open, onOpenChange, centerRef }) {
   const [level, setLevel] = useState(null) // item do nível 1 com submenus
   const displayItems = level ? level.children : items
-  const activeIndex = Math.max(0, displayItems.findIndex(item => item.active))
-  const [highlight, setHighlight] = useState(activeIndex)
+  // Sem destaque inicial: só o ícone aparece; o nome surge ao passar o mouse,
+  // mover o dedo sobre a opção ou focar pelo teclado.
+  const [highlight, setHighlight] = useState(null)
   const drag = useRef(null)
   const suppressClick = useRef({ until: 0, key: null })
   const wrapRef = useRef(null)
@@ -74,7 +75,7 @@ export default function DynamicDialMenu({ items, open, onOpenChange, centerRef }
   const twoRings = displayItems.length > 7
 
   useEffect(() => { if (!open) setLevel(null) }, [open])
-  useEffect(() => { setHighlight(activeIndex) }, [level, open, activeIndex])
+  useEffect(() => { setHighlight(null) }, [level, open])
 
   useEffect(() => {
     if (!open) return undefined
@@ -123,7 +124,15 @@ export default function DynamicDialMenu({ items, open, onOpenChange, centerRef }
     drag.current = { x: event.clientX, y: event.clientY, moved: false }
   }
   const onPointerMove = event => {
-    if (!open || !drag.current) return
+    if (!open) return
+    if (!drag.current) {
+      // Hover do mouse sobre o arco (inclusive entre os botões) revela o nome.
+      if (event.pointerType === 'mouse') {
+        const hit = slotAtPointer(event)
+        setHighlight(hit?.slot ? hit.slot.index : null)
+      }
+      return
+    }
     const dx = event.clientX - drag.current.x
     const dy = event.clientY - drag.current.y
     if (!drag.current.moved && Math.hypot(dx, dy) < 10) return
@@ -146,7 +155,9 @@ export default function DynamicDialMenu({ items, open, onOpenChange, centerRef }
     if (hit?.slot && hit.dist >= INNER.inn * 0.8 * hit.scale) {
       suppressClick.current = { until: Date.now() + 350, key: hit.slot.item.k }
       select(hit.slot.item)
+      return
     }
+    setHighlight(null)
   }
   const clickItem = item => {
     // Só ignora o clique sintético logo após soltar o arrasto sobre o mesmo item.
@@ -154,7 +165,7 @@ export default function DynamicDialMenu({ items, open, onOpenChange, centerRef }
     select(item)
   }
 
-  const current = displayItems[highlight] || displayItems[activeIndex]
+  const current = highlight == null ? null : displayItems[highlight]
 
   return <>
     {open && <button type="button" className="dial-backdrop" aria-label={t('Close more options')}
@@ -164,7 +175,7 @@ export default function DynamicDialMenu({ items, open, onOpenChange, centerRef }
       onPointerUp={onPointerUp} onPointerCancel={() => { drag.current = null }}>
       <svg key={`arc-${level?.k || 'main'}`} className="dial-arc" viewBox={`0 0 ${CX * 2} ${CY}`} aria-hidden="true" focusable="false">
         {slots.map(slot => (
-          <path key={slot.item.k} d={sectorPath(slot.band, slot.from - 1.2, slot.to + 1.2)}
+          <path key={slot.item.k} d={sectorPath(slot.band, slot.from - 0.35, slot.to + 0.35)}
             className={'dial-sector' + (slot.index === highlight ? ' is-highlight' : '') + (slot.item.active ? ' is-active' : '')} />
         ))}
       </svg>
@@ -173,12 +184,13 @@ export default function DynamicDialMenu({ items, open, onOpenChange, centerRef }
             aria-label={`${t('Back')}: ${level.label}`}
             onClick={() => { if (Date.now() >= suppressClick.current.until) setLevel(null) }}>
             <span className="dial-center-area">{level.label}</span>
-            <strong>{current.label}</strong>
+            {current && <strong>{current.label}</strong>}
             <small><Icon name="chevronLeft" /> {t('Back')}</small>
           </button>
         : <div className="dial-center" aria-hidden="true">
-            <strong>{current.label}</strong>
-            <small>{current.sub}</small>
+            {current
+              ? <><strong>{current.label}</strong><small>{current.sub}</small></>
+              : <img className="dial-center-logo" src="/fpp-wordmark.svg" alt="" draggable="false" />}
           </div>}
       <nav key={`items-${level?.k || 'main'}`} className="dial-items" aria-label={level ? level.label : t('Main navigation')}
         aria-hidden={!open} inert={!open}>
@@ -187,13 +199,16 @@ export default function DynamicDialMenu({ items, open, onOpenChange, centerRef }
           const item = slot.item
           return <button key={item.k} type="button" data-dial-key={item.k}
             className={'dial-item' + (slot.ring === 1 ? ' is-inner' : '') + (slot.index === highlight ? ' is-highlight' : '') + (slots[highlight] && slot.ring === slots[highlight].ring && Math.abs(slot.ringIndex - slots[highlight].ringIndex) === 1 ? ' is-neighbor' : '') + (item.active ? ' is-active' : '')}
-            style={{ left: `${(x / (CX * 2)) * 100}%`, top: `${(y / CY) * 100}%`, '--dial-i': slot.index }}
+            style={{ '--dial-x': `${(x / (CX * 2)) * 100}%`, top: `${(y / CY) * 100}%`, '--dial-i': slot.index }}
             aria-label={item.children?.length ? `${item.label}: ${item.sub}` : item.label}
             aria-haspopup={item.children?.length ? 'menu' : undefined}
             aria-current={item.active ? 'page' : undefined}
             tabIndex={open ? undefined : -1}
             onMouseEnter={() => setHighlight(slot.index)}
+            onMouseLeave={() => setHighlight(null)}
+            onPointerEnter={() => setHighlight(slot.index)}
             onFocus={() => setHighlight(slot.index)}
+            onBlur={() => setHighlight(null)}
             onClick={() => clickItem(item)}>
             <span className="dial-item-icon"><Icon name={item.icon} /></span>
             <span className="dial-item-label">{item.label}</span>
@@ -206,7 +221,7 @@ export default function DynamicDialMenu({ items, open, onOpenChange, centerRef }
       aria-label={open ? t('Close more options') : t('Open more options')}
       aria-haspopup="menu" aria-expanded={open}
       onClick={() => onOpenChange(!open)}>
-      <span className="dial-toggle-label">FPP</span>
+      <img className="dial-toggle-logo" src="/fpp-wordmark.svg" alt="" aria-hidden="true" draggable="false" />
     </button>
   </>
 }
